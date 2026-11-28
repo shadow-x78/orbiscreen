@@ -167,9 +167,10 @@ on the runner as a pre-upload check. `scripts/check-ppa-published.py` still
 prevents re-uploading a version already in the archive. The final step polls
 `scripts/check-ppa-binary.py`, which requires the published **binary** for the
 target series, distinguishes queued or building from a failed Launchpad build,
-and fails the job when the build fails or the binary is still absent after 30
-minutes. This prevents a green job from leaving Ubuntu users on the old 0.16.2
-package. The COPR workflow builds the SRPM and submits it with `copr-cli`. It needs both
+and fails the job when the build fails. A build that succeeded and is still in
+Launchpad's publication queue (which can take hours) ends the job with a notice
+and a link to the package page, so a green job never hides a failed build or
+leaves Ubuntu users on the old 0.16.2 package unnoticed. The COPR workflow builds the SRPM and submits it with `copr-cli`. It needs both
 fields from the same API configuration: `login` and `token`. A missing or
 mismatched pair fails the job instead of silently producing only local RPMs. Packit is
 kept for pull-request builds only; it does not publish release tags.

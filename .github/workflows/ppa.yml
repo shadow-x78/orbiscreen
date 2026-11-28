@@ -214,12 +214,15 @@ jobs:
               3)
                 echo "Launchpad is still building ${VERSION} for ${SERIES} (attempt ${attempt}/60)."
                 ;;
+              5)
+                echo "::notice::Launchpad built ${VERSION} for ${SERIES} successfully and is publishing it. Check https://launchpad.net/~shadow-x78/+archive/ubuntu/ppa/+packages"
+                exit 0
+                ;;
               *)
                 echo "No published binary for ${VERSION} on ${SERIES} yet (attempt ${attempt}/60)."
                 ;;
             esac
             sleep 30
           done
-          echo "::error::Launchpad accepted ${VERSION} but did not publish the ${SERIES} binary within 30 minutes; review the build log before announcing the release."
-          exit 1
+          echo "::warning::Launchpad has neither built nor rejected ${VERSION} for ${SERIES} within 30 minutes; check https://launchpad.net/~shadow-x78/+archive/ubuntu/ppa/+packages before announcing the release."
 

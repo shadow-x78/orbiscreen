@@ -7,6 +7,7 @@ Exit codes:
   2  Launchpad could not be queried
   3  the build is queued or in progress
   4  the build failed
+  5  every build succeeded but Launchpad has not published the binary yet
 """
 import json
 import sys
@@ -52,7 +53,8 @@ def build_status(version: str, series: str) -> int:
     if states and all(state in PENDING or state == "Successfully built" for state in states):
         if any(state in PENDING for state in states):
             return 3
-        return 1
+        if all(state == "Successfully built" for state in states):
+            return 5
     return 1
 
 def main() -> int:
