@@ -28,14 +28,14 @@ RepoType: git
 Repo: https://github.com/shadow-x78/orbiscreen.git
 
 Builds:
-  - versionName: 0.45.5
-    versionCode: 215
-    commit: v0.45.5
+  - versionName: 0.45.6
+    versionCode: 216
+    commit: v0.45.6
     subdir: clients/android
     gradle:
-      - yes
-    output: app/build/outputs/apk/release/app-release-unsigned.apk
+      - store
+    output: app/build/outputs/apk/store/release/app-store-release-unsigned.apk
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.45.5
-CurrentVersionCode: 215
+CurrentVersion: 0.45.6
+CurrentVersionCode: 216

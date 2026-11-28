@@ -385,7 +385,7 @@ export const privacyPage: Record<Lang, SimplePage> = {
       {
         title: 'Android client permissions',
         body: [
-          'The Android client asks for network access for streaming and LAN discovery, and the battery-optimization exemption so a session can stay alive when you grant it. The GitHub and F-Droid builds also declare the install-packages permission for an update APK you choose yourself; the Google Play build removes that permission and the in-app update check. It does not request contacts, location, camera, microphone, storage, or notification access.',
+          'The Android client asks for network access for streaming and LAN discovery, and the battery-optimization exemption so a session can stay alive when you grant it. The GitHub build also declares the install-packages permission for an update APK you choose yourself; the Google Play and F-Droid builds remove that permission and the in-app update check. It does not request contacts, location, camera, microphone, storage, or notification access.',
         ],
       },
       {
@@ -453,7 +453,7 @@ export const privacyPage: Record<Lang, SimplePage> = {
       {
         title: 'أذونات عميل Android',
         body: [
-          'يطلب عميل Android الوصول إلى الشبكة للبث واكتشاف الشبكة المحلية، وإعفاء تحسين البطارية لإبقاء الجلسة حية عند منحه. كما يعلن بناءا GitHub وF-Droid إذن تثبيت الحزم لتحديث APK تختاره بنفسك؛ بينما يحذف بناء Google Play هذا الإذن وفحص التحديث داخل التطبيق. ولا يطلب جهات الاتصال أو الموقع أو الكاميرا أو الميكروفون أو التخزين أو الإشعارات.',
+          'يطلب عميل Android الوصول إلى الشبكة للبث واكتشاف الشبكة المحلية، وإعفاء تحسين البطارية لإبقاء الجلسة حية عند منحه. كما يعلن بناء GitHub إذن تثبيت الحزم لتحديث APK تختاره بنفسك؛ بينما يحذف بناءا Google Play وF-Droid هذا الإذن وفحص التحديث داخل التطبيق. ولا يطلب جهات الاتصال أو الموقع أو الكاميرا أو الميكروفون أو التخزين أو الإشعارات.',
         ],
       },
       {

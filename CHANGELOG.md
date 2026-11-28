@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.45.6] - 2026-11-28
+
+### Added
+- **Store packaging.** Flatpak/Flathub, Snap, Nixpkgs, F-Droid, Google Play, AppImageHub, and openSUSE OBS files are in `packaging/` and `snap/`. The Flatpak manifest builds the daemon and Qt GUI against KDE 6.11 with vendored crates; the Snap uses classic confinement; the F-Droid metadata builds the current Android release; Google Play gets a store flavor without self-update.
+- **Store-ready Android flavors.** `github` keeps the in-app updater and `REQUEST_INSTALL_PACKAGES`; `store` removes both for Play distribution. Both flavors compile and pass unit tests and lint.
+- **AppStream metadata in every native package.** The `.deb`, `.rpm`, AppImage, AUR, and tarball now install `com.orbiscreen.Orbiscreen.metainfo.xml`.
+- **Flatpak-aware autostart.** When running inside a Flatpak, the GUI writes `~/.config/autostart/orbiscreen.desktop` using `flatpak run` instead of a systemd unit path that does not exist in the sandbox.
+- **CI builds the Flatpak manifest** on changes to `packaging/flatpak/`.
+
+### Changed
+- Version bumped to 0.45.6 across the Cargo workspace, Android (`versionCode` 216), Qt GUI, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.45.5] - 2026-11-28
 
 ### Added

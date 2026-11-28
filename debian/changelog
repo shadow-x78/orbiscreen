@@ -1,3 +1,11 @@
+orbiscreen (0.45.6~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.45.6 for Ubuntu noble.
+  * chore: add Flatpak, Snap, F-Droid, Nix, and Play packaging
+  * Bump version to 0.45.6 across all packages; Android versionCode 216.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sun, 29 Nov 2026 00:25:49 +0300
+
 orbiscreen (0.45.5~ubuntunoble1) noble; urgency=medium
 
   * Release 0.45.5 for Ubuntu noble.

@@ -1,6 +1,6 @@
 name: orbiscreen
 base: core24
-version: '0.45.5'
+version: '0.45.6'
 summary: Use an Android tablet or phone as a second display for Linux
 description: |
   Orbiscreen turns an Android tablet or phone into a low-latency second

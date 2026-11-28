@@ -25,9 +25,8 @@ metadata.
 
 The manifest targets `org.kde.Platform` 6.11 and builds both the daemon and the
 Qt control panel against the runtime. `cargo-sources.json` vendors every crate
-from `Cargo.lock`, so the build is offline. The manifest carries a temporary
-patch for the autostart path; drop it once a tag includes the Flatpak autostart
-change.
+from `Cargo.lock`, so the build is offline. The Flatpak-aware autostart is in
+v0.45.6, so the manifest needs no patch.
 
 Requirements and caveats:
 
@@ -64,8 +63,7 @@ Submit to Flathub:
 1. Fork `https://github.com/flathub/flathub` and create a branch.
 2. Copy `com.orbiscreen.Orbiscreen.yml`, `flathub.json`,
    `cargo-sources.json`, `com.orbiscreen.Orbiscreen.desktop`,
-   `com.orbiscreen.Orbiscreen.metainfo.xml`, and
-   `0001-flatpak-autostart.patch` to the repository root.
+   `com.orbiscreen.Orbiscreen.metainfo.xml` to the repository root.
 3. Open a pull request with the manifest at the root. The Flathub bot builds
    the app and runs `flatpak-builder-lint`; fix any report before review.
 4. After merge, releases update by bumping the `tag` and `commit` in the
@@ -83,11 +81,11 @@ builds from source with Rust 1.92 and the core24 Qt 6 and GStreamer packages.
 ```sh
 cd /path/to/orbiscreen
 snapcraft
-sudo snap install --dangerous orbiscreen_0.45.5_amd64.snap
+sudo snap install --dangerous orbiscreen_0.45.6_amd64.snap
 ```
 
 Submit with `snapcraft login` and `snapcraft upload --release=stable
-orbiscreen_0.45.5_amd64.snap`. The Snap Store review handles classic
+orbiscreen_0.45.6_amd64.snap`. The Snap Store review handles classic
 confinement; mention the display-server, uinput, and USB requirements in the
 review notes.
 
@@ -103,7 +101,7 @@ Submit:
 1. Copy `nix/default.nix` to
    `pkgs/by-name/or/orbiscreen/package.nix` in a Nixpkgs checkout.
 2. Replace the `src` argument with
-   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.45.5"; hash = "..."; };`
+   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.45.6"; hash = "..."; };`
    and keep `cargoLock.lockFile = "${src}/Cargo.lock"`, or set `cargoHash` and
    remove `cargoLock`.
 3. Add a maintainer entry and open a pull request. `nix-build -A orbiscreen`
@@ -114,7 +112,7 @@ The package is `x86_64-linux` and `aarch64-linux` compatible.
 ## F-Droid
 
 `fdroid/com.orbiscreen.android.yml` builds the default flavor from the
-`clients/android` subdirectory for `v0.45.5`. The `github`/`store` flavors are in
+`clients/android` subdirectory for `v0.45.6`. The `github`/`store` flavors are in
 the tree for the next tag; switch `gradle` to `github` and point `output` at the
 `github` APK once that tag exists. F-Droid keeps the in-app updater and the
 `REQUEST_INSTALL_PACKAGES` permission; only the Play build removes them.
@@ -125,11 +123,12 @@ Submit:
 2. Add `metadata/com.orbiscreen.android.yml` and
    `metadata/com.orbiscreen.android.png`.
 3. Open a merge request. The F-Droid buildserver builds
-   the default release variant and signs the APK with the F-Droid key.
+   `assembleStoreRelease` and signs the APK with the F-Droid key.
 
-The app has no analytics, ads, or proprietary dependencies. It does contact
-the project’s GitHub releases API for update checks in the GitHub and F-Droid
-builds; the Play build disables that check and removes the install permission.
+The app has no analytics, ads, or proprietary dependencies. Only the GitHub
+build contacts the project’s GitHub releases API for update checks; the store
+flavor used by Play and F-Droid disables that check and removes the install
+permission.
 
 ## Google Play
 
@@ -149,7 +148,7 @@ Upload `app/build/outputs/bundle/storeRelease/app-store-release.aab` in the Play
 Console, add the privacy policy URL `https://orbiscreen.com/privacy`, and use
 the screenshots in `../assets/screenshots/` plus Android captures. The store
 flavor has no self-update UI and no `REQUEST_INSTALL_PACKAGES` permission. The
-flavor is newer than `v0.45.5`: tag the release that contains it before
+flavor is newer than `v0.45.6`: tag the release that contains it before
 uploading so the Play build and the GitHub source match.
 
 ## AppImageHub
