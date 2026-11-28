@@ -70,7 +70,11 @@ fn device_config_for(spec: VirtualDisplaySpec) -> DeviceConfig {
     if spec == VirtualDisplaySpec::FULL_HD_60 {
         DeviceConfig::sample()
     } else {
-        DeviceConfig::new(build_edid(spec.width, spec.height), spec.width, spec.height)
+        DeviceConfig::new(
+            build_edid(spec.width, spec.height, spec.refresh_rate_hz),
+            spec.width,
+            spec.height,
+        )
     }
 }
 
@@ -435,7 +439,73 @@ impl Drop for EvdiFramePump {
     }
 }
 
-fn build_edid(width: u32, height: u32) -> [u8; 128] {
+fn build_edid(width: u32, height: u32, refresh_rate_hz: u32) -> [u8; 128] {
+    assert!(width >= 8 && width <= 4095);
+    assert_eq!(width % 8, 0, "CVT-RB width must be divisible by 8");
+    assert!(height > 0 && height <= 4095);
+    assert!((1..=255).contains(&refresh_rate_hz));
+
+    // CVT Reduced Blanking v1 timing, following the Linux DRM implementation.
+    const HV_FACTOR: u64 = 1_000;
+    const CLOCK_STEP_KHZ: u64 = 250;
+    const MIN_VBLANK_US: u64 = 460;
+    const RB_H_BLANK: u32 = 160;
+    const RB_H_SYNC: u32 = 32;
+    const RB_V_FRONT_PORCH: u32 = 3;
+    const MIN_V_BACK_PORCH: u32 = 6;
+
+    // CVT-RB requires horizontal active pixels in multiples of 8.
+    let h_active = width;
+
+    let h_blank = RB_H_BLANK;
+    let h_total = h_active + h_blank;
+    let h_sync_offset = RB_H_BLANK / 2 - RB_H_SYNC;
+    let h_sync_width = RB_H_SYNC;
+
+    // CVT chooses the vertical sync width from the display aspect ratio.
+    let v_sync_width = if height % 3 == 0 && height * 4 / 3 == h_active {
+        4
+    } else if height % 9 == 0 && height * 16 / 9 == h_active {
+        5
+    } else if height % 10 == 0 && height * 16 / 10 == h_active {
+        6
+    } else if height % 4 == 0 && height * 5 / 4 == h_active {
+        7
+    } else if height % 9 == 0 && height * 15 / 9 == h_active {
+        7
+    } else {
+        10
+    };
+
+    // Estimate horizontal period using integer arithmetic (microseconds).
+    let refresh = refresh_rate_hz as u64;
+    let numerator = HV_FACTOR * 1_000_000 - MIN_VBLANK_US * HV_FACTOR * refresh;
+    let denominator = height as u64 * refresh;
+    assert!(numerator > 0 && denominator > 0);
+
+    let h_period = numerator / denominator;
+    assert!(h_period > 0);
+
+    // Calculate vertical blanking, respecting the minimum back porch.
+    let min_v_blank = RB_V_FRONT_PORCH + v_sync_width + MIN_V_BACK_PORCH;
+    let v_blank = ((MIN_VBLANK_US * HV_FACTOR) / h_period + 1).max(min_v_blank as u64) as u32;
+
+    let v_sync_offset = RB_V_FRONT_PORCH;
+    let v_total = height + v_blank;
+
+    // Calculate pixel clock in kHz, rounded down to 250 kHz increments.
+    let mut pixel_clock_khz = (h_total as u64 * HV_FACTOR * 1_000) / h_period;
+    pixel_clock_khz -= pixel_clock_khz % CLOCK_STEP_KHZ;
+
+    let pixel_clock_hz = pixel_clock_khz * 1_000;
+    let pixel_clock = (pixel_clock_khz / 10) as u16;
+
+    assert!(pixel_clock_hz > 0 && pixel_clock_hz <= 655_350_000);
+    assert!(h_total <= 4095 && v_total <= 4095);
+
+    let h_sync_hz = pixel_clock_hz / h_total as u64;
+    assert!(h_sync_hz <= 255_000);
+
     let mut edid = [0u8; 128];
 
     edid[0..8].copy_from_slice(&[0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00]);
@@ -447,58 +517,67 @@ fn build_edid(width: u32, height: u32) -> [u8; 128] {
     edid[18..20].copy_from_slice(&[1, 4]);
 
     edid[20] = 0x80;
-    let cm_w = (width as f32 / 3.0).round() as u8;
-    let cm_h = (height as f32 / 3.0).round() as u8;
-    edid[21] = cm_w.max(1);
-    edid[22] = cm_h.max(1);
+    // Physical dimensions are unknown.
+    edid[21] = 0;
+    edid[22] = 0;
     edid[23] = 0x78;
     edid[24] = 0x0A;
 
-    let pixels_h = (width / 8).saturating_sub(1) as u16;
-    let pixels_v = (height / 8).saturating_sub(1) as u16;
-    let h_blank = ((pixels_h as f32) * 0.18) as u16;
-    let v_blank = ((pixels_v as f32) * 0.05) as u16;
-    edid[54] = (pixels_h & 0xFF) as u8;
-    edid[55] = ((pixels_h >> 8) & 0x03) as u8;
-    edid[56] = (pixels_v & 0xFF) as u8;
-    edid[57] = ((pixels_v >> 8) & 0x03) as u8;
-    edid[58] = (h_blank & 0xFF) as u8;
-    edid[59] = ((h_blank >> 8) & 0x03) as u8;
+    // Detailed Timing Descriptor, beginning at byte 54.
+    edid[54] = (pixel_clock & 0xFF) as u8;
+    edid[55] = (pixel_clock >> 8) as u8;
+
+    edid[56] = (h_active & 0xFF) as u8;
+    edid[57] = (h_blank & 0xFF) as u8;
+    edid[58] = (((h_active >> 8) & 0x0F) << 4 | ((h_blank >> 8) & 0x0F)) as u8;
+
+    edid[59] = (height & 0xFF) as u8;
     edid[60] = (v_blank & 0xFF) as u8;
-    edid[61] = ((v_blank >> 8) & 0x03) as u8;
-    edid[62] = 0x1A;
-    edid[63] = 0x00;
-    edid[64] = (width & 0xFF) as u8;
-    edid[65] = ((width >> 8) & 0x0F) as u8;
-    edid[66] = (height & 0xFF) as u8;
-    edid[67] = ((height >> 8) & 0x0F) as u8;
-    edid[68] = 0x00;
-    edid[69] = 0x00;
-    edid[70] = 0x1E;
-    edid[71] = 0x00;
+    edid[61] = (((height >> 8) & 0x0F) << 4 | ((v_blank >> 8) & 0x0F)) as u8;
 
-    edid[72] = 0xFD;
-    edid[77] = 30;
-    edid[78] = 75;
+    edid[62] = h_sync_offset as u8;
+    edid[63] = h_sync_width as u8;
+
+    edid[64] = ((v_sync_offset & 0x0F) << 4 | (v_sync_width & 0x0F)) as u8;
+
+    edid[65] = (((h_sync_offset >> 8) & 0x03) << 6
+        | ((h_sync_width >> 8) & 0x03) << 4
+        | ((v_sync_offset >> 4) & 0x03) << 2
+        | ((v_sync_width >> 4) & 0x03)) as u8;
+
+    // Image size unknown; borders zero.
+    edid[66] = 0;
+    edid[67] = 0;
+    edid[68] = 0;
+    edid[69] = 0;
+    edid[70] = 0;
+
+    // Separate digital sync, +HSync, -VSync.
+    edid[71] = 0x1A;
+
+    // Monitor range descriptor. Its type byte belongs at offset +3.
+    edid[75] = 0xFD;
+    edid[77] = refresh_rate_hz.min(30) as u8;
+    edid[78] = refresh_rate_hz as u8;
     edid[79] = 30;
-    edid[80] = 110;
-    edid[81] = 0x10;
-    edid[82] = 0x0A;
+    edid[80] = ((h_sync_hz + 999) / 1000) as u8;
+    edid[81] = ((pixel_clock_hz + 9_999_999) / 10_000_000).min(255) as u8;
 
+    // Monitor name descriptor.
     edid[93] = 0xFC;
     let name = b"Orbiscreen";
-    for (i, byte) in name.iter().enumerate().take(13) {
+    for (i, byte) in name.iter().enumerate() {
         edid[95 + i] = *byte;
     }
     for byte in edid[95 + name.len()..108].iter_mut() {
         *byte = 0x0A;
     }
 
-    let mut sum: u8 = 0;
-    for byte in edid.iter().take(127) {
-        sum = sum.wrapping_add(*byte);
-    }
-    edid[127] = (256u16 - sum as u16) as u8;
+    let checksum = edid[..127]
+        .iter()
+        .fold(0u8, |sum, byte| sum.wrapping_add(*byte));
+    edid[127] = 0u8.wrapping_sub(checksum);
+
     edid
 }
 
@@ -527,23 +606,86 @@ mod tests {
         assert_eq!(s.refresh_rate_hz, 60);
     }
 
+    fn edid_dtd_u16(edid: &[u8; 128], offset: usize) -> u16 {
+        u16::from_le_bytes([edid[offset], edid[offset + 1]])
+    }
+
+    fn edid_h_active(edid: &[u8; 128]) -> u16 {
+        edid[56] as u16 | (((edid[58] & 0xF0) as u16) << 4)
+    }
+
+    fn edid_h_blank(edid: &[u8; 128]) -> u16 {
+        edid[57] as u16 | (((edid[58] & 0x0F) as u16) << 8)
+    }
+
+    fn edid_v_active(edid: &[u8; 128]) -> u16 {
+        edid[59] as u16 | (((edid[61] & 0xF0) as u16) << 4)
+    }
+
+    fn edid_v_blank(edid: &[u8; 128]) -> u16 {
+        edid[60] as u16 | (((edid[61] & 0x0F) as u16) << 8)
+    }
+
     #[test]
-    fn edid_1080p_has_valid_checksum() {
-        let edid = build_edid(1920, 1080);
+    fn edid_matepad_native_timing_matches_cvt_rb_v1() {
+        let edid = build_edid(2456, 1600, 120);
+
+        // Pixel clock is stored in 10 kHz units.
+        assert_eq!(edid_dtd_u16(&edid, 54), 53_150);
+
+        assert_eq!(edid_h_active(&edid), 2456);
+        assert_eq!(edid_h_blank(&edid), 160);
+        assert_eq!(edid_v_active(&edid), 1600);
+        assert_eq!(edid_v_blank(&edid), 94);
+
+        // Horizontal front porch and sync width.
+        assert_eq!(edid[62], 48);
+        assert_eq!(edid[63], 32);
+
+        // Vertical front porch and sync width.
+        assert_eq!(edid[64] >> 4, 3);
+        assert_eq!(edid[64] & 0x0F, 10);
+
+        // Separate digital sync, positive HSync, negative VSync.
+        assert_eq!(edid[71], 0x1A);
+
+        let checksum: u8 = edid.iter().fold(0u8, |sum, byte| sum.wrapping_add(*byte));
+        assert_eq!(checksum, 0);
+    }
+
+    #[test]
+    fn edid_1080p_has_valid_cvt_rb_v1_timing() {
+        let edid = build_edid(1920, 1080, 60);
+
+        assert_eq!(edid_dtd_u16(&edid, 54), 13_850);
+        assert_eq!(edid_h_active(&edid), 1920);
+        assert_eq!(edid_h_blank(&edid), 160);
+        assert_eq!(edid_v_active(&edid), 1080);
+        assert_eq!(edid_v_blank(&edid), 31);
+        assert_eq!(edid[64] & 0x0F, 5);
+
         let sum: u8 = edid.iter().fold(0u8, |a, b| a.wrapping_add(*b));
         assert_eq!(sum, 0, "EDID checksum must be zero");
     }
 
     #[test]
-    fn edid_4k_has_valid_checksum() {
-        let edid = build_edid(3840, 2160);
+    fn edid_4k_has_valid_cvt_rb_v1_timing() {
+        let edid = build_edid(3840, 2160, 60);
+
+        assert_eq!(edid_dtd_u16(&edid, 54), 53_300);
+        assert_eq!(edid_h_active(&edid), 3840);
+        assert_eq!(edid_h_blank(&edid), 160);
+        assert_eq!(edid_v_active(&edid), 2160);
+        assert_eq!(edid_v_blank(&edid), 62);
+        assert_eq!(edid[64] & 0x0F, 5);
+
         let sum: u8 = edid.iter().fold(0u8, |a, b| a.wrapping_add(*b));
         assert_eq!(sum, 0, "EDID checksum must be zero");
     }
 
     #[test]
     fn edid_header_magic_is_present() {
-        let edid = build_edid(1280, 720);
+        let edid = build_edid(1280, 720, 60);
         assert_eq!(
             &edid[..8],
             &[0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00]
