@@ -419,6 +419,11 @@ async fn handle_cmd(
             let info = chosen.and_then(|sid| sessions.get(&sid).map(|s| s.info.clone()));
             let _ = reply.send(info);
         }
+        DisplayCommand::List { reply } => {
+            let mut screens: Vec<DisplayInfo> = sessions.values().map(|s| s.info.clone()).collect();
+            screens.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
+            let _ = reply.send(screens);
+        }
         DisplayCommand::Input { id, event } => {
             let chosen = resolve_id(sessions, aliases, id.as_deref());
             if let Some(sid) = chosen {

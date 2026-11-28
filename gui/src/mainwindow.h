@@ -56,6 +56,7 @@ private:
     void fix();
     void openUrl(const QString &url);
     void openUsb();
+    void openNewScreen();
     void handleStatus(const DaemonStatus &status);
     void handleQr(const QImage &image);
     void handleActionFinished(const QString &message);

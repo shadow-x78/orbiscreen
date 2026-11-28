@@ -20,10 +20,13 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QSize>
 #include <QStatusBar>
 #include <QTimer>
 #include <QToolButton>
+#include <QUrl>
+#include <QUrlQuery>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -292,6 +295,27 @@ void MainWindow::connectSignals()
 
     connect(m_connect, &ConnectPage::openRequested, this, &MainWindow::openUrl);
     connect(m_connect, &ConnectPage::openUsbRequested, this, &MainWindow::openUsb);
+    connect(m_connect, &ConnectPage::newScreenRequested, this, &MainWindow::openNewScreen);
+    connect(m_connect, &ConnectPage::screensRefreshRequested, m_client,
+            &DaemonClient::refreshScreens);
+    connect(m_connect, &ConnectPage::pairingsRefreshRequested, m_client,
+            &DaemonClient::refreshPairings);
+    connect(m_connect, &ConnectPage::closeScreenRequested, m_client,
+            &DaemonClient::closeScreen);
+    connect(m_connect, &ConnectPage::approvePairingRequested, m_client,
+            &DaemonClient::approvePairing);
+    connect(m_connect, &ConnectPage::denyPairingRequested, m_client,
+            &DaemonClient::denyPairing);
+    connect(m_connect, &ConnectPage::revokePairingRequested, m_client,
+            &DaemonClient::revokePairing);
+    connect(m_client, &DaemonClient::screensReady, m_connect, &ConnectPage::setScreens);
+    connect(m_client, &DaemonClient::pairingsReady, m_connect, &ConnectPage::setPairings);
+    connect(m_client, &DaemonClient::screensFailed, this, [this](const QString &error) {
+        statusBar()->showMessage(error, 5000);
+    });
+    connect(m_client, &DaemonClient::pairingsFailed, this, [this](const QString &error) {
+        statusBar()->showMessage(error, 5000);
+    });
     connect(m_display, &DisplayPage::resolutionApplyRequested, this,
             &MainWindow::applyResolution);
     connect(m_display, &DisplayPage::autostartChanged, this, &MainWindow::applyAutostart);
@@ -511,6 +535,22 @@ void MainWindow::openUrl(const QString &url)
 void MainWindow::openUsb()
 {
     openUrl(DaemonClient::usbUrl(m_status, DaemonClient::token()));
+}
+
+void MainWindow::openNewScreen()
+{
+    QUrl url(m_url);
+    if (!url.isValid() || url.isEmpty()) return;
+    QUrlQuery query(url.query());
+    QByteArray bytes(4, '\0');
+    for (int index = 0; index < bytes.size(); ++index) {
+        bytes[index] = static_cast<char>(QRandomGenerator::global()->bounded(256));
+    }
+    query.removeAllQueryItems(QStringLiteral("screen"));
+    query.addQueryItem(QStringLiteral("screen"), QString::fromLatin1(bytes.toHex()));
+    url.setQuery(query);
+    openUrl(url.toString());
+    QTimer::singleShot(1500, m_client, &DaemonClient::refreshScreens);
 }
 
 void MainWindow::handleStatus(const DaemonStatus &status)

@@ -1,3 +1,11 @@
+orbiscreen (0.45.5~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.45.5 for Ubuntu noble.
+  * feat: per-tab virtual screens and screens/pairing in the GUI
+  * Bump version to 0.45.5 across all packages; Android versionCode 215.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sat, 28 Nov 2026 21:42:03 +0300
+
 orbiscreen (0.45.4~ubuntunoble1) noble; urgency=medium
 
   * Release 0.45.4 for Ubuntu noble.

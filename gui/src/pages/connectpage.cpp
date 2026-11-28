@@ -10,9 +10,15 @@
 #include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QHideEvent>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
+#include <QLayoutItem>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QShowEvent>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -28,6 +34,14 @@ int measureColumn(int characters)
 {
     const QFontMetrics metrics(Theme::font(Theme::FontRole::Body));
     return metrics.horizontalAdvance(QStringLiteral("0")) * characters;
+}
+
+void clearRows(QVBoxLayout *layout)
+{
+    while (QLayoutItem *item = layout->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
 }
 
 }
@@ -112,6 +126,39 @@ ConnectPage::ConnectPage(QWidget *parent)
     usbRow->addWidget(m_openUsb, 0, Qt::AlignVCenter);
     m_usbCard->body()->addLayout(usbRow);
 
+    m_screensCard = UiKit::card(Theme::Glyph::Monitor, t("screensTitle"));
+    m_screensHint = UiKit::label(t("screensHint"), QStringLiteral("Muted"), true);
+    m_screensHint->setMaximumWidth(measureColumn(64));
+    m_screensCard->body()->addWidget(m_screensHint);
+    m_screensList = new QVBoxLayout;
+    m_screensList->setSpacing(Theme::Spacing::sm);
+    m_screensCard->body()->addLayout(m_screensList);
+    auto *screenActions = new QHBoxLayout;
+    screenActions->setSpacing(Theme::Spacing::sm);
+    m_newScreen = UiKit::button(t("newScreen"), Theme::Glyph::ExternalLink,
+                                QStringLiteral("primary"));
+    m_refreshScreens = UiKit::button(t("refresh"), Theme::Glyph::Refresh,
+                                     QStringLiteral("ghost"));
+    screenActions->addWidget(m_newScreen);
+    screenActions->addWidget(m_refreshScreens);
+    screenActions->addStretch(1);
+    m_screensCard->body()->addLayout(screenActions);
+
+    m_pairingCard = UiKit::card(Theme::Glyph::Login, t("pairingTitle"));
+    m_pairingHint = UiKit::label(t("pairingHint"), QStringLiteral("Muted"), true);
+    m_pairingHint->setMaximumWidth(measureColumn(64));
+    m_pairingCard->body()->addWidget(m_pairingHint);
+    m_pairingList = new QVBoxLayout;
+    m_pairingList->setSpacing(Theme::Spacing::sm);
+    m_pairingCard->body()->addLayout(m_pairingList);
+    auto *pairingActions = new QHBoxLayout;
+    pairingActions->setSpacing(Theme::Spacing::sm);
+    m_refreshPairings = UiKit::button(t("refresh"), Theme::Glyph::Refresh,
+                                      QStringLiteral("ghost"));
+    pairingActions->addWidget(m_refreshPairings);
+    pairingActions->addStretch(1);
+    m_pairingCard->body()->addLayout(pairingActions);
+
     m_guideCard = UiKit::card(Theme::Glyph::Info, t("gettingStarted"));
     m_guideCard->setBodySpacing(Theme::Spacing::md);
     const char *guideKeys[3] = {"guide1", "guide2", "guide3"};
@@ -128,6 +175,8 @@ ConnectPage::ConnectPage(QWidget *parent)
     layout->addWidget(m_statusCard);
     layout->addWidget(m_wifiCard);
     layout->addWidget(m_usbCard);
+    layout->addWidget(m_screensCard);
+    layout->addWidget(m_pairingCard);
     layout->addWidget(m_guideCard);
     layout->addStretch(1);
     outer->addWidget(scroll);
@@ -145,8 +194,180 @@ ConnectPage::ConnectPage(QWidget *parent)
             [this]() { emit openRequested(m_url->text()); });
     connect(m_openUsb, &QPushButton::clicked, this,
             [this]() { emit openUsbRequested(); });
+    connect(m_newScreen, &QPushButton::clicked, this,
+            &ConnectPage::newScreenRequested);
+    connect(m_refreshScreens, &QPushButton::clicked, this,
+            &ConnectPage::screensRefreshRequested);
+    connect(m_refreshPairings, &QPushButton::clicked, this,
+            &ConnectPage::pairingsRefreshRequested);
+
+    m_refreshTimer = new QTimer(this);
+    m_refreshTimer->setInterval(5000);
+    connect(m_refreshTimer, &QTimer::timeout, this, [this]() {
+        emit screensRefreshRequested();
+        emit pairingsRefreshRequested();
+    });
 
     retranslate();
+}
+
+void ConnectPage::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    m_refreshTimer->start();
+    emit screensRefreshRequested();
+    emit pairingsRefreshRequested();
+}
+
+void ConnectPage::hideEvent(QHideEvent *event)
+{
+    m_refreshTimer->stop();
+    QWidget::hideEvent(event);
+}
+
+void ConnectPage::setScreens(const QByteArray &payload)
+{
+    m_screensJson = payload;
+    renderScreens();
+}
+
+void ConnectPage::setPairings(const QByteArray &payload)
+{
+    m_pairingsJson = payload;
+    renderPairings();
+}
+
+void ConnectPage::renderScreens()
+{
+    clearRows(m_screensList);
+    QJsonParseError error{};
+    const QJsonDocument document = QJsonDocument::fromJson(m_screensJson, &error);
+    const QJsonArray screens = error.error == QJsonParseError::NoError
+                                   ? document.object().value(QStringLiteral("screens")).toArray()
+                                   : QJsonArray();
+    if (screens.isEmpty()) {
+        m_screensList->addWidget(UiKit::label(t("noScreens"), QStringLiteral("Muted"), true));
+        return;
+    }
+    for (const QJsonValue &value : screens) {
+        const QJsonObject screen = value.toObject();
+        const QString id = screen.value(QStringLiteral("id")).toString();
+        const QString name = screen.value(QStringLiteral("name")).toString(id);
+        const QString connector = screen.value(QStringLiteral("connector")).toString();
+        QString detail = QStringLiteral("%1 × %2")
+                             .arg(screen.value(QStringLiteral("width")).toInt())
+                             .arg(screen.value(QStringLiteral("height")).toInt());
+        if (!connector.isEmpty()) detail += QStringLiteral(" · %1").arg(connector);
+
+        auto *row = new QWidget;
+        auto *line = new QHBoxLayout(row);
+        line->setContentsMargins(0, 0, 0, 0);
+        line->setSpacing(Theme::Spacing::sm);
+        auto *text = new QVBoxLayout;
+        text->setContentsMargins(0, 0, 0, 0);
+        text->setSpacing(2);
+        text->addWidget(UiKit::label(name, QStringLiteral("Value"), true));
+        text->addWidget(UiKit::label(detail, QStringLiteral("Muted")));
+        line->addLayout(text, 1);
+        auto *close = UiKit::button(t("screenClose"), Theme::Glyph::Stop,
+                                    QStringLiteral("ghost"));
+        connect(close, &QPushButton::clicked, this, [this, id]() {
+            if (!id.isEmpty()) emit closeScreenRequested(id);
+        });
+        line->addWidget(close, 0, Qt::AlignVCenter);
+        m_screensList->addWidget(row);
+    }
+}
+
+void ConnectPage::renderPairings()
+{
+    clearRows(m_pairingList);
+    QJsonParseError error{};
+    const QJsonDocument document = QJsonDocument::fromJson(m_pairingsJson, &error);
+    const QJsonObject root = error.error == QJsonParseError::NoError ? document.object()
+                                                                    : QJsonObject();
+    const QJsonArray requests = root.value(QStringLiteral("requests")).toArray();
+    const QJsonArray clients = root.value(QStringLiteral("clients")).toArray();
+    if (requests.isEmpty() && clients.isEmpty()) {
+        m_pairingList->addWidget(
+            UiKit::label(t("noPairingActivity"), QStringLiteral("Muted"), true));
+        return;
+    }
+
+    if (!requests.isEmpty()) {
+        m_pairingList->addWidget(UiKit::label(t("pairingRequests"), QStringLiteral("Caption")));
+        for (const QJsonValue &value : requests) {
+            const QJsonObject request = value.toObject();
+            const QString id = request.value(QStringLiteral("request_id")).toString();
+            QString label = request.value(QStringLiteral("label")).toString();
+            if (label.isEmpty()) label = request.value(QStringLiteral("name")).toString();
+            if (label.isEmpty()) label = id;
+            const QString peer = request.value(QStringLiteral("peer")).toString();
+            const bool approved = request.value(QStringLiteral("approved")).toBool();
+
+            auto *row = new QWidget;
+            auto *line = new QHBoxLayout(row);
+            line->setContentsMargins(0, 0, 0, 0);
+            line->setSpacing(Theme::Spacing::sm);
+            auto *text = new QVBoxLayout;
+            text->setContentsMargins(0, 0, 0, 0);
+            text->setSpacing(2);
+            text->addWidget(UiKit::label(label, QStringLiteral("Value"), true));
+            if (!peer.isEmpty()) {
+                text->addWidget(UiKit::label(peer, QStringLiteral("Muted"), true));
+            }
+            if (approved) {
+                text->addWidget(
+                    UiKit::label(t("pairingApprovedWaiting"), QStringLiteral("Muted"), true));
+            }
+            line->addLayout(text, 1);
+            if (!id.isEmpty() && !approved) {
+                auto *approve = UiKit::button(t("approve"), QStringLiteral("primary"));
+                auto *deny = UiKit::button(t("deny"), QStringLiteral("danger"));
+                connect(approve, &QPushButton::clicked, this, [this, id]() {
+                    emit approvePairingRequested(id);
+                });
+                connect(deny, &QPushButton::clicked, this, [this, id]() {
+                    emit denyPairingRequested(id);
+                });
+                line->addWidget(approve, 0, Qt::AlignVCenter);
+                line->addWidget(deny, 0, Qt::AlignVCenter);
+            }
+            m_pairingList->addWidget(row);
+        }
+    }
+
+    if (!clients.isEmpty()) {
+        m_pairingList->addWidget(UiKit::label(t("pairedDevices"), QStringLiteral("Caption")));
+        for (const QJsonValue &value : clients) {
+            const QJsonObject client = value.toObject();
+            const QString id = client.value(QStringLiteral("client_id")).toString();
+            QString label = client.value(QStringLiteral("label")).toString();
+            if (label.isEmpty()) label = id;
+            const QString status = client.value(QStringLiteral("status")).toString();
+
+            auto *row = new QWidget;
+            auto *line = new QHBoxLayout(row);
+            line->setContentsMargins(0, 0, 0, 0);
+            line->setSpacing(Theme::Spacing::sm);
+            auto *text = new QVBoxLayout;
+            text->setContentsMargins(0, 0, 0, 0);
+            text->setSpacing(2);
+            text->addWidget(UiKit::label(label, QStringLiteral("Value"), true));
+            if (!status.isEmpty()) {
+                text->addWidget(UiKit::label(status, QStringLiteral("Muted"), true));
+            }
+            line->addLayout(text, 1);
+            if (!id.isEmpty()) {
+                auto *revoke = UiKit::button(t("revoke"), QStringLiteral("danger"));
+                connect(revoke, &QPushButton::clicked, this, [this, id]() {
+                    emit revokePairingRequested(id);
+                });
+                line->addWidget(revoke, 0, Qt::AlignVCenter);
+            }
+            m_pairingList->addWidget(row);
+        }
+    }
 }
 
 void ConnectPage::update(const DaemonStatus &status, const QImage &qr, const QString &url)
@@ -215,6 +436,8 @@ void ConnectPage::retranslate()
     m_statusCard->setTitle(t("statusTitle"));
     m_wifiCard->setTitle(t("modeWifi"));
     m_usbCard->setTitle(t("usbTitle"));
+    m_screensCard->setTitle(t("screensTitle"));
+    m_pairingCard->setTitle(t("pairingTitle"));
     m_guideCard->setTitle(t("gettingStarted"));
     m_resolution.caption->setText(t("resolution"));
     m_encoder.caption->setText(t("encoder"));
@@ -228,4 +451,11 @@ void ConnectPage::retranslate()
     m_copy->setToolTip(t("copy"));
     m_open->setText(t("open"));
     m_openUsb->setText(t("btnOpenUsb"));
+    m_screensHint->setText(t("screensHint"));
+    m_pairingHint->setText(t("pairingHint"));
+    m_newScreen->setText(t("newScreen"));
+    m_refreshScreens->setText(t("refresh"));
+    m_refreshPairings->setText(t("refresh"));
+    renderScreens();
+    renderPairings();
 }

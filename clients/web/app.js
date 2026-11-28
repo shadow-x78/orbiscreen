@@ -115,15 +115,19 @@ const STORAGE = {
     lang: { key: "orbiscreen_lang", legacy: "orbiscreen_web_lang" },
     theme: { key: "orbiscreen_theme", legacy: "orbiscreen_web_theme" },
     statsVisible: { key: "orbiscreen_stats_visible", legacy: "orbiscreen.statsVisible" },
-    deviceKey: { key: "orbiscreen_device_key", legacy: "orbiscreen.deviceKey" },
+    deviceKey: { key: "orbiscreen_device_key", session: true },
 };
+
+function storeFor(name) {
+    return STORAGE[name].session ? sessionStorage : localStorage;
+}
 
 function readStore(name) {
     const entry = STORAGE[name];
     try {
-        const current = localStorage.getItem(entry.key);
+        const current = storeFor(name).getItem(entry.key);
         if (current !== null) return current;
-        if (!entry.legacy) return null;
+        if (entry.session || !entry.legacy) return null;
         const legacy = localStorage.getItem(entry.legacy);
         if (legacy !== null) {
             localStorage.setItem(entry.key, legacy);
@@ -137,7 +141,7 @@ function readStore(name) {
 
 function writeStore(name, value) {
     try {
-        localStorage.setItem(STORAGE[name].key, value);
+        storeFor(name).setItem(STORAGE[name].key, value);
     } catch (_) {  }
 }
 
@@ -1993,6 +1997,11 @@ async function startStream(opts = {}) {
 
 function webDeviceKey() {
     try {
+        const requested = new URLSearchParams(window.location.search).get("screen");
+        if (requested && /^[0-9a-f]{8}$/.test(requested)) {
+            writeStore("deviceKey", requested);
+            return requested;
+        }
         const existing = readStore("deviceKey");
         if (existing && /^[0-9a-f]{8}$/.test(existing)) {
             return existing;

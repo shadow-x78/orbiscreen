@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.45.5] - 2026-11-28
+
+### Added
+- **Per-tab virtual screens.** The web client now keeps its device key in `sessionStorage`, so every browser tab is its own client. On KDE Plasma each tab gets its own `Virtual-Orbi-*` screen and encoder, which fixes the two-browser-window setup and the case where restarting the daemon collapsed both tabs onto one screen. A new `?screen=<8 hex chars>` URL parameter names a screen explicitly, so a tab keeps its screen across reconnects. Android clients keep their existing per-device IDs.
+- **Screens and pairing in the GUI.** The Connect page lists active screens with their resolution and connector, a **New screen** action that opens the web client with a fresh screen key, **Refresh**, and **Close**. It also lists pending pairing requests with **Approve**/**Deny** and paired devices with **Revoke**, so pairing no longer requires the CLI or the web admin token. The daemon exposes `ListScreens` and `CloseScreen` over D-Bus for the GUI.
+- Version bumped to 0.45.5 across the Cargo workspace, Android (`versionCode` 215), Qt GUI, PKGBUILD, Debian, COPR, and documentation badges.
+
+### Notes
+- Per-client virtual screens still require KDE Plasma. GNOME, wlroots, X11, and COSMIC share one screen across clients, and the per-host session cap remains 8.
+
 ## [v0.45.4] - 2026-11-28
 
 ### Fixed

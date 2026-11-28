@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariantList>
 #include <functional>
 
 #include "report.h"
@@ -28,6 +29,12 @@ public:
     void runDoctor();
     void runDoctorFix();
     void renderQr(const QString &text);
+    void refreshScreens();
+    void refreshPairings();
+    void approvePairing(const QString &requestId);
+    void denyPairing(const QString &requestId);
+    void revokePairing(const QString &clientId);
+    void closeScreen(const QString &screenId);
     void checkForUpdates();
 
     static QString token();
@@ -45,6 +52,10 @@ signals:
     void doctorReady(const DoctorReport &report);
     void doctorFailed(const QString &error);
     void qrReady(const QImage &image);
+    void screensReady(const QByteArray &payload);
+    void screensFailed(const QString &error);
+    void pairingsReady(const QByteArray &payload);
+    void pairingsFailed(const QString &error);
     void updateReady(const QString &current, const QString &latest, const QString &url,
                      bool available);
 
@@ -56,6 +67,8 @@ private:
         const std::function<void(bool, const QByteArray &, const QString &)> &done);
     static QString configDir();
     static QStringList detectLocalIps();
+    void runAction(const QString &method, const QVariantList &arguments,
+                   const QString &successMessage);
 
     QDBusInterface *m_interface = nullptr;
     QTimer *m_pollTimer = nullptr;

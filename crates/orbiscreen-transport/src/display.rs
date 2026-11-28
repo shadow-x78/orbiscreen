@@ -55,6 +55,9 @@ pub enum DisplayCommand {
         id: Option<String>,
         reply: oneshot::Sender<Option<DisplayInfo>>,
     },
+    List {
+        reply: oneshot::Sender<Vec<DisplayInfo>>,
+    },
     Input {
         id: Option<String>,
         event: IncomingInput,
@@ -188,6 +191,14 @@ impl DisplayCtl {
             .await
             .ok()?;
         rx.await.ok().flatten()
+    }
+
+    pub async fn list(&self) -> Vec<DisplayInfo> {
+        let (reply, rx) = oneshot::channel();
+        if self.tx.send(DisplayCommand::List { reply }).await.is_err() {
+            return Vec::new();
+        }
+        rx.await.unwrap_or_default()
     }
 
     pub async fn input(&self, id: Option<String>, event: IncomingInput) {

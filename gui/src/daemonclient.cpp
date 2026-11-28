@@ -109,6 +109,106 @@ void DaemonClient::refreshStatus()
             });
 }
 
+void DaemonClient::refreshScreens()
+{
+    if (!m_interface) {
+        emit screensFailed(QStringLiteral("daemon unavailable"));
+        return;
+    }
+    auto *watcher = new QDBusPendingCallWatcher(
+        m_interface->asyncCall(QStringLiteral("ListScreens")), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this](QDBusPendingCallWatcher *call) {
+                const QDBusPendingReply<QString> reply = *call;
+                if (reply.isError()) {
+                    emit screensFailed(reply.error().message());
+                } else {
+                    emit screensReady(reply.value().toUtf8());
+                }
+                call->deleteLater();
+            });
+}
+
+void DaemonClient::refreshPairings()
+{
+    if (!m_interface) {
+        emit pairingsFailed(QStringLiteral("daemon unavailable"));
+        return;
+    }
+    auto *watcher = new QDBusPendingCallWatcher(
+        m_interface->asyncCall(QStringLiteral("ListPairings")), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this](QDBusPendingCallWatcher *call) {
+                const QDBusPendingReply<QString> reply = *call;
+                if (reply.isError()) {
+                    emit pairingsFailed(reply.error().message());
+                } else {
+                    emit pairingsReady(reply.value().toUtf8());
+                }
+                call->deleteLater();
+            });
+}
+
+void DaemonClient::runAction(const QString &method, const QVariantList &arguments,
+                             const QString &successMessage)
+{
+    if (!m_interface) {
+        emit actionFailed(QStringLiteral("daemon unavailable"));
+        return;
+    }
+    auto *watcher = new QDBusPendingCallWatcher(
+        m_interface->asyncCallWithArgumentList(method, arguments), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this, successMessage](QDBusPendingCallWatcher *call) {
+                const QDBusPendingReply<QString> reply = *call;
+                if (reply.isError()) {
+                    emit actionFailed(reply.error().message());
+                    call->deleteLater();
+                    return;
+                }
+                QJsonParseError error{};
+                const QJsonDocument document =
+                    QJsonDocument::fromJson(reply.value().toUtf8(), &error);
+                const QJsonObject object = document.object();
+                if (error.error == QJsonParseError::NoError && object.value(QStringLiteral("ok")).toBool()) {
+                    emit actionFinished(successMessage);
+                } else {
+                    QString message = object.value(QStringLiteral("error")).toString();
+                    if (message.isEmpty()) message = QStringLiteral("daemon action failed");
+                    emit actionFailed(message);
+                }
+                call->deleteLater();
+            });
+}
+
+void DaemonClient::approvePairing(const QString &requestId)
+{
+    runAction(QStringLiteral("ApprovePairing"), {requestId},
+              QStringLiteral("Pairing approved"));
+    QTimer::singleShot(1000, this, &DaemonClient::refreshPairings);
+}
+
+void DaemonClient::denyPairing(const QString &requestId)
+{
+    runAction(QStringLiteral("DenyPairing"), {requestId},
+              QStringLiteral("Pairing request denied"));
+    QTimer::singleShot(1000, this, &DaemonClient::refreshPairings);
+}
+
+void DaemonClient::revokePairing(const QString &clientId)
+{
+    runAction(QStringLiteral("RevokePairing"), {clientId},
+              QStringLiteral("Paired device revoked"));
+    QTimer::singleShot(1000, this, &DaemonClient::refreshPairings);
+}
+
+void DaemonClient::closeScreen(const QString &screenId)
+{
+    runAction(QStringLiteral("CloseScreen"), {screenId},
+              QStringLiteral("Screen closed"));
+    QTimer::singleShot(1000, this, &DaemonClient::refreshScreens);
+}
+
 void DaemonClient::fallbackStatus()
 {
     StatusReport report;

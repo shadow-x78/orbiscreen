@@ -223,6 +223,55 @@ impl OrbiscreenDbusServer {
         }
         self.pair_revoke_json(&client_id)
     }
+
+    async fn list_screens(
+        &self,
+        #[zbus(connection)] connection: &zbus::Connection,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+    ) -> String {
+        if let Err(denied) = self.authorize(connection, &header, "ListScreens").await {
+            return denied;
+        }
+        let Some(ctl) = &self.handles.displays else {
+            return serde_json::json!({ "screens": [] }).to_string();
+        };
+        let screens: Vec<_> = ctl
+            .list()
+            .await
+            .into_iter()
+            .map(|screen| {
+                serde_json::json!({
+                    "id": screen.id,
+                    "name": screen.name,
+                    "connector": screen.connector,
+                    "width": screen.width,
+                    "height": screen.height,
+                    "encoder": screen.encoder,
+                })
+            })
+            .collect();
+        serde_json::json!({ "screens": screens }).to_string()
+    }
+
+    async fn close_screen(
+        &self,
+        #[zbus(connection)] connection: &zbus::Connection,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        screen_id: String,
+    ) -> String {
+        if let Err(denied) = self.authorize(connection, &header, "CloseScreen").await {
+            return denied;
+        }
+        let Some(ctl) = &self.handles.displays else {
+            return serde_json::json!({
+                "ok": false,
+                "error": "per-client displays are not available",
+            })
+            .to_string();
+        };
+        ctl.release(&screen_id).await;
+        serde_json::json!({ "ok": true }).to_string()
+    }
 }
 
 impl OrbiscreenDbusServer {
