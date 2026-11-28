@@ -121,6 +121,7 @@ fi
 %endif
 /usr/share/icons/hicolor/*/apps/orbiscreen*.*
 /usr/share/applications/orbiscreen.gui.desktop
+/usr/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
 /usr/lib/udev/rules.d/99-orbiscreen-usb.rules
 /usr/lib/systemd/user/orbiscreen.service
 /usr/share/orbiscreen/client/index.html
