@@ -1,0 +1,41 @@
+Categories:
+  - System
+License: GPL-3.0-or-later
+AuthorName: shadow-x78
+AuthorEmail: shadow.xox78@gmail.com
+AuthorWebSite: https://orbiscreen.com
+WebSite: https://orbiscreen.com
+SourceCode: https://github.com/shadow-x78/orbiscreen
+IssueTracker: https://github.com/shadow-x78/orbiscreen/issues
+Changelog: https://github.com/shadow-x78/orbiscreen/releases
+AutoName: Orbiscreen
+
+Summary: Use an Android device as a second display for Linux
+Description: |
+  Orbiscreen turns an Android tablet or phone into a low-latency second
+  monitor for a Linux desktop over Wi-Fi or USB.
+
+  It streams H.264 with hardware encoding when available, sends touch and
+  stylus input back to the desktop, and can create a real virtual display on
+  KDE Plasma without root. A browser client, QR-code pairing, and multiple
+  clients are included.
+
+  The Android app is the client. The Linux host daemon and control panel are
+  installed separately from the project releases page, the Ubuntu PPA, Fedora
+  COPR, AUR, Flathub, or Snap.
+
+RepoType: git
+Repo: https://github.com/shadow-x78/orbiscreen.git
+
+Builds:
+  - versionName: 0.45.5
+    versionCode: 215
+    commit: v0.45.5
+    subdir: clients/android
+    gradle:
+      - yes
+    output: app/build/outputs/apk/release/app-release-unsigned.apk
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.45.5
+CurrentVersionCode: 215

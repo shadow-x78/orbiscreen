@@ -165,6 +165,8 @@ cd ~/Orbiscreen && ./scripts/install.sh
 
 **Android:** ثبّت <code dir="ltr">orbiscreen-android-release.apk</code> من [صفحة الإصدارات](https://github.com/shadow-x78/orbiscreen/releases).
 
+**حزم أخرى:** ملفات Flatpak وSnap وNixpkgs وF-Droid وGoogle Play وAppImageHub جاهزة في [`packaging/`](packaging/README.md)؛ وحزم PPA وCOPR وAUR والإصدارات مؤتمتة.
+
 <a id="usage"></a>
 ## الاستخدام
 

@@ -1,0 +1,122 @@
+name: orbiscreen
+base: core24
+version: '0.45.5'
+summary: Use an Android tablet or phone as a second display for Linux
+description: |
+  Orbiscreen turns an Android tablet or phone into a low-latency second
+  monitor for Linux over Wi-Fi or USB.
+
+  It streams H.264 with hardware encoding when available, sends touch and
+  stylus input back to the desktop, and creates a real virtual display on KDE
+  Plasma without root. A browser client, QR-code pairing, and multiple
+  clients are included.
+
+  The snap uses classic confinement because the daemon needs the host display
+  server, GStreamer, USB, and uinput access that a strict snap cannot provide.
+grade: stable
+confinement: classic
+icon: gui/icon.png
+website: https://orbiscreen.com
+source-code: https://github.com/shadow-x78/orbiscreen
+issues: https://github.com/shadow-x78/orbiscreen/issues
+license: GPL-3.0-or-later
+contact: shadow.xox78@gmail.com
+
+apps:
+  orbiscreen-gui:
+    command: bin/orbiscreen-gui
+    desktop: gui/orbiscreen-gui.desktop
+    environment:
+      LD_LIBRARY_PATH: $SNAP/usr/lib/x86_64-linux-gnu:$SNAP/usr/lib
+      GST_PLUGIN_SYSTEM_PATH_1_0: $SNAP/usr/lib/x86_64-linux-gnu/gstreamer-1.0
+      GST_PLUGIN_SCANNER: $SNAP/usr/lib/x86_64-linux-gnu/gstreamer1.0/gst-plugin-scanner
+      QT_PLUGIN_PATH: $SNAP/usr/lib/x86_64-linux-gnu/qt6/plugins
+      XDG_DATA_DIRS: $SNAP/usr/share:$XDG_DATA_DIRS
+      ORBISCREEN_CLIENT_DIR: $SNAP/usr/share/orbiscreen/client
+  orbiscreen:
+    command: bin/orbiscreen
+    environment:
+      LD_LIBRARY_PATH: $SNAP/usr/lib/x86_64-linux-gnu:$SNAP/usr/lib
+      GST_PLUGIN_SYSTEM_PATH_1_0: $SNAP/usr/lib/x86_64-linux-gnu/gstreamer-1.0
+      GST_PLUGIN_SCANNER: $SNAP/usr/lib/x86_64-linux-gnu/gstreamer1.0/gst-plugin-scanner
+      ORBISCREEN_CLIENT_DIR: $SNAP/usr/share/orbiscreen/client
+
+parts:
+  orbiscreen:
+    plugin: nil
+    source: .
+    build-packages:
+      - ca-certificates
+      - cmake
+      - curl
+      - g++
+      - libglib2.0-dev
+      - libgstreamer1.0-dev
+      - libgstreamer-plugins-base1.0-dev
+      - libwayland-dev
+      - libx11-dev
+      - libxcb1-dev
+      - libxkbcommon-dev
+      - libxrandr-dev
+      - make
+      - pkg-config
+      - qt6-base-dev
+      - qt6-wayland
+    stage-packages:
+      - gstreamer1.0-libav
+      - gstreamer1.0-plugins-bad
+      - gstreamer1.0-plugins-base
+      - gstreamer1.0-plugins-good
+      - gstreamer1.0-plugins-ugly
+      - libegl1
+      - libgl1
+      - libgstreamer-plugins-base1.0-0
+      - libgstreamer1.0-0
+      - libpipewire-0.3-0
+      - libqt6core6
+      - libqt6dbus6
+      - libqt6gui6
+      - libqt6network6
+      - libqt6widgets6
+      - libwayland-client0
+      - libx11-6
+      - libxcb-cursor0
+      - libxcb-icccm4
+      - libxcb-image0
+      - libxcb-keysyms1
+      - libxcb-render-util0
+      - libxcb1
+      - libxkbcommon-x11-0
+      - libxkbcommon0
+      - libxrandr2
+      - qt6-wayland
+    override-build: |
+      set -eux
+      cd "$CRAFT_PART_SRC"
+
+      export PATH="$HOME/.cargo/bin:$PATH"
+      if ! command -v cargo >/dev/null 2>&1; then
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+          | sh -s -- -y --profile minimal --default-toolchain 1.92.0
+        . "$HOME/.cargo/env"
+      fi
+
+      cargo build --release --workspace --locked
+      cmake -S gui -B build-gui -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+      cmake --build build-gui -j"${CRAFT_PARALLEL_BUILD_COUNT:-$(nproc)}"
+
+      install -Dm755 target/release/orbiscreen "$CRAFT_PART_INSTALL/bin/orbiscreen"
+      install -Dm755 build-gui/orbiscreen-gui "$CRAFT_PART_INSTALL/bin/orbiscreen-gui"
+
+      install -d "$CRAFT_PART_INSTALL/usr/share/orbiscreen/client/fonts"
+      for f in index.html style.css app.js protocol.js annexb.js stats.js favicon.svg favicon.png apple-touch-icon.png; do
+        install -m644 "clients/web/$f" "$CRAFT_PART_INSTALL/usr/share/orbiscreen/client/$f"
+      done
+      install -m644 clients/web/fonts/*.ttf "$CRAFT_PART_INSTALL/usr/share/orbiscreen/client/fonts/"
+
+      install -Dm644 data/orbiscreen.svg "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/orbiscreen.svg"
+      for size in 16 22 24 32 48 64 128 256 512; do
+        install -Dm644 "gui/icons/${size}x${size}.png" \
+          "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/${size}x${size}/apps/orbiscreen.png"
+      done
+      install -Dm644 data/99-orbiscreen-usb.rules "$CRAFT_PART_INSTALL/usr/lib/udev/rules.d/99-orbiscreen-usb.rules"

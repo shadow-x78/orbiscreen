@@ -314,6 +314,7 @@ if [ ! -f "$APP/usr/share/icons/hicolor/256x256/apps/orbiscreen.png" ]; then
         "$APP/usr/share/icons/hicolor/256x256/apps/orbiscreen.png"
 fi
 cp "$APP/usr/share/icons/hicolor/256x256/apps/orbiscreen.png" "$APP/orbiscreen.png"
+install -Dm644 data/com.orbiscreen.Orbiscreen.metainfo.xml "$APP/usr/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml"
 
 # ── AppRun Launcher ──
 cat > "$APP/AppRun" <<'EOF'

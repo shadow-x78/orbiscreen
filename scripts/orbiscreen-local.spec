@@ -37,6 +37,7 @@ mkdir -p %{buildroot}/usr/lib/systemd/user
 mkdir -p %{buildroot}/usr/share/orbiscreen/client
 mkdir -p %{buildroot}/usr/share/icons/hicolor/scalable/apps
 mkdir -p %{buildroot}/usr/share/applications
+mkdir -p %{buildroot}/usr/share/metainfo
 mkdir -p %{buildroot}/usr/lib/udev/rules.d
 
 install -m 0755 %{_projectroot}/target/release/orbiscreen %{buildroot}/usr/bin/orbiscreen
@@ -52,6 +53,7 @@ for size in 16 22 24 32 48 64 128 256 512; do
     fi
 done
 install -m 0644 %{_projectroot}/data/orbiscreen.desktop %{buildroot}/usr/share/applications/orbiscreen.gui.desktop
+install -m 0644 %{_projectroot}/data/com.orbiscreen.Orbiscreen.metainfo.xml %{buildroot}/usr/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
 install -m 0644 %{_projectroot}/data/99-orbiscreen-usb.rules %{buildroot}/usr/lib/udev/rules.d/99-orbiscreen-usb.rules
 install -m 0755 %{_projectroot}/scripts/install-evdi-module.sh %{buildroot}/usr/share/orbiscreen/install-evdi-module.sh
 

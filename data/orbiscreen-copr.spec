@@ -72,6 +72,7 @@ for size in 16 22 24 32 48 64 128 256 512; do
     fi
 done
 install -Dm0644 data/orbiscreen.desktop %{buildroot}%{_datadir}/applications/orbiscreen.gui.desktop
+install -Dm0644 data/com.orbiscreen.Orbiscreen.metainfo.xml %{buildroot}%{_datadir}/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
 install -Dm0755 scripts/install-evdi-module.sh %{buildroot}%{_datadir}/orbiscreen/install-evdi-module.sh
 install -Dm0644 data/99-orbiscreen-usb.rules %{buildroot}%{_udevrulesdir}/99-orbiscreen-usb.rules
 

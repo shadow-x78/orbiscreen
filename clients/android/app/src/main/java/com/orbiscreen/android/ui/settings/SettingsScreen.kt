@@ -433,6 +433,7 @@ fun SettingsScreen(
             ) {
                 ProjectCardContent(
                     isCheckingUpdates = isCheckingUpdates,
+                    showUpdates = BuildConfig.SELF_UPDATE,
                     onCheckUpdates = {
                         scope.launch {
                             isCheckingUpdates = true
@@ -815,6 +816,7 @@ private fun DeveloperCard(onOpenProfile: () -> Unit) {
 @Composable
 private fun ProjectCardContent(
     isCheckingUpdates: Boolean,
+    showUpdates: Boolean,
     onCheckUpdates: () -> Unit,
     onOpenRepo: () -> Unit,
     onOpenLicense: () -> Unit,
@@ -897,6 +899,7 @@ private fun ProjectCardContent(
                 }
             }
 
+            if (showUpdates) {
             Surface(
                 onClick = onCheckUpdates,
                 shape = RoundedCornerShape(12.dp),
@@ -930,6 +933,7 @@ private fun ProjectCardContent(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 }
+            }
             }
         }
     }

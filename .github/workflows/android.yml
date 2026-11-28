@@ -39,9 +39,9 @@ jobs:
         run: chmod +x gradlew
       # ── Quality Gates ──
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testGithubDebugUnitTest
       - name: Lint
-        run: ./gradlew lintDebug
+        run: ./gradlew lintGithubDebug
       - name: Prepare signing keystore
         # ── Fork PRs get no repo secrets, so signing is skipped and the
         # ── build runs unsigned; the sign check only runs on trusted events.
@@ -75,11 +75,11 @@ jobs:
           ORBISCREEN_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ORBISCREEN_FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          ./gradlew assembleRelease
+          ./gradlew assembleGithubRelease
           if [ "${ORBISCREEN_FORK_PR:-}" = "true" ]; then
             echo "::notice::fork PR: skipping the signed-APK check (unsigned build)"
-          elif ls app/build/outputs/apk/release/*-unsigned.apk >/dev/null 2>&1; then
-            echo "::error::assembleRelease produced an unsigned APK; signing configuration is broken"
+          elif ls app/build/outputs/apk/github/release/*-unsigned.apk >/dev/null 2>&1; then
+            echo "::error::assembleGithubRelease produced an unsigned APK; signing configuration is broken"
             exit 1
           fi
       - name: Remove keystore
@@ -89,4 +89,4 @@ jobs:
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         with:
           name: orbiscreen-android-release
-          path: clients/android/app/build/outputs/apk/release/*.apk
+          path: clients/android/app/build/outputs/apk/github/release/*.apk

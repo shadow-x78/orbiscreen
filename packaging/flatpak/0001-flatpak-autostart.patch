@@ -1,0 +1,57 @@
+diff --git a/gui/src/daemonclient.cpp b/gui/src/daemonclient.cpp
+index 60b31c6..77ca921 100644
+--- a/gui/src/daemonclient.cpp
++++ b/gui/src/daemonclient.cpp
+@@ -32,19 +32,35 @@ QString configRoot()
+     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+ }
+ 
++bool isFlatpak()
++{
++    return QFileInfo::exists(QStringLiteral("/.flatpak-info"));
++}
++
+ QString autostartPath()
+ {
++    if (isFlatpak()) {
++        return QDir::homePath() + QStringLiteral("/.config/autostart/orbiscreen.desktop");
++    }
+     return configRoot() + QStringLiteral("/autostart/orbiscreen.desktop");
+ }
+ 
+-const char *desktopEntry =
+-    "[Desktop Entry]\n"
+-    "Type=Application\n"
+-    "Name=Orbiscreen\n"
+-    "Exec=orbiscreen start --daemon\n"
+-    "Hidden=false\n"
+-    "NoDisplay=false\n"
+-    "X-GNOME-Autostart-enabled=true\n";
++QByteArray desktopEntry()
++{
++    const QString exec = isFlatpak()
++                             ? QStringLiteral("flatpak run --command=orbiscreen "
++                                              "com.orbiscreen.Orbiscreen start --daemon")
++                             : QStringLiteral("orbiscreen start --daemon");
++    return QStringLiteral("[Desktop Entry]\n"
++                          "Type=Application\n"
++                          "Name=Orbiscreen\n"
++                          "Exec=%1\n"
++                          "Hidden=false\n"
++                          "NoDisplay=false\n"
++                          "X-GNOME-Autostart-enabled=true\n")
++        .arg(exec)
++        .toUtf8();
++}
+ 
+ }
+ 
+@@ -557,7 +573,7 @@ bool DaemonClient::setAutostart(bool enabled, QString *error)
+         }
+         return false;
+     }
+-    if (file.write(desktopEntry) < 0) {
++    if (file.write(desktopEntry()) < 0) {
+         if (error) {
+             *error = file.errorString();
+         }

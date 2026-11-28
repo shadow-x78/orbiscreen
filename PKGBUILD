@@ -65,6 +65,7 @@ package() {
         fi
     done
     install -Dm0644 data/orbiscreen.desktop "${pkgdir}/usr/share/applications/orbiscreen.gui.desktop"
+    install -Dm0644 data/com.orbiscreen.Orbiscreen.metainfo.xml "${pkgdir}/usr/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml"
     install -Dm0755 scripts/install-evdi-module.sh "${pkgdir}/usr/share/orbiscreen/install-evdi-module.sh"
     install -Dm0644 data/99-orbiscreen-usb.rules "${pkgdir}/usr/lib/udev/rules.d/99-orbiscreen-usb.rules"
 

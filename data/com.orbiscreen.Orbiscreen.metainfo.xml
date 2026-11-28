@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.orbiscreen.Orbiscreen</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Orbiscreen</name>
+  <summary>Use an Android tablet or phone as a second display for Linux</summary>
+  <developer id="com.orbiscreen">
+    <name>shadow-x78</name>
+  </developer>
+  <description>
+    <p>Orbiscreen turns an Android tablet or phone into a low-latency second monitor for Linux over Wi-Fi or USB.</p>
+    <p>It streams H.264 with hardware encoding when available, sends touch and stylus input back to the desktop, and can create a real virtual display on KDE Plasma without root.</p>
+    <ul>
+      <li>Low-latency H.264 over LAN or USB</li>
+      <li>Hardware encoders: VA-API, NVENC, or x264</li>
+      <li>Touch and pressure-sensitive stylus input</li>
+      <li>Multiple clients, one virtual screen per client on KDE Plasma</li>
+      <li>QR-code pairing and a browser client with no install</li>
+    </ul>
+    <p>On KDE Plasma Wayland, Orbiscreen uses the KWin virtual-output protocol. On GNOME, wlroots, X11, and COSMIC it captures an existing display through the desktop portal or X11, so those sessions share one screen across clients.</p>
+  </description>
+  <launchable type="desktop-id">orbiscreen.gui.desktop</launchable>
+  <url type="homepage">https://orbiscreen.com</url>
+  <url type="bugtracker">https://github.com/shadow-x78/orbiscreen/issues</url>
+  <url type="vcs-browser">https://github.com/shadow-x78/orbiscreen</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/shadow-x78/orbiscreen/main/assets/screenshots/control-panel.png</image>
+      <caption>Control the virtual display, encoder, touch, and stylus from one panel</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/shadow-x78/orbiscreen/main/assets/screenshots/screens.png</image>
+      <caption>Manage active screens and approve pairing requests</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="0.45.5" date="2026-11-28">
+      <description>
+        <p>Per-tab virtual screens, a New screen action, and screen/pairing management in the control panel.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.45.5</url>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Utility</category>
+    <category>Network</category>
+  </categories>
+  <keywords>
+    <keyword>second monitor</keyword>
+    <keyword>virtual display</keyword>
+    <keyword>android</keyword>
+    <keyword>screen sharing</keyword>
+    <keyword>tablet</keyword>
+  </keywords>
+  <provides>
+    <binary>orbiscreen</binary>
+    <binary>orbiscreen-gui</binary>
+  </provides>
+</component>

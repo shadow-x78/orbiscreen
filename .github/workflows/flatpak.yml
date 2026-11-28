@@ -1,0 +1,61 @@
+# ─────────────────────────────────────────────
+# Orbiscreen - Flatpak Manifest Build
+# https://github.com/shadow-x78/orbiscreen
+# ─────────────────────────────────────────────
+
+name: Flatpak build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packaging/flatpak/**"
+      - ".github/workflows/flatpak.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "packaging/flatpak/**"
+      - ".github/workflows/flatpak.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: flatpak-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  flatpak:
+    name: Build Flatpak bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install Flatpak and builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          sudo flatpak remote-add --if-not-exists flathub \
+            https://flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y --noninteractive flathub \
+            org.kde.Platform//6.11 org.kde.Sdk//6.11 \
+            org.freedesktop.Sdk.Extension.rust-stable//25.08
+
+      - name: Build
+        run: |
+          flatpak-builder --force-clean --repo=flatpak-repo \
+            --state-dir=flatpak-state flatpak-build \
+            packaging/flatpak/com.orbiscreen.Orbiscreen.yml
+
+      - name: Bundle
+        run: |
+          flatpak build-bundle flatpak-repo orbiscreen.flatpak \
+            com.orbiscreen.Orbiscreen
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        with:
+          name: orbiscreen-flatpak
+          path: orbiscreen.flatpak

@@ -137,6 +137,8 @@ cd ~/Orbiscreen && ./scripts/install.sh
 
 **Android:** install `orbiscreen-android-release.apk` from [GitHub Releases](https://github.com/shadow-x78/orbiscreen/releases).
 
+**Other packages:** Flatpak, Snap, Nixpkgs, F-Droid, Google Play, and AppImageHub submissions are prepared in [`packaging/`](packaging/README.md); the existing PPA, COPR, AUR, and release builds are automated.
+
 <a id="usage"></a>
 ## Usage
 

@@ -50,6 +50,13 @@ check "gui/CMakeLists.txt" 'project\(orbiscreen-gui VERSION [0-9.]+' 's/.*VERSIO
 check "PKGBUILD" '^pkgver=[0-9.]+' 's/^pkgver=//p'
 check "data/orbiscreen-copr.spec" '^%global version [0-9.]+' 's/^%global version *//p'
 check "clients/android/app/build.gradle.kts" 'versionName = "[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
+check "packaging/nix/default.nix" 'version = "[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
+check "data/com.orbiscreen.Orbiscreen.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
+check "packaging/flatpak/com.orbiscreen.Orbiscreen.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
+check "packaging/fdroid/com.orbiscreen.android.yml" 'CurrentVersion: [0-9.]+' 's/CurrentVersion: //p'
+check "packaging/fdroid/com.orbiscreen.android.yml" 'versionName: [0-9.]+' 's/versionName: //p'
+check "packaging/flatpak/com.orbiscreen.Orbiscreen.yml" 'tag: v[0-9.]+' 's/tag: v//p'
+check "snap/snapcraft.yaml" '^version: .?[0-9.]+' "s/^version: '\?\([0-9.]*\)'\?/\1/p"
 
 # Cargo.lock carries the version of every workspace member.
 if ! grep -qE "^version = \"$expected\"$" Cargo.lock; then
@@ -61,6 +68,17 @@ fi
 if [ -z "$expected_code" ]; then
     echo "check-versions: versionCode not found in build.gradle.kts" >&2
     failures=$((failures + 1))
+fi
+
+if [ -n "$expected_code" ] && [ -f packaging/fdroid/com.orbiscreen.android.yml ]; then
+    for key in versionCode CurrentVersionCode; do
+        found="$(grep -m1 -oE "${key}: [0-9]+" packaging/fdroid/com.orbiscreen.android.yml | grep -oE '[0-9]+' || true)"
+        if [ "$found" != "$expected_code" ]; then
+            printf 'check-versions: %-46s %s is %s (Android uses %s)\n' \
+                "packaging/fdroid/com.orbiscreen.android.yml" "$key" "${found:-missing}" "$expected_code" >&2
+            failures=$((failures + 1))
+        fi
+    done
 fi
 
 # Badges and the release matrix are documentation; a stale one is a real bug report.

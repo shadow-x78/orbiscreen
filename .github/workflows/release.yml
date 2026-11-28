@@ -127,6 +127,7 @@ jobs:
           install -m 644 data/orbiscreen.service release-bundle/lib/systemd/user/orbiscreen.service
           install -m 644 data/99-orbiscreen-usb.rules release-bundle/lib/udev/rules.d/99-orbiscreen-usb.rules
           install -m 644 data/orbiscreen.desktop release-bundle/share/applications/orbiscreen.gui.desktop
+          install -Dm 644 data/com.orbiscreen.Orbiscreen.metainfo.xml release-bundle/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
           cat > release-bundle/README.md <<'README'
           # Orbiscreen
 
@@ -291,12 +292,20 @@ jobs:
           echo "$ORBISCREEN_KEYSTORE_B64" | base64 -d > /tmp/orbiscreen-release.keystore
           export ORBISCREEN_KEYSTORE_PATH=/tmp/orbiscreen-release.keystore
           chmod +x gradlew
-          ./gradlew assembleRelease
-          if [ -f app/build/outputs/apk/release/app-release-unsigned.apk ]; then
+          ./gradlew assembleGithubRelease
+          if [ -f app/build/outputs/apk/github/release/app-github-release-unsigned.apk ]; then
             echo "::error::APK came out unsigned - signing secrets are incomplete"
             exit 1
           fi
-          cp app/build/outputs/apk/release/app-release.apk ../../orbiscreen-android-release.apk
+          cp app/build/outputs/apk/github/release/app-github-release.apk ../../orbiscreen-android-release.apk
+          ./gradlew bundleStoreRelease
+          cp app/build/outputs/bundle/storeRelease/app-store-release.aab ../../orbiscreen-android-play.aab
+
+      - name: Upload Android App Bundle
+        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        with:
+          name: orbiscreen-android-play
+          path: orbiscreen-android-play.aab
 
       - name: Remove Android keystore
         if: always()

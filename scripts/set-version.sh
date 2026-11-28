@@ -57,7 +57,7 @@ for file in $files; do
         *" $file "*) continue ;;
     esac
     grep -qF "$previous_code" "$file" 2>/dev/null || continue
-    sed -i "s/versionCode = ${previous_code}/versionCode = ${code}/g; s/\`${previous_code}\`/\`${code}\`/g" "$file"
+    sed -i "s/versionCode = ${previous_code}/versionCode = ${code}/g; s/versionCode: ${previous_code}/versionCode: ${code}/g; s/CurrentVersionCode: ${previous_code}/CurrentVersionCode: ${code}/g; s/\`${previous_code}\`/\`${code}\`/g" "$file"
 done
 
 # The release date is the day the version is cut, not a fixed stamp: a frozen
