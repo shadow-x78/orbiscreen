@@ -39,7 +39,7 @@ impl EncoderKind {
 
     pub fn gst_element(self) -> &'static str {
         match self {
-            Self::Auto => "nvh264enc",
+            Self::Auto => "nvautogpuh264enc",
             other => other.gst_candidates()[0],
         }
     }
@@ -47,7 +47,7 @@ impl EncoderKind {
     fn gst_candidates(self) -> &'static [&'static str] {
         match self {
             Self::Auto => Self::Nvenc.gst_candidates(),
-            Self::Nvenc => &["nvh264enc", "nvcudah264enc", "nvautogpuh264enc"],
+            Self::Nvenc => &["nvautogpuh264enc", "nvcudah264enc", "nvh264enc"],
             Self::Vaapi => &["vah264enc", "vaapih264enc"],
             Self::X264 => &["x264enc"],
         }
@@ -777,7 +777,8 @@ mod tests {
     #[test]
     fn gst_element_names_are_stable() {
         assert_eq!(EncoderKind::X264.gst_element(), "x264enc");
-        assert_eq!(EncoderKind::Nvenc.gst_element(), "nvh264enc");
+        assert_eq!(EncoderKind::Nvenc.gst_element(), "nvautogpuh264enc");
+        assert_eq!(EncoderKind::Auto.gst_element(), "nvautogpuh264enc");
         assert_eq!(EncoderKind::Vaapi.gst_element(), "vah264enc");
         assert!(EncoderKind::Vaapi
             .gst_candidates()
