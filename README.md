@@ -8,7 +8,10 @@
 
 Secondary monitor for Linux, powered by an Android tablet or phone.
 
-[![Version](https://img.shields.io/badge/version-0.45.4-2563eb?style=flat-square&labelColor=17181b&logo=semver&logoColor=white)](CHANGELOG.md) [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square&labelColor=17181b&logo=gnu&logoColor=white)](LICENSE) [![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&labelColor=17181b&logo=rust&logoColor=white)](#installation) [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&labelColor=17181b&logo=linux&logoColor=white)](#desktop-support)
+[![Version](https://img.shields.io/badge/version-0.45.4-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
+![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
 
 </div>
 
@@ -16,7 +19,7 @@ Secondary monitor for Linux, powered by an Android tablet or phone.
 
 ## Language
 
-<a href="README.md">English</a> · <a href="README_AR.md">العربية</a>
+<a href="README.md">🇬🇧 English</a> · <a href="README_AR.md">🇸🇦 العربية</a>
 
 **Website:** [orbiscreen.com](https://orbiscreen.com) · **Documentation:** [orbiscreen.com/docs](https://orbiscreen.com/docs)
 

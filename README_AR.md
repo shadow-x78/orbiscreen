@@ -8,7 +8,10 @@
 
 شاشة ثانية لنظام Linux باستخدام جهاز لوحي أو هاتف Android.
 
-[![الإصدار](https://img.shields.io/badge/version-0.45.4-2563eb?style=flat-square&labelColor=17181b&logo=semver&logoColor=white)](CHANGELOG.md) [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square&labelColor=17181b&logo=gnu&logoColor=white)](LICENSE) [![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&labelColor=17181b&logo=rust&logoColor=white)](#installation) [![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&labelColor=17181b&logo=linux&logoColor=white)](#desktop-support)
+[![الإصدار](https://img.shields.io/badge/version-0.45.4-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
+![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
 
 </div>
 
@@ -16,7 +19,7 @@
 
 ## اللغة
 
-<a href="README.md">English</a> · <a href="README_AR.md">العربية</a>
+<a href="README.md">🇬🇧 English</a> · <a href="README_AR.md">🇸🇦 العربية</a>
 
 **الموقع:** [orbiscreen.com](https://orbiscreen.com) · **التوثيق:** [orbiscreen.com/docs](https://orbiscreen.com/docs)
 
