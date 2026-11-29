@@ -15,9 +15,9 @@ Terminal=false
 Type=Application
 
 # ── Classification ──
-Categories=Utility;HardwareSettings;
+Categories=Settings;HardwareSettings;
 Keywords=monitor;display;virtual;screen;second;android;
 
 # ── Window Matching ──
 StartupNotify=true
-StartupWMClass=orbiscreen.gui
+StartupWMClass=orbiscreen-gui

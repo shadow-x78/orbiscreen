@@ -1,4 +1,4 @@
-id: com.orbiscreen.Orbiscreen
+id: com.orbiscreen.host
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk
@@ -45,20 +45,20 @@ modules:
           install -m644 "clients/web/$f" "/app/share/orbiscreen/client/$f"
         done
         install -m644 clients/web/fonts/*.ttf /app/share/orbiscreen/client/fonts/
-      - install -Dm644 com.orbiscreen.Orbiscreen.desktop /app/share/applications/com.orbiscreen.Orbiscreen.desktop
-      - install -Dm644 com.orbiscreen.Orbiscreen.metainfo.xml /app/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
-      - install -Dm644 data/orbiscreen.svg /app/share/icons/hicolor/scalable/apps/com.orbiscreen.Orbiscreen.svg
+      - install -Dm644 com.orbiscreen.host.desktop /app/share/applications/com.orbiscreen.host.desktop
+      - install -Dm644 com.orbiscreen.host.metainfo.xml /app/share/metainfo/com.orbiscreen.host.metainfo.xml
+      - install -Dm644 data/orbiscreen.svg /app/share/icons/hicolor/scalable/apps/com.orbiscreen.host.svg
       - |
         for size in 16 22 24 32 48 64 128 256 512; do
-          install -Dm644 "gui/icons/${size}x${size}.png" "/app/share/icons/hicolor/${size}x${size}/apps/com.orbiscreen.Orbiscreen.png"
+          install -Dm644 "gui/icons/${size}x${size}.png" "/app/share/icons/hicolor/${size}x${size}/apps/com.orbiscreen.host.png"
         done
       - install -Dm644 data/99-orbiscreen-usb.rules /app/share/orbiscreen/99-orbiscreen-usb.rules
     sources:
       - type: git
         url: https://github.com/shadow-x78/orbiscreen.git
-        tag: v0.45.7
+        tag: v0.45.8
       - cargo-sources.json
       - type: file
-        path: com.orbiscreen.Orbiscreen.desktop
+        path: com.orbiscreen.host.desktop
       - type: file
-        path: com.orbiscreen.Orbiscreen.metainfo.xml
+        path: com.orbiscreen.host.metainfo.xml

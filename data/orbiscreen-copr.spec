@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.45.7
+%global version 0.45.8
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -71,8 +71,8 @@ for size in 16 22 24 32 48 64 128 256 512; do
         ln -sf orbiscreen.png "%{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/orbiscreen-gui.png"
     fi
 done
-install -Dm0644 data/orbiscreen.desktop %{buildroot}%{_datadir}/applications/orbiscreen.gui.desktop
-install -Dm0644 data/com.orbiscreen.Orbiscreen.metainfo.xml %{buildroot}%{_datadir}/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
+install -Dm0644 data/com.orbiscreen.host.desktop %{buildroot}%{_datadir}/applications/com.orbiscreen.host.desktop
+install -Dm0644 data/com.orbiscreen.host.metainfo.xml %{buildroot}%{_datadir}/metainfo/com.orbiscreen.host.metainfo.xml
 install -Dm0755 scripts/install-evdi-module.sh %{buildroot}%{_datadir}/orbiscreen/install-evdi-module.sh
 install -Dm0644 data/99-orbiscreen-usb.rules %{buildroot}%{_udevrulesdir}/99-orbiscreen-usb.rules
 
@@ -135,8 +135,8 @@ fi
 %{_bindir}/orbiscreen
 %{_bindir}/orbiscreen-gui
 %{_datadir}/icons/hicolor/*/apps/orbiscreen*.*
-%{_datadir}/applications/orbiscreen.gui.desktop
-%{_datadir}/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
+%{_datadir}/applications/com.orbiscreen.host.desktop
+%{_datadir}/metainfo/com.orbiscreen.host.metainfo.xml
 %{_userunitdir}/orbiscreen.service
 %{_datadir}/orbiscreen/client/index.html
 %{_datadir}/orbiscreen/client/style.css
@@ -153,6 +153,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Sun Nov 29 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.45.8-1
+- Release 0.45.8: prefer the modern nvautogpuh264enc element for automatic NVENC and rename the desktop application ID to com.orbiscreen.host
+
 * Sun Nov 29 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.45.7-1
 - Release 0.45.7: fix: generate valid CVT-RB EDID timings (#122)
 

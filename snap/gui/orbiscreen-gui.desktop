@@ -8,4 +8,4 @@ Type=Application
 Categories=Utility;Network;
 Keywords=monitor;display;virtual;screen;second;android;
 StartupNotify=true
-StartupWMClass=orbiscreen.gui
+StartupWMClass=orbiscreen-gui

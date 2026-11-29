@@ -644,7 +644,7 @@ void apply()
 {
     QApplication::setApplicationName(QStringLiteral("orbiscreen-gui"));
     QApplication::setApplicationDisplayName(QStringLiteral("Orbiscreen"));
-    QApplication::setDesktopFileName(QStringLiteral("orbiscreen.gui"));
+    QApplication::setDesktopFileName(QStringLiteral("com.orbiscreen.host"));
 
     const QColor systemWindow = QApplication::palette().color(QPalette::Window);
     if (QStyle *fusion = QStyleFactory::create(QStringLiteral("Fusion"))) {

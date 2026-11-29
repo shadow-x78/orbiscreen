@@ -35,8 +35,8 @@ override_dh_auto_install:
 			ln -sf orbiscreen.png debian/orbiscreen/usr/share/icons/hicolor/$${size}x$${size}/apps/orbiscreen-gui.png; \
 		fi \
 	done
-	install -Dm0644 data/orbiscreen.desktop debian/orbiscreen/usr/share/applications/orbiscreen.gui.desktop
-	install -Dm0644 data/com.orbiscreen.Orbiscreen.metainfo.xml debian/orbiscreen/usr/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
+	install -Dm0644 data/com.orbiscreen.host.desktop debian/orbiscreen/usr/share/applications/com.orbiscreen.host.desktop
+	install -Dm0644 data/com.orbiscreen.host.metainfo.xml debian/orbiscreen/usr/share/metainfo/com.orbiscreen.host.metainfo.xml
 	install -Dm0755 scripts/install-evdi-module.sh debian/orbiscreen/usr/share/orbiscreen/install-evdi-module.sh
 	for f in index.html style.css app.js protocol.js annexb.js stats.js favicon.svg favicon.png apple-touch-icon.png; do \
 		install -Dm0644 "clients/web/$$f" debian/orbiscreen/usr/share/orbiscreen/client/$$f; \

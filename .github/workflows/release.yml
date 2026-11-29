@@ -126,8 +126,8 @@ jobs:
           install -m 644 clients/web/fonts/*.ttf release-bundle/share/orbiscreen/client/fonts/
           install -m 644 data/orbiscreen.service release-bundle/lib/systemd/user/orbiscreen.service
           install -m 644 data/99-orbiscreen-usb.rules release-bundle/lib/udev/rules.d/99-orbiscreen-usb.rules
-          install -m 644 data/orbiscreen.desktop release-bundle/share/applications/orbiscreen.gui.desktop
-          install -Dm 644 data/com.orbiscreen.Orbiscreen.metainfo.xml release-bundle/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
+          install -m 644 data/com.orbiscreen.host.desktop release-bundle/share/applications/com.orbiscreen.host.desktop
+          install -Dm 644 data/com.orbiscreen.host.metainfo.xml release-bundle/share/metainfo/com.orbiscreen.host.metainfo.xml
           cat > release-bundle/README.md <<'README'
           # Orbiscreen
 
@@ -142,8 +142,8 @@ jobs:
             install -Dm755 bin/orbiscreen-gui ~/.local/bin/orbiscreen-gui
             install -Dm644 -t ~/.local/share/orbiscreen/client \
               share/orbiscreen/client/*
-            install -Dm644 share/applications/orbiscreen.gui.desktop \
-              ~/.local/share/applications/orbiscreen.gui.desktop
+            install -Dm644 share/applications/com.orbiscreen.host.desktop \
+              ~/.local/share/applications/com.orbiscreen.host.desktop
             install -Dm644 lib/systemd/user/orbiscreen.service \
               ~/.config/systemd/user/orbiscreen.service
             sudo install -Dm644 lib/udev/rules.d/99-orbiscreen-usb.rules \

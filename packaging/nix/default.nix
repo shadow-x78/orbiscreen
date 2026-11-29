@@ -17,7 +17,7 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "orbiscreen";
-  version = "0.45.7";
+  version = "0.45.8";
 
 
   cargoLock.lockFile = "${src}/Cargo.lock";
@@ -64,9 +64,9 @@ rustPlatform.buildRustPackage rec {
     done
     install -m644 clients/web/fonts/*.ttf "$out/share/orbiscreen/client/fonts/"
 
-    install -Dm644 data/orbiscreen.desktop "$out/share/applications/orbiscreen.gui.desktop"
-    install -Dm644 data/com.orbiscreen.Orbiscreen.metainfo.xml \
-      "$out/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml"
+    install -Dm644 data/com.orbiscreen.host.desktop "$out/share/applications/com.orbiscreen.host.desktop"
+    install -Dm644 data/com.orbiscreen.host.metainfo.xml \
+      "$out/share/metainfo/com.orbiscreen.host.metainfo.xml"
     install -Dm644 data/orbiscreen.svg "$out/share/icons/hicolor/scalable/apps/orbiscreen.svg"
     for size in 16 22 24 32 48 64 128 256 512; do
       install -Dm644 "gui/icons/''${size}x''${size}.png" \

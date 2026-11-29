@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.45.8] - 2026-11-29
+
+### Fixed
+- **NVENC setup with the modern `p1` preset.** Automatic encoder selection now tries `nvautogpuh264enc` before the legacy `nvh264enc`, and the NVENC candidate list prefers the modern element. The legacy element rejects the `p1` preset that Orbiscreen configures, so encoder initialization panicked on current NVIDIA drivers. Fixed by contributor [@elizmaFR](https://github.com/elizmaFR) in [#121](https://github.com/shadow-x78/orbiscreen/pull/121).
+- Version bumped to 0.45.8 across the Cargo workspace, Android (`versionCode` 218), Qt GUI, PKGBUILD, Debian, COPR, and documentation badges.
+
+### Changed
+- **The desktop application ID is now `com.orbiscreen.host`.** The AppStream and Flatpak ID moves from `com.orbiscreen.Orbiscreen` to `com.orbiscreen.host`, which pairs with `com.orbiscreen.android` and keeps every component lowercase, as the Flathub naming rules require. The metainfo keeps the old ID in `provides` and `replaces`, and the desktop file, icon name, Flatpak manifest, native packaging, autostart entry, and window class use the new name. The Android package ID is unchanged.
+
 ## [v0.45.7] - 2026-11-29
 
 ### Fixed

@@ -47,12 +47,12 @@ jobs:
         run: |
           flatpak-builder --force-clean --repo=flatpak-repo \
             --state-dir=flatpak-state flatpak-build \
-            packaging/flatpak/com.orbiscreen.Orbiscreen.yml
+            packaging/flatpak/com.orbiscreen.host.yml
 
       - name: Bundle
         run: |
           flatpak build-bundle flatpak-repo orbiscreen.flatpak \
-            com.orbiscreen.Orbiscreen
+            com.orbiscreen.host
 
       - name: Upload bundle
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1

@@ -6,7 +6,7 @@
 # Maintainer: shadow-x78 <shadow-x7@red-shadows-rs.com>
 
 pkgname=orbiscreen
-pkgver=0.45.7
+pkgver=0.45.8
 pkgrel=1
 pkgdesc="Turn Android devices into high-performance secondary monitors for Linux (Wayland & X11)"
 arch=('x86_64')
@@ -64,8 +64,8 @@ package() {
             ln -sf orbiscreen.png "${pkgdir}/usr/share/icons/hicolor/${size}x${size}/apps/orbiscreen-gui.png"
         fi
     done
-    install -Dm0644 data/orbiscreen.desktop "${pkgdir}/usr/share/applications/orbiscreen.gui.desktop"
-    install -Dm0644 data/com.orbiscreen.Orbiscreen.metainfo.xml "${pkgdir}/usr/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml"
+    install -Dm0644 data/com.orbiscreen.host.desktop "${pkgdir}/usr/share/applications/com.orbiscreen.host.desktop"
+    install -Dm0644 data/com.orbiscreen.host.metainfo.xml "${pkgdir}/usr/share/metainfo/com.orbiscreen.host.metainfo.xml"
     install -Dm0755 scripts/install-evdi-module.sh "${pkgdir}/usr/share/orbiscreen/install-evdi-module.sh"
     install -Dm0644 data/99-orbiscreen-usb.rules "${pkgdir}/usr/lib/udev/rules.d/99-orbiscreen-usb.rules"
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.orbiscreen.Orbiscreen</id>
+  <id>com.orbiscreen.host</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>Orbiscreen</name>
@@ -20,7 +20,7 @@
     </ul>
     <p>On KDE Plasma Wayland, Orbiscreen uses the KWin virtual-output protocol. On GNOME, wlroots, X11, and COSMIC it captures an existing display through the desktop portal or X11, so those sessions share one screen across clients.</p>
   </description>
-  <launchable type="desktop-id">orbiscreen.gui.desktop</launchable>
+  <launchable type="desktop-id">com.orbiscreen.host.desktop</launchable>
   <url type="homepage">https://orbiscreen.com</url>
   <url type="bugtracker">https://github.com/shadow-x78/orbiscreen/issues</url>
   <url type="vcs-browser">https://github.com/shadow-x78/orbiscreen</url>
@@ -35,11 +35,12 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.45.7" date="2026-11-29">
+    <release version="0.45.8" date="2026-11-29">
       <description>
-        <p>Valid CVT-RB EDID timings for custom resolutions and refresh rates.</p>
+        <p>Prefer the modern nvautogpuh264enc element for automatic NVENC selection, so the configured p1 preset no longer fails encoder setup.</p>
+        <p>The desktop application ID is now com.orbiscreen.host, matching com.orbiscreen.android.</p>
       </description>
-      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.45.7</url>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.45.8</url>
     </release>
   </releases>
   <content_rating type="oars-1.1"/>
@@ -55,7 +56,11 @@
     <keyword>tablet</keyword>
   </keywords>
   <provides>
+    <id>com.orbiscreen.Orbiscreen</id>
     <binary>orbiscreen</binary>
     <binary>orbiscreen-gui</binary>
   </provides>
+  <replaces>
+    <id>com.orbiscreen.Orbiscreen</id>
+  </replaces>
 </component>

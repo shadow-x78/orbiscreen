@@ -70,7 +70,7 @@ EOF
 # ── Desktop & Icon Integration ──
 mkdir -p "${HOME}/.local/share/applications" "${HOME}/.local/share/icons/hicolor/scalable/apps"
 if [ "${GUI_INSTALLED}" = "1" ]; then
-    cp -f data/orbiscreen.desktop "${HOME}/.local/share/applications/orbiscreen.gui.desktop"
+    cp -f data/com.orbiscreen.host.desktop "${HOME}/.local/share/applications/com.orbiscreen.host.desktop"
 else
     echo "[Orbiscreen] Skipping the desktop entry: it launches orbiscreen-gui, which is not installed."
 fi

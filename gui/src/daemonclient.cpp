@@ -49,7 +49,7 @@ QByteArray desktopEntry()
 {
     const QString exec = isFlatpak()
                              ? QStringLiteral("flatpak run --command=orbiscreen "
-                                              "com.orbiscreen.Orbiscreen start --daemon")
+                                              "com.orbiscreen.host start --daemon")
                              : QStringLiteral("orbiscreen start --daemon");
     return QStringLiteral("[Desktop Entry]\n"
                           "Type=Application\n"

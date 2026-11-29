@@ -2,10 +2,10 @@
 Name=Orbiscreen
 Comment=Use an Android device as a second display for Linux
 Exec=orbiscreen-gui
-Icon=com.orbiscreen.Orbiscreen
+Icon=com.orbiscreen.host
 Terminal=false
 Type=Application
-Categories=Utility;Network;
+Categories=Network;
 Keywords=monitor;display;virtual;screen;second;android;
 StartupNotify=true
-StartupWMClass=orbiscreen.gui
+StartupWMClass=orbiscreen-gui

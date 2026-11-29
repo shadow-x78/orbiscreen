@@ -13,7 +13,7 @@ metadata.
 | Ubuntu PPA | `orbiscreen` for noble | Launchpad | Automated |
 | Fedora COPR | `orbiscreen` for Fedora | Fedora account | Automated |
 | AUR | `orbiscreen` | Arch GitLab | PKGBUILD and `.SRCINFO` ready; AUR RPC has no package yet |
-| Flathub | `com.orbiscreen.Orbiscreen` | GitHub | Prepared in `flatpak/` |
+| Flathub | `com.orbiscreen.host` | GitHub | Prepared in `flatpak/` |
 | Snap Store | `orbiscreen` | Ubuntu One | Prepared in `../snap/` |
 | Nixpkgs | `orbiscreen` | GitHub | Prepared in `nix/` |
 | F-Droid | `com.orbiscreen.android` | GitLab | Prepared in `fdroid/` |
@@ -26,11 +26,11 @@ metadata.
 The manifest targets `org.kde.Platform` 6.11 and builds both the daemon and the
 Qt control panel against the runtime. `cargo-sources.json` vendors every crate
 from `Cargo.lock`, so the build is offline. The Flatpak-aware autostart is in
-v0.45.7, so the manifest needs no patch.
+v0.45.8, so the manifest needs no patch.
 
 Requirements and caveats:
 
-- The app ID `com.orbiscreen.Orbiscreen` needs the domain verification for
+- The app ID `com.orbiscreen.host` needs the domain verification for
   `orbiscreen.com`. If that is not possible, rename the ID to
   `io.github.shadow_x78.Orbiscreen` in the manifest, desktop file, metainfo, and
   Flathub repository.
@@ -54,16 +54,16 @@ Build locally:
 flatpak install --user flathub org.kde.Sdk//6.11 org.kde.Platform//6.11 \
   org.freedesktop.Sdk.Extension.rust-stable//25.08
 flatpak-builder --user --install --force-clean build-dir \
-  packaging/flatpak/com.orbiscreen.Orbiscreen.yml
-flatpak run com.orbiscreen.Orbiscreen
+  packaging/flatpak/com.orbiscreen.host.yml
+flatpak run com.orbiscreen.host
 ```
 
 Submit to Flathub:
 
 1. Fork `https://github.com/flathub/flathub` and create a branch.
-2. Copy `com.orbiscreen.Orbiscreen.yml`, `flathub.json`,
-   `cargo-sources.json`, `com.orbiscreen.Orbiscreen.desktop`,
-   `com.orbiscreen.Orbiscreen.metainfo.xml` to the repository root.
+2. Copy `com.orbiscreen.host.yml`, `flathub.json`,
+   `cargo-sources.json`, `com.orbiscreen.host.desktop`,
+   `com.orbiscreen.host.metainfo.xml` to the repository root.
 3. Open a pull request with the manifest at the root. The Flathub bot builds
    the app and runs `flatpak-builder-lint`; fix any report before review.
 4. After merge, releases update by bumping the `tag` and `commit` in the
@@ -81,18 +81,18 @@ builds from source with Rust 1.92 and the core24 Qt 6 and GStreamer packages.
 ```sh
 cd /path/to/orbiscreen
 snapcraft
-sudo snap install --dangerous orbiscreen_0.45.7_amd64.snap
+sudo snap install --dangerous orbiscreen_0.45.8_amd64.snap
 ```
 
 Submit with `snapcraft login` and `snapcraft upload --release=stable
-orbiscreen_0.45.7_amd64.snap`. The Snap Store review handles classic
+orbiscreen_0.45.8_amd64.snap`. The Snap Store review handles classic
 confinement; mention the display-server, uinput, and USB requirements in the
 review notes.
 
 ## AUR
 
 `../PKGBUILD` and `../.SRCINFO` are the AUR source. The PKGBUILD pins the
-`v0.45.7` GitHub archive checksum, so `makepkg` verifies the download.
+`v0.45.8` GitHub archive checksum, so `makepkg` verifies the download.
 
 Submit:
 
@@ -118,7 +118,7 @@ Submit:
 1. Copy `nix/default.nix` to
    `pkgs/by-name/or/orbiscreen/package.nix` in a Nixpkgs checkout.
 2. Replace the `src` argument with
-   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.45.7"; hash = "..."; };`
+   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.45.8"; hash = "..."; };`
    and keep `cargoLock.lockFile = "${src}/Cargo.lock"`, or set `cargoHash` and
    remove `cargoLock`.
 3. Add a maintainer entry and open a pull request. `nix-build -A orbiscreen`
@@ -129,7 +129,7 @@ The package is `x86_64-linux` and `aarch64-linux` compatible.
 ## F-Droid
 
 `fdroid/com.orbiscreen.android.yml` builds the `store` flavor from the
-`clients/android` subdirectory for `v0.45.7`. The store flavor disables the
+`clients/android` subdirectory for `v0.45.8`. The store flavor disables the
 GitHub update check and removes `REQUEST_INSTALL_PACKAGES`, so F-Droid can
 reproduce and sign it directly; the `github` APK on the release page keeps the
 in-app updater.

@@ -273,7 +273,7 @@ else
     EXEC_LINE="orbiscreen start"
     TERMINAL="true"
 fi
-cat > "$APP/orbiscreen.gui.desktop" <<EOF
+cat > "$APP/com.orbiscreen.host.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Orbiscreen
@@ -285,7 +285,7 @@ Terminal=${TERMINAL}
 Categories=Utility;HardwareSettings;
 Keywords=monitor;display;virtual;screen;second;android;
 StartupNotify=true
-StartupWMClass=orbiscreen.gui
+StartupWMClass=orbiscreen-gui
 EOF
 
 # Ship the committed hicolor set (rendered at each target size, not downscaled) and fall back to
@@ -314,7 +314,7 @@ if [ ! -f "$APP/usr/share/icons/hicolor/256x256/apps/orbiscreen.png" ]; then
         "$APP/usr/share/icons/hicolor/256x256/apps/orbiscreen.png"
 fi
 cp "$APP/usr/share/icons/hicolor/256x256/apps/orbiscreen.png" "$APP/orbiscreen.png"
-install -Dm644 data/com.orbiscreen.Orbiscreen.metainfo.xml "$APP/usr/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml"
+install -Dm644 data/com.orbiscreen.host.metainfo.xml "$APP/usr/share/metainfo/com.orbiscreen.host.metainfo.xml"
 
 # ── AppRun Launcher ──
 cat > "$APP/AppRun" <<'EOF'

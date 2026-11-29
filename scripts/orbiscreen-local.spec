@@ -52,8 +52,8 @@ for size in 16 22 24 32 48 64 128 256 512; do
         ln -sf orbiscreen.png "%{buildroot}/usr/share/icons/hicolor/${size}x${size}/apps/orbiscreen-gui.png"
     fi
 done
-install -m 0644 %{_projectroot}/data/orbiscreen.desktop %{buildroot}/usr/share/applications/orbiscreen.gui.desktop
-install -m 0644 %{_projectroot}/data/com.orbiscreen.Orbiscreen.metainfo.xml %{buildroot}/usr/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
+install -m 0644 %{_projectroot}/data/com.orbiscreen.host.desktop %{buildroot}/usr/share/applications/com.orbiscreen.host.desktop
+install -m 0644 %{_projectroot}/data/com.orbiscreen.host.metainfo.xml %{buildroot}/usr/share/metainfo/com.orbiscreen.host.metainfo.xml
 install -m 0644 %{_projectroot}/data/99-orbiscreen-usb.rules %{buildroot}/usr/lib/udev/rules.d/99-orbiscreen-usb.rules
 install -m 0755 %{_projectroot}/scripts/install-evdi-module.sh %{buildroot}/usr/share/orbiscreen/install-evdi-module.sh
 
@@ -120,8 +120,8 @@ fi
 /usr/bin/orbiscreen-gui
 %endif
 /usr/share/icons/hicolor/*/apps/orbiscreen*.*
-/usr/share/applications/orbiscreen.gui.desktop
-/usr/share/metainfo/com.orbiscreen.Orbiscreen.metainfo.xml
+/usr/share/applications/com.orbiscreen.host.desktop
+/usr/share/metainfo/com.orbiscreen.host.metainfo.xml
 /usr/lib/udev/rules.d/99-orbiscreen-usb.rules
 /usr/lib/systemd/user/orbiscreen.service
 /usr/share/orbiscreen/client/index.html
