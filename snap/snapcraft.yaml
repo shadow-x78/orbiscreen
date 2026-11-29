@@ -116,8 +116,6 @@ parts:
       install -m644 clients/web/fonts/*.ttf "$CRAFT_PART_INSTALL/usr/share/orbiscreen/client/fonts/"
 
       install -Dm644 data/orbiscreen.svg "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/orbiscreen.svg"
-      install -Dm644 data/com.orbiscreen.host.desktop \
-        "$CRAFT_PART_INSTALL/usr/share/applications/com.orbiscreen.host.desktop"
       install -Dm644 data/com.orbiscreen.host.metainfo.xml \
         "$CRAFT_PART_INSTALL/usr/share/metainfo/com.orbiscreen.host.metainfo.xml"
       for size in 16 22 24 32 48 64 128 256 512; do
