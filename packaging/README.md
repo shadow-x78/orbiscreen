@@ -12,7 +12,7 @@ metadata.
 | GitHub Releases | AppImage, `.deb`, `.rpm`, tarball, APK | — | Automated |
 | Ubuntu PPA | `orbiscreen` for noble | Launchpad | Automated |
 | Fedora COPR | `orbiscreen` for Fedora | Fedora account | Automated |
-| AUR | `orbiscreen` | Arch GitLab | PKGBUILD ready; AUR RPC has no package yet |
+| AUR | `orbiscreen` | Arch GitLab | PKGBUILD and `.SRCINFO` ready; AUR RPC has no package yet |
 | Flathub | `com.orbiscreen.Orbiscreen` | GitHub | Prepared in `flatpak/` |
 | Snap Store | `orbiscreen` | Ubuntu One | Prepared in `../snap/` |
 | Nixpkgs | `orbiscreen` | GitHub | Prepared in `nix/` |
@@ -88,6 +88,23 @@ Submit with `snapcraft login` and `snapcraft upload --release=stable
 orbiscreen_0.45.7_amd64.snap`. The Snap Store review handles classic
 confinement; mention the display-server, uinput, and USB requirements in the
 review notes.
+
+## AUR
+
+`../PKGBUILD` and `../.SRCINFO` are the AUR source. The PKGBUILD pins the
+`v0.45.7` GitHub archive checksum, so `makepkg` verifies the download.
+
+Submit:
+
+1. Register the SSH key `~/.ssh/aur.pub` in the AUR account. The key currently
+   gets `Permission denied (publickey)` from `aur@aur.archlinux.org`.
+2. Push the two files to a new package repository:
+   `git clone ssh://aur@aur.archlinux.org/orbiscreen.git`.
+3. Regenerate `.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO` after every
+   version bump.
+
+`makepkg -f` needs `qt6-base-devel`, `qt6-wayland-devel`, and `gcc-c++` on
+Fedora; the release PPA and COPR builds supply the same headers.
 
 ## Nixpkgs
 
