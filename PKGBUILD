@@ -34,7 +34,7 @@ optdepends=(
 provides=('orbiscreen')
 conflicts=('orbiscreen-bin')
 source=("${pkgname}-${pkgver}.tar.gz::${_repo}/archive/v${pkgver}/${pkgname}-${pkgver}.tar.gz")
-sha256sums=('20e98ddfd5bfb774278089ce2abae87dc5d029b887589737181e7b6d4adf1714')
+sha256sums=('2f6b863dcb69742608ca6670fb6ff493f4b0a273a778e727d4d2dff6288c7c41')
 
 options=('!lto')
 
