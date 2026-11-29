@@ -62,6 +62,7 @@ Orbiscreen provides build configurations and package definitions for all major L
 - **Arch Linux / Manjaro (`PKGBUILD`):** Native Arch package built via `makepkg`.
 - **Generic Tarball (.tar.gz):** Standalone release archive with one-command installer.
 - **Android APK (.apk):** Material 3 + Jetpack Compose client for Android tablets and smartphones.
+- **Flatpak, Snap, F-Droid, Play, AUR, Nix:** Store definitions live under `packaging/`; `packaging/README.md` lists the state of each channel and the exact submission steps.
 
 ---
 

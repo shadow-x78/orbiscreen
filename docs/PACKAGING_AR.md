@@ -24,6 +24,7 @@
 - **Arch Linux / Manjaro (`PKGBUILD`):** حزمة Arch أصلية تبنى عبر `makepkg`.
 - **أرشيف عام (.tar.gz):** أرشيف إصدار مستقل مع مثبت بأمر واحد.
 - **Android APK (.apk):** عميل Material 3 + Jetpack Compose لأجهزة Android اللوحية والهواتف.
+- **Flatpak وSnap وF-Droid وPlay وAUR وNix:** تعريفات المتاجر موجودة في `packaging/`، ويشرح `packaging/README.md` حالة كل قناة وخطوات الإرسال.
 
 ---
 
