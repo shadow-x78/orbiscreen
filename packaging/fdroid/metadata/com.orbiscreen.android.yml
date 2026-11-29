@@ -22,7 +22,7 @@ Description: |
 
   The app is the client. The Linux host daemon and control panel are
   installed separately from the project releases page, the Ubuntu PPA, Fedora
-  COPR, AUR, Flatpak, or Snap.
+  COPR, or AUR.
 
 RepoType: git
 Repo: https://github.com/shadow-x78/orbiscreen.git
