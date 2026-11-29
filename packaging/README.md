@@ -157,7 +157,8 @@ permission.
 ## Google Play
 
 `play/listing/en-US/` contains the store listing text plus
-`images/featureGraphic.png` (1280x500) and `images/phoneScreenshots/`
+`images/icon.png` (512x512), `images/featureGraphic.png` (1024x500, 24-bit
+PNG with no alpha), and `images/phoneScreenshots/`
 (1080x1920 captures of the discovery, manual connection, and settings screens).
 Build the store flavor as an Android App Bundle:
 
