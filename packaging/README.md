@@ -111,11 +111,11 @@ The package is `x86_64-linux` and `aarch64-linux` compatible.
 
 ## F-Droid
 
-`fdroid/com.orbiscreen.android.yml` builds the default flavor from the
-`clients/android` subdirectory for `v0.45.7`. The `github`/`store` flavors are in
-the tree for the next tag; switch `gradle` to `github` and point `output` at the
-`github` APK once that tag exists. F-Droid keeps the in-app updater and the
-`REQUEST_INSTALL_PACKAGES` permission; only the Play build removes them.
+`fdroid/com.orbiscreen.android.yml` builds the `store` flavor from the
+`clients/android` subdirectory for `v0.45.7`. The store flavor disables the
+GitHub update check and removes `REQUEST_INSTALL_PACKAGES`, so F-Droid can
+reproduce and sign it directly; the `github` APK on the release page keeps the
+in-app updater.
 
 Submit:
 
@@ -148,8 +148,8 @@ Upload `app/build/outputs/bundle/storeRelease/app-store-release.aab` in the Play
 Console, add the privacy policy URL `https://orbiscreen.com/privacy`, and use
 the screenshots in `../assets/screenshots/` plus Android captures. The store
 flavor has no self-update UI and no `REQUEST_INSTALL_PACKAGES` permission. The
-flavor is newer than `v0.45.7`: tag the release that contains it before
-uploading so the Play build and the GitHub source match.
+release workflow attaches the signed AAB as the `orbiscreen-android-play`
+artifact and the GitHub release carries the `github` APK.
 
 ## AppImageHub
 
