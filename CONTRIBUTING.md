@@ -48,7 +48,8 @@ A release is ONE commit containing the pending work plus the version bump:
    - the release-matrix line in `docs/PACKAGING.md`/`docs/PACKAGING_AR.md` and the scope heading in `SECURITY.md`
 2. Rotate the pending `CHANGELOG.md` entry into a `## [vX.Y.Z] - <date>` block dated today (the release notes are extracted from this heading by the workflow).
 3. Pick the bump by CHANGELOG convention: `Added` work = minor (`0.14.0`); `Fixed`/`Changed`/`Cleanup` only = patch (`0.13.3`).
-4. Verify locally, commit everything as one release commit, and tag it (see [Verification Checklist](#verification-checklist)):
+4. Keep patch versions within 0-9: `0.46.9` is followed by `0.47.0`, never `0.46.10`. `scripts/set-version.sh` and `scripts/check-versions.sh` reject a patch outside that range.
+5. Verify locally, commit everything as one release commit, and tag it (see [Verification Checklist](#verification-checklist)):
 
 ```bash
 git add -A

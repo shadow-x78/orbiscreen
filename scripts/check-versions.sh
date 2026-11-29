@@ -22,6 +22,17 @@ if [ -z "$expected" ]; then
     exit 1
 fi
 
+if [[ ! "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "check-versions: workspace version '$expected' is not X.Y.Z with numeric components" >&2
+    exit 1
+fi
+
+patch="${expected##*.}"
+if (( patch > 9 )); then
+    echo "check-versions: patch ${patch} is outside 0-9; the release after x.y.9 is x.(y+1).0" >&2
+    exit 1
+fi
+
 # Android versionCode must advance by exactly one per release; it is a single monotonic
 # integer, not a semantic version.
 expected_code=$(

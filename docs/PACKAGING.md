@@ -37,6 +37,9 @@ When cutting a release, the version must be updated across all packages:
 - `debian/changelog`: new entry for `0.45.9-1`
 - `data/orbiscreen-copr.spec`: `Version: 0.45.9`
 
+Patch versions run 0 through 9. After `x.y.9` the next release is `x.(y+1).0`;
+`scripts/set-version.sh` and `scripts/check-versions.sh` reject `x.y.10` and above.
+
 Verify with the consistency check, which compares every location above against the Cargo
 workspace and exits non-zero on any mismatch. It runs in CI as well:
 

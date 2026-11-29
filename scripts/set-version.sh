@@ -17,6 +17,17 @@ version="$1"
 code="$2"
 summary="$3"
 
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "set-version: version '$version' is not X.Y.Z with numeric components" >&2
+    exit 1
+fi
+
+patch="${version##*.}"
+if (( patch > 9 )); then
+    echo "set-version: patch ${patch} is outside 0-9; the release after x.y.9 is x.(y+1).0" >&2
+    exit 1
+fi
+
 previous="$(grep -m1 -oE '^version = "[^"]+"' Cargo.toml | sed 's/.*"\(.*\)"/\1/')"
 previous_code="$(grep -oE 'versionCode = [0-9]+' clients/android/app/build.gradle.kts | grep -oE '[0-9]+')"
 
