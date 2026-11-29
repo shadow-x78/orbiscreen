@@ -70,6 +70,11 @@ Submit to Flathub:
 4. After merge, releases update by bumping the `tag` and `commit` in the
    manifest and regenerating `cargo-sources.json`.
 
+Flathub requires the submission itself to be authored by a human. The files in
+this directory are a technical reference, not a ready-to-submit pull request:
+review and rewrite the manifest, the commit message, and the PR description
+yourself instead of submitting generated text.
+
 The `flatpak.yml` workflow builds the manifest on every change to this
 directory, so a broken manifest is caught before submission.
 
@@ -138,8 +143,9 @@ in-app updater.
 Submit:
 
 1. Fork `https://gitlab.com/fdroid/fdroiddata`.
-2. Add `metadata/com.orbiscreen.android.yml` and
-   `metadata/com.orbiscreen.android.png`.
+2. Add `metadata/com.orbiscreen.android.yml` and the
+   `metadata/com.orbiscreen.android/en-US/` tree (changelog, 192 px icon,
+   feature graphic, and phone screenshots).
 3. Open a merge request. The F-Droid buildserver builds
    `assembleStoreRelease` and signs the APK with the F-Droid key.
 
@@ -168,7 +174,7 @@ Upload `app/build/outputs/bundle/storeRelease/app-store-release.aab` in the Play
 Console, add the privacy policy URL `https://orbiscreen.com/privacy`, and
 upload the feature graphic and phone screenshots. The store flavor has no
 self-update UI, no `REQUEST_INSTALL_PACKAGES` permission, and no battery
-optimization exemption. It targets API 36 with `versionCode` 219. The
+optimization exemption. It targets API 36 with `versionCode` 220. The
 release workflow attaches the signed AAB as the `orbiscreen-android-play`
 artifact and the GitHub release carries the `github` APK.
 
