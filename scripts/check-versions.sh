@@ -65,7 +65,7 @@ check "packaging/nix/default.nix" 'version = "[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/
 check "data/com.orbiscreen.host.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
 check "packaging/flatpak/com.orbiscreen.host.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
 check "packaging/fdroid/metadata/com.orbiscreen.android.yml" 'CurrentVersion: [0-9.]+' 's/CurrentVersion: //p'
-check "packaging/fdroid/metadata/com.orbiscreen.android.yml" "versionName: '[0-9.]+'" "s/versionName: '\([0-9.]*\)'/\1/p"
+check "packaging/fdroid/metadata/com.orbiscreen.android.yml" "versionName: '?[0-9.]+'?" "s/versionName: '\?\([0-9.]*\)'\?/\1/p"
 check "packaging/flatpak/com.orbiscreen.host.yml" 'tag: v[0-9.]+' 's/tag: v//p'
 check "snap/snapcraft.yaml" '^version: .?[0-9.]+' "s/^version: '\?\([0-9.]*\)'\?/\1/p"
 

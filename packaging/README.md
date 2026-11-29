@@ -144,8 +144,8 @@ Submit:
 
 1. Fork `https://gitlab.com/fdroid/fdroiddata`.
 2. Add `metadata/com.orbiscreen.android.yml` and the
-   `metadata/com.orbiscreen.android/en-US/` tree (changelog, 192 px icon,
-   feature graphic, and phone screenshots).
+   `metadata/com.orbiscreen.android/en-US/` tree (summary, changelog, 192 px
+   icon, feature graphic, and phone screenshots).
 3. Open a merge request. The F-Droid buildserver builds
    `assembleStoreRelease` and signs the APK with the F-Droid key.
 

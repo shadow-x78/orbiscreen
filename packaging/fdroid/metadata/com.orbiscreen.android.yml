@@ -8,9 +8,8 @@ WebSite: https://orbiscreen.com
 SourceCode: https://github.com/shadow-x78/orbiscreen
 IssueTracker: https://github.com/shadow-x78/orbiscreen/issues
 Changelog: https://github.com/shadow-x78/orbiscreen/releases
-AutoName: Orbiscreen
 
-Summary: Turn a tablet or phone into a low-latency second monitor
+AutoName: Orbiscreen
 Description: |
   Orbiscreen turns an Android tablet or phone into a low-latency second
   monitor for a Linux desktop over Wi-Fi or USB.
@@ -28,13 +27,14 @@ RepoType: git
 Repo: https://github.com/shadow-x78/orbiscreen.git
 
 Builds:
-  - versionName: '0.46.0'
+  - versionName: 0.46.0
     versionCode: 220
     commit: v0.46.0
     subdir: clients/android
     gradle:
       - store
     output: app/build/outputs/apk/store/release/app-store-release-unsigned.apk
+
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 CurrentVersion: 0.46.0
