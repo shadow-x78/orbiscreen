@@ -11,6 +11,7 @@
 , wayland
 , wayland-protocols
 , libGL
+, libdrm
 , pipewire
 , makeWrapper
 }:
