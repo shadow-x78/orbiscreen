@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.45.9] - 2026-11-29
+
+### Changed
+- **Android targets API 36.** `compileSdk` and `targetSdk` move to 36 with Android Gradle Plugin 8.13 and Gradle 8.13, which Google Play requires for new uploads. The release bundle is 16 KB page aligned, and the app ships no native libraries of its own, so no NDK declaration is needed.
+- **F-Droid metadata follows the fastlane layout.** The metadata, the 192 px icon, and the phone screenshots live under `packaging/fdroid/metadata/com.orbiscreen.android`, stay valid under `fdroid lint`, and build the `store` flavor at `v0.45.9`.
+- **The store flavor no longer requests battery-optimization exemption.** `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` moves to the `github` flavor manifest, so the Play and F-Droid builds declare only the three network permissions; the toggle falls back to the system battery list when Android refuses the direct request.
+- **Snap dependencies match Ubuntu noble.** The snapcraft file stages the `t64` Qt 6 and PipeWire packages, adds `libdrm-dev`, installs the desktop entry and AppStream metadata, and keeps a single `Network` category.
+- **Store listing assets.** `packaging/play/listing/en-US/images` carries the feature graphic and three emulator screenshots, and the Flatpak manifest and F-Droid metadata point at the release tag.
+- Version bumped to 0.45.9 across the Cargo workspace, Android (`versionCode` 219), Qt GUI, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.45.8] - 2026-11-29
 
 ### Fixed

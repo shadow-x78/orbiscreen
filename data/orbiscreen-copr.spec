@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.45.8
+%global version 0.45.9
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -153,6 +153,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Sun Nov 29 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.45.9-1
+- Release 0.45.9: prepare the store packages for F-Droid, Flathub, Snap, and Play
+
 * Sun Nov 29 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.45.8-1
 - Release 0.45.8: prefer the modern nvautogpuh264enc element for automatic NVENC and rename the desktop application ID to com.orbiscreen.host
 

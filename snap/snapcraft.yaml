@@ -1,6 +1,6 @@
 name: orbiscreen
 base: core24
-version: '0.45.8'
+version: '0.45.9'
 summary: Use an Android tablet or phone as a second display for Linux
 description: |
   Orbiscreen turns an Android tablet or phone into a low-latency second
@@ -50,6 +50,7 @@ parts:
       - cmake
       - curl
       - g++
+      - libdrm-dev
       - libglib2.0-dev
       - libgstreamer1.0-dev
       - libgstreamer-plugins-base1.0-dev
@@ -61,7 +62,7 @@ parts:
       - make
       - pkg-config
       - qt6-base-dev
-      - qt6-wayland
+      - qt6-wayland-dev
     stage-packages:
       - gstreamer1.0-libav
       - gstreamer1.0-plugins-bad
@@ -72,12 +73,12 @@ parts:
       - libgl1
       - libgstreamer-plugins-base1.0-0
       - libgstreamer1.0-0
-      - libpipewire-0.3-0
-      - libqt6core6
-      - libqt6dbus6
-      - libqt6gui6
-      - libqt6network6
-      - libqt6widgets6
+      - libpipewire-0.3-0t64
+      - libqt6core6t64
+      - libqt6dbus6t64
+      - libqt6gui6t64
+      - libqt6network6t64
+      - libqt6widgets6t64
       - libwayland-client0
       - libx11-6
       - libxcb-cursor0
@@ -115,6 +116,10 @@ parts:
       install -m644 clients/web/fonts/*.ttf "$CRAFT_PART_INSTALL/usr/share/orbiscreen/client/fonts/"
 
       install -Dm644 data/orbiscreen.svg "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/orbiscreen.svg"
+      install -Dm644 data/com.orbiscreen.host.desktop \
+        "$CRAFT_PART_INSTALL/usr/share/applications/com.orbiscreen.host.desktop"
+      install -Dm644 data/com.orbiscreen.host.metainfo.xml \
+        "$CRAFT_PART_INSTALL/usr/share/metainfo/com.orbiscreen.host.metainfo.xml"
       for size in 16 22 24 32 48 64 128 256 512; do
         install -Dm644 "gui/icons/${size}x${size}.png" \
           "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/${size}x${size}/apps/orbiscreen.png"

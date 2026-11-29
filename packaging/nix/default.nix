@@ -17,7 +17,7 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "orbiscreen";
-  version = "0.45.8";
+  version = "0.45.9";
 
 
   cargoLock.lockFile = "${src}/Cargo.lock";
@@ -40,6 +40,7 @@ rustPlatform.buildRustPackage rec {
     wayland
     wayland-protocols
     libGL
+    libdrm
     pipewire
     qt6.qtbase
     qt6.qtwayland

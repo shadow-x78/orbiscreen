@@ -1,5 +1,5 @@
 Categories:
-  - System
+  - Connectivity
 License: GPL-3.0-or-later
 AuthorName: shadow-x78
 AuthorEmail: shadow.xox78@gmail.com
@@ -10,7 +10,7 @@ IssueTracker: https://github.com/shadow-x78/orbiscreen/issues
 Changelog: https://github.com/shadow-x78/orbiscreen/releases
 AutoName: Orbiscreen
 
-Summary: Use an Android device as a second display for Linux
+Summary: Turn a tablet or phone into a low-latency second monitor
 Description: |
   Orbiscreen turns an Android tablet or phone into a low-latency second
   monitor for a Linux desktop over Wi-Fi or USB.
@@ -20,22 +20,22 @@ Description: |
   KDE Plasma without root. A browser client, QR-code pairing, and multiple
   clients are included.
 
-  The Android app is the client. The Linux host daemon and control panel are
+  The app is the client. The Linux host daemon and control panel are
   installed separately from the project releases page, the Ubuntu PPA, Fedora
-  COPR, AUR, Flathub, or Snap.
+  COPR, AUR, Flatpak, or Snap.
 
 RepoType: git
 Repo: https://github.com/shadow-x78/orbiscreen.git
 
 Builds:
-  - versionName: 0.45.8
-    versionCode: 218
-    commit: v0.45.8
+  - versionName: '0.45.9'
+    versionCode: 219
+    commit: v0.45.9
     subdir: clients/android
     gradle:
       - store
     output: app/build/outputs/apk/store/release/app-store-release-unsigned.apk
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.45.8
-CurrentVersionCode: 218
+CurrentVersion: 0.45.9
+CurrentVersionCode: 219

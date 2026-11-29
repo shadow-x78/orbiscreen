@@ -35,12 +35,12 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.45.8" date="2026-11-29">
+    <release version="0.45.9" date="2026-11-29">
       <description>
-        <p>Prefer the modern nvautogpuh264enc element for automatic NVENC selection, so the configured p1 preset no longer fails encoder setup.</p>
-        <p>The desktop application ID is now com.orbiscreen.host, matching com.orbiscreen.android.</p>
+        <p>Package metadata for the stores: Android targets API 36, F-Droid metadata follows the fastlane layout, the store flavor drops the battery exemption and install permissions, and the Snap packages match Ubuntu 24.04.</p>
+        <p>No behavioural change to the stream or the daemon.</p>
       </description>
-      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.45.8</url>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.45.9</url>
     </release>
   </releases>
   <content_rating type="oars-1.1"/>

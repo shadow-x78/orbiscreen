@@ -1,3 +1,11 @@
+orbiscreen (0.45.9~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.45.9 for Ubuntu noble.
+  * prepare the store packages for F-Droid, Flathub, Snap, and Play
+  * Bump version to 0.45.9 across all packages; Android versionCode 219.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sun, 29 Nov 2026 18:10:15 +0300
+
 orbiscreen (0.45.8~ubuntunoble1) noble; urgency=medium
 
   * Release 0.45.8 for Ubuntu noble.

@@ -13,8 +13,8 @@ metadata.
 | Ubuntu PPA | `orbiscreen` for noble | Launchpad | Automated |
 | Fedora COPR | `orbiscreen` for Fedora | Fedora account | Automated |
 | AUR | `orbiscreen` | Arch GitLab | PKGBUILD and `.SRCINFO` ready; AUR RPC has no package yet |
-| Flathub | `com.orbiscreen.host` | GitHub | Prepared in `flatpak/` |
-| Snap Store | `orbiscreen` | Ubuntu One | Prepared in `../snap/` |
+| Flathub | `com.orbiscreen.host` | GitHub | Manifest builds clean and passes the linter |
+| Snap Store | `orbiscreen` | Ubuntu One | snapcraft file targets core24; `snapcraft` not installed here |
 | Nixpkgs | `orbiscreen` | GitHub | Prepared in `nix/` |
 | F-Droid | `com.orbiscreen.android` | GitLab | Prepared in `fdroid/` |
 | Google Play | `com.orbiscreen.android` (store flavor) | Play Console | Listing in `play/` |
@@ -26,7 +26,7 @@ metadata.
 The manifest targets `org.kde.Platform` 6.11 and builds both the daemon and the
 Qt control panel against the runtime. `cargo-sources.json` vendors every crate
 from `Cargo.lock`, so the build is offline. The Flatpak-aware autostart is in
-v0.45.8, so the manifest needs no patch.
+v0.45.9, so the manifest needs no patch.
 
 Requirements and caveats:
 
@@ -42,9 +42,10 @@ Requirements and caveats:
   and the portal path work from the Flatpak.
 - The udev rule is installed in `/app/share/orbiscreen/`; copy it to
   `/etc/udev/rules.d/` (or install the host package) for USB without root.
-- `kscreen-doctor` is not in the KDE runtime, so the virtual output may need to
-  be positioned from the host display settings. The stream itself starts
-  without it.
+- `kscreen-doctor` is not in the KDE runtime. The daemon still streams without
+  it, but enabling and positioning the virtual output needs the host
+  `kscreen-doctor`, so the Flatpak documents that step or the user installs the
+  host package.
 - Software H.264 needs the `org.freedesktop.Platform.codecs-extra` runtime;
   VA-API and NVENC come from the KDE runtime and the host driver.
 
@@ -81,18 +82,18 @@ builds from source with Rust 1.92 and the core24 Qt 6 and GStreamer packages.
 ```sh
 cd /path/to/orbiscreen
 snapcraft
-sudo snap install --dangerous orbiscreen_0.45.8_amd64.snap
+sudo snap install --dangerous orbiscreen_0.45.9_amd64.snap
 ```
 
 Submit with `snapcraft login` and `snapcraft upload --release=stable
-orbiscreen_0.45.8_amd64.snap`. The Snap Store review handles classic
+orbiscreen_0.45.9_amd64.snap`. The Snap Store review handles classic
 confinement; mention the display-server, uinput, and USB requirements in the
 review notes.
 
 ## AUR
 
 `../PKGBUILD` and `../.SRCINFO` are the AUR source. The PKGBUILD pins the
-`v0.45.8` GitHub archive checksum, so `makepkg` verifies the download.
+`v0.45.9` GitHub archive checksum, so `makepkg` verifies the download.
 
 Submit:
 
@@ -118,7 +119,7 @@ Submit:
 1. Copy `nix/default.nix` to
    `pkgs/by-name/or/orbiscreen/package.nix` in a Nixpkgs checkout.
 2. Replace the `src` argument with
-   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.45.8"; hash = "..."; };`
+   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.45.9"; hash = "..."; };`
    and keep `cargoLock.lockFile = "${src}/Cargo.lock"`, or set `cargoHash` and
    remove `cargoLock`.
 3. Add a maintainer entry and open a pull request. `nix-build -A orbiscreen`
@@ -129,7 +130,7 @@ The package is `x86_64-linux` and `aarch64-linux` compatible.
 ## F-Droid
 
 `fdroid/com.orbiscreen.android.yml` builds the `store` flavor from the
-`clients/android` subdirectory for `v0.45.8`. The store flavor disables the
+`clients/android` subdirectory for `v0.45.9`. The store flavor disables the
 GitHub update check and removes `REQUEST_INSTALL_PACKAGES`, so F-Droid can
 reproduce and sign it directly; the `github` APK on the release page keeps the
 in-app updater.
@@ -149,8 +150,10 @@ permission.
 
 ## Google Play
 
-`play/listing/en-US/` contains the store listing text. Build the store flavor as
-an Android App Bundle:
+`play/listing/en-US/` contains the store listing text plus
+`images/featureGraphic.png` (1280x500) and `images/phoneScreenshots/`
+(1080x1920 captures of the discovery, manual connection, and settings screens).
+Build the store flavor as an Android App Bundle:
 
 ```sh
 cd clients/android
@@ -162,9 +165,10 @@ export ORBISCREEN_KEY_PASSWORD=...
 ```
 
 Upload `app/build/outputs/bundle/storeRelease/app-store-release.aab` in the Play
-Console, add the privacy policy URL `https://orbiscreen.com/privacy`, and use
-the screenshots in `../assets/screenshots/` plus Android captures. The store
-flavor has no self-update UI and no `REQUEST_INSTALL_PACKAGES` permission. The
+Console, add the privacy policy URL `https://orbiscreen.com/privacy`, and
+upload the feature graphic and phone screenshots. The store flavor has no
+self-update UI, no `REQUEST_INSTALL_PACKAGES` permission, and no battery
+optimization exemption. It targets API 36 with `versionCode` 219. The
 release workflow attaches the signed AAB as the `orbiscreen-android-play`
 artifact and the GitHub release carries the `github` APK.
 

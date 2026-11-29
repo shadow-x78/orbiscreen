@@ -53,8 +53,8 @@ check "clients/android/app/build.gradle.kts" 'versionName = "[0-9.]+"' 's/.*"\([
 check "packaging/nix/default.nix" 'version = "[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
 check "data/com.orbiscreen.host.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
 check "packaging/flatpak/com.orbiscreen.host.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
-check "packaging/fdroid/com.orbiscreen.android.yml" 'CurrentVersion: [0-9.]+' 's/CurrentVersion: //p'
-check "packaging/fdroid/com.orbiscreen.android.yml" 'versionName: [0-9.]+' 's/versionName: //p'
+check "packaging/fdroid/metadata/com.orbiscreen.android.yml" 'CurrentVersion: [0-9.]+' 's/CurrentVersion: //p'
+check "packaging/fdroid/metadata/com.orbiscreen.android.yml" "versionName: '[0-9.]+'" "s/versionName: '\([0-9.]*\)'/\1/p"
 check "packaging/flatpak/com.orbiscreen.host.yml" 'tag: v[0-9.]+' 's/tag: v//p'
 check "snap/snapcraft.yaml" '^version: .?[0-9.]+' "s/^version: '\?\([0-9.]*\)'\?/\1/p"
 
@@ -70,12 +70,12 @@ if [ -z "$expected_code" ]; then
     failures=$((failures + 1))
 fi
 
-if [ -n "$expected_code" ] && [ -f packaging/fdroid/com.orbiscreen.android.yml ]; then
+if [ -n "$expected_code" ] && [ -f packaging/fdroid/metadata/com.orbiscreen.android.yml ]; then
     for key in versionCode CurrentVersionCode; do
-        found="$(grep -m1 -oE "${key}: [0-9]+" packaging/fdroid/com.orbiscreen.android.yml | grep -oE '[0-9]+' || true)"
+        found="$(grep -m1 -oE "${key}: [0-9]+" packaging/fdroid/metadata/com.orbiscreen.android.yml | grep -oE '[0-9]+' || true)"
         if [ "$found" != "$expected_code" ]; then
             printf 'check-versions: %-46s %s is %s (Android uses %s)\n' \
-                "packaging/fdroid/com.orbiscreen.android.yml" "$key" "${found:-missing}" "$expected_code" >&2
+                "packaging/fdroid/metadata/com.orbiscreen.android.yml" "$key" "${found:-missing}" "$expected_code" >&2
             failures=$((failures + 1))
         fi
     done
