@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Orbiscreen
-Comment=Turn Android devices into high-performance secondary monitors for Linux
+Comment=Use an Android device as a second display for Linux
 Exec=orbiscreen-gui
 Icon=com.orbiscreen.Orbiscreen
 Terminal=false

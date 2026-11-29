@@ -6,7 +6,7 @@
 # ── Identity ──
 [Desktop Entry]
 Name=Orbiscreen
-Comment=Turn Android devices into high-performance secondary monitors for Linux
+Comment=Use an Android device as a second display for Linux
 
 # ── Launcher ──
 Exec=orbiscreen-gui

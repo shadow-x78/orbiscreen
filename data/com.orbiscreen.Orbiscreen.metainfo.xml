@@ -35,11 +35,11 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.45.6" date="2026-11-28">
+    <release version="0.45.7" date="2026-11-29">
       <description>
-        <p>Per-tab virtual screens, a New screen action, and screen/pairing management in the control panel.</p>
+        <p>Valid CVT-RB EDID timings for custom resolutions and refresh rates.</p>
       </description>
-      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.45.6</url>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.45.7</url>
     </release>
   </releases>
   <content_rating type="oars-1.1"/>

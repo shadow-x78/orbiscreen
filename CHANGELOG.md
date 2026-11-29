@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.45.7] - 2026-11-29
+
+### Fixed
+- **Valid CVT Reduced Blanking EDID timings.** The generated EDID now computes CVT-RB v1 detailed timings from the configured resolution and refresh rate, including the pixel clock, active and blanking sizes, sync offsets, pulse widths, and polarities. The detailed timing descriptor and the monitor range descriptor are written in the correct slots, and the physical display size is marked unknown. This fixes the virtual display exposing incorrect modes, including the reported 2456x1600 at 120 Hz case on the Huawei MatePad 11.5 (2025). Fixed by first-time contributor [@elizmaFR](https://github.com/elizmaFR) in [#122](https://github.com/shadow-x78/orbiscreen/pull/122).
+- Version bumped to 0.45.7 across the Cargo workspace, Android (`versionCode` 217), Qt GUI, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.45.6] - 2026-11-28
 
 ### Added

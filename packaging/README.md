@@ -26,7 +26,7 @@ metadata.
 The manifest targets `org.kde.Platform` 6.11 and builds both the daemon and the
 Qt control panel against the runtime. `cargo-sources.json` vendors every crate
 from `Cargo.lock`, so the build is offline. The Flatpak-aware autostart is in
-v0.45.6, so the manifest needs no patch.
+v0.45.7, so the manifest needs no patch.
 
 Requirements and caveats:
 
@@ -81,11 +81,11 @@ builds from source with Rust 1.92 and the core24 Qt 6 and GStreamer packages.
 ```sh
 cd /path/to/orbiscreen
 snapcraft
-sudo snap install --dangerous orbiscreen_0.45.6_amd64.snap
+sudo snap install --dangerous orbiscreen_0.45.7_amd64.snap
 ```
 
 Submit with `snapcraft login` and `snapcraft upload --release=stable
-orbiscreen_0.45.6_amd64.snap`. The Snap Store review handles classic
+orbiscreen_0.45.7_amd64.snap`. The Snap Store review handles classic
 confinement; mention the display-server, uinput, and USB requirements in the
 review notes.
 
@@ -101,7 +101,7 @@ Submit:
 1. Copy `nix/default.nix` to
    `pkgs/by-name/or/orbiscreen/package.nix` in a Nixpkgs checkout.
 2. Replace the `src` argument with
-   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.45.6"; hash = "..."; };`
+   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.45.7"; hash = "..."; };`
    and keep `cargoLock.lockFile = "${src}/Cargo.lock"`, or set `cargoHash` and
    remove `cargoLock`.
 3. Add a maintainer entry and open a pull request. `nix-build -A orbiscreen`
@@ -112,7 +112,7 @@ The package is `x86_64-linux` and `aarch64-linux` compatible.
 ## F-Droid
 
 `fdroid/com.orbiscreen.android.yml` builds the default flavor from the
-`clients/android` subdirectory for `v0.45.6`. The `github`/`store` flavors are in
+`clients/android` subdirectory for `v0.45.7`. The `github`/`store` flavors are in
 the tree for the next tag; switch `gradle` to `github` and point `output` at the
 `github` APK once that tag exists. F-Droid keeps the in-app updater and the
 `REQUEST_INSTALL_PACKAGES` permission; only the Play build removes them.
@@ -148,7 +148,7 @@ Upload `app/build/outputs/bundle/storeRelease/app-store-release.aab` in the Play
 Console, add the privacy policy URL `https://orbiscreen.com/privacy`, and use
 the screenshots in `../assets/screenshots/` plus Android captures. The store
 flavor has no self-update UI and no `REQUEST_INSTALL_PACKAGES` permission. The
-flavor is newer than `v0.45.6`: tag the release that contains it before
+flavor is newer than `v0.45.7`: tag the release that contains it before
 uploading so the Play build and the GitHub source match.
 
 ## AppImageHub

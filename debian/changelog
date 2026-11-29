@@ -1,3 +1,11 @@
+orbiscreen (0.45.7~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.45.7 for Ubuntu noble.
+  * fix: generate valid CVT-RB EDID timings (#122)
+  * Bump version to 0.45.7 across all packages; Android versionCode 217.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sun, 29 Nov 2026 10:39:20 +0300
+
 orbiscreen (0.45.6~ubuntunoble1) noble; urgency=medium
 
   * Release 0.45.6 for Ubuntu noble.
