@@ -56,7 +56,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/shadow-x78/orbiscreen.git
-        tag: v0.45.9
+        tag: v0.46.0
       - cargo-sources.json
       - type: file
         path: com.orbiscreen.host.desktop

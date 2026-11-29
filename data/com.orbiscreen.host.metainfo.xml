@@ -35,12 +35,12 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.45.9" date="2026-11-29">
+    <release version="0.46.0" date="2026-11-29">
       <description>
-        <p>Package metadata for the stores: Android targets API 36, F-Droid metadata follows the fastlane layout, the store flavor drops the battery exemption and install permissions, and the Snap packages match Ubuntu 24.04.</p>
-        <p>No behavioural change to the stream or the daemon.</p>
+        <p>F-Droid can build the Android store flavor: the release signing config is optional when no keystore is supplied, so fdroidserver's key stripping no longer aborts Gradle configuration.</p>
+        <p>No change to the stream, the daemon, or the control panel.</p>
       </description>
-      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.45.9</url>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.46.0</url>
     </release>
   </releases>
   <content_rating type="oars-1.1"/>

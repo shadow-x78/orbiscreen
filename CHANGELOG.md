@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.46.0] - 2026-11-29
+
+### Fixed
+- **F-Droid can build the store flavor.** fdroidserver removes the `signingConfigs` block and every `signingConfig` assignment before building, so the old `signingConfigs.getByName("release")` call aborted Gradle configuration with `SigningConfig with name 'release' not found`. The release build type now resolves the config with `findByName` and keeps it only when `storeFile` is set: a configured keystore signs the APK as before, no keystore produces an unsigned APK, and the stripped F-Droid tree configures without a signing config. Verified with `fdroid build` against the release tag, and with local unsigned and test-keystore builds.
+
+### Changed
+- **Patch versions stay within 0-9.** The release after `x.y.9` is `x.(y+1).0`; `x.y.10` is not used. `scripts/set-version.sh` rejects a patch outside the range before rewriting any file, `scripts/check-versions.sh` fails CI on a workspace version that breaks the rule, and `CONTRIBUTING.md` plus both packaging guides document the sequence.
+- Version bumped to 0.46.0 across the Cargo workspace, Android (`versionCode` 220), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, Snap, F-Droid, Nix, and documentation badges.
+
 ## [v0.45.9] - 2026-11-29
 
 ### Changed

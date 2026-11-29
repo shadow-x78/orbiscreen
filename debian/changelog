@@ -1,3 +1,11 @@
+orbiscreen (0.46.0~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.46.0 for Ubuntu noble.
+  * fix the Android release signing config so F-Droid can build the store flavor.
+  * Bump version to 0.46.0 across all packages; Android versionCode 220.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sun, 29 Nov 2026 21:37:34 +0300
+
 orbiscreen (0.45.9~ubuntunoble1) noble; urgency=medium
 
   * Release 0.45.9 for Ubuntu noble.

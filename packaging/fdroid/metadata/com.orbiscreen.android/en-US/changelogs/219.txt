@@ -1,1 +1,0 @@
-Targets Android 16 (API 36) and drops the battery-optimization and install permissions from the store build, so Play and F-Droid accept it without warnings. No change to streaming.
