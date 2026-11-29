@@ -15,7 +15,7 @@ description: |
   server, GStreamer, USB, and uinput access that a strict snap cannot provide.
 grade: stable
 confinement: classic
-icon: gui/icon.png
+icon: gui/icons/icon.png
 website: https://orbiscreen.com
 source-code: https://github.com/shadow-x78/orbiscreen
 issues: https://github.com/shadow-x78/orbiscreen/issues
@@ -25,7 +25,7 @@ contact: shadow.xox78@gmail.com
 apps:
   orbiscreen-gui:
     command: bin/orbiscreen-gui
-    desktop: gui/orbiscreen-gui.desktop
+    desktop: usr/share/applications/com.orbiscreen.host.desktop
     environment:
       LD_LIBRARY_PATH: $SNAP/usr/lib/x86_64-linux-gnu:$SNAP/usr/lib
       GST_PLUGIN_SYSTEM_PATH_1_0: $SNAP/usr/lib/x86_64-linux-gnu/gstreamer-1.0
@@ -118,6 +118,8 @@ parts:
       install -Dm644 data/orbiscreen.svg "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/orbiscreen.svg"
       install -Dm644 data/com.orbiscreen.host.metainfo.xml \
         "$CRAFT_PART_INSTALL/usr/share/metainfo/com.orbiscreen.host.metainfo.xml"
+      install -Dm644 data/com.orbiscreen.host.desktop \
+        "$CRAFT_PART_INSTALL/usr/share/applications/com.orbiscreen.host.desktop"
       for size in 16 22 24 32 48 64 128 256 512; do
         install -Dm644 "gui/icons/${size}x${size}.png" \
           "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/${size}x${size}/apps/orbiscreen.png"
