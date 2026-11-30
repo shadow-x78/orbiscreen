@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "orbiscreen-site",
+  "name": "orbiscreen-site-v2",
   "main": "./worker/index.mjs",
   "compatibility_date": "2026-11-21",
   // Workers Builds can run the deploy command without a dashboard build

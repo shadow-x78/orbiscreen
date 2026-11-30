@@ -4,7 +4,7 @@
 
 ## Dashboard Settings
 
-افتح Cloudflare dashboard → Workers & Pages → orbiscreen-site → Settings → Builds
+افتح Cloudflare dashboard → Workers & Pages → orbiscreen-site-v2 → Settings → Builds
 
 ### Root Directory
 ```

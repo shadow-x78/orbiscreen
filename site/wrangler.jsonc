@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  "name": "orbiscreen-site",
+  "name": "orbiscreen-site-v2",
   // A copy of ../wrangler.jsonc for a Cloudflare project whose root directory
   // is site/. Keep the name, routes and compatibility date in sync with the
   // root config; only main and assets.directory are relative to this file.
