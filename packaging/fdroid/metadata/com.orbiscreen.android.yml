@@ -16,8 +16,8 @@ Repo: https://github.com/shadow-x78/orbiscreen.git
 Builds:
   - versionName: 0.46.0
     versionCode: 220
-    commit: e0836d325c62f5a12951e0a2b985601fd89fd2f3
-    subdir: clients/android
+    commit: 053efc17ab3cd9a312c8ddd25e378c5ab626e2be
+    subdir: clients/android/app
     gradle:
       - store
 
