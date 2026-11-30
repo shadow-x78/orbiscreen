@@ -19,6 +19,7 @@
       <li>QR-code pairing and a browser client with no install</li>
     </ul>
     <p>On KDE Plasma Wayland, Orbiscreen uses the KWin virtual-output protocol. On GNOME, wlroots, X11, and COSMIC it captures an existing display through the desktop portal or X11, so those sessions share one screen across clients.</p>
+    <p>Note: EVDI is a host kernel module and is not installed by the Flatpak. Virtual outputs on KDE Plasma use the KWin protocol without EVDI; on X11 or GNOME the host must provide EVDI or use an existing display.</p>
   </description>
   <launchable type="desktop-id">com.orbiscreen.host.desktop</launchable>
   <url type="homepage">https://orbiscreen.com</url>
