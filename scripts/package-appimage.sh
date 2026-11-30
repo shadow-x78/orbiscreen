@@ -34,7 +34,7 @@ ARCH="$(uname -m)"
 echo "Building release binaries..."
 cargo build --release --workspace
 GUI_BUILT=0
-if command -v cmake >/dev/null 2>&1 && pkg-config --exists Qt6Widgets 2>/dev/null; then
+if command -v cmake >/dev/null 2>&1 && { pkg-config --exists Qt6Widgets 2>/dev/null || [ -f /usr/lib/x86_64-linux-gnu/cmake/Qt6/Qt6Config.cmake ]; }; then
     cmake -S gui -B build-gui -DCMAKE_BUILD_TYPE=Release
     cmake --build build-gui -j"$(nproc)"
     GUI_BUILT=1
@@ -148,6 +148,7 @@ if [ -n "${GST_PREFIX:-}" ] && [ -d "$GST_PREFIX/lib" ]; then
         "$(command -v gst-plugin-scanner 2>/dev/null || true)" \
         "/usr/libexec/gstreamer-1.0/gst-plugin-scanner" \
         "/usr/lib/x86_64-linux-gnu/gstreamer1.0/gst-plugin-scanner" \
+        "/usr/lib/x86_64-linux-gnu/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner" \
         "/usr/lib/gstreamer1.0/gst-plugin-scanner" \
         "$(pkg-config --variable=libexecdir gstreamer-1.0 2>/dev/null)/gstreamer-1.0/gst-plugin-scanner"; do
         if [ -n "$candidate" ] && [ -x "$candidate" ]; then

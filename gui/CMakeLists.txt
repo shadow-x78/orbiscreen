@@ -8,9 +8,15 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_SKIP_RPATH ON)
 set(CMAKE_SKIP_INSTALL_RPATH ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets DBus Network Test)
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets DBus Network Test)
 
-qt_standard_project_setup()
+if(COMMAND qt_standard_project_setup)
+    qt_standard_project_setup()
+else()
+    set(CMAKE_AUTOMOC ON)
+    set(CMAKE_AUTOUIC ON)
+    set(CMAKE_AUTORCC ON)
+endif()
 
 set(ORBISCREEN_GUI_SOURCES
     src/main.cpp
