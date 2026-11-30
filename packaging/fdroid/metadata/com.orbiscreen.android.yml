@@ -20,7 +20,6 @@ Builds:
     subdir: clients/android
     gradle:
       - store
-    output: app/build/outputs/apk/store/release/app-store-release-unsigned.apk
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
