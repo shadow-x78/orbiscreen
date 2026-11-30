@@ -1,0 +1,1 @@
+F-Droid can build the store flavor now: the release signing config is optional, so fdroidserver can strip signing keys without breaking Gradle configuration. No change to streaming.
