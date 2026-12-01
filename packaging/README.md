@@ -26,7 +26,7 @@ metadata.
 The manifest targets `org.kde.Platform` 6.11 and builds both the daemon and the
 Qt control panel against the runtime. `cargo-sources.json` vendors every crate
 from `Cargo.lock`, so the build is offline. The Flatpak-aware autostart is in
-v0.46.0, so the manifest needs no patch.
+v0.47.0, so the manifest needs no patch.
 
 Requirements and caveats:
 
@@ -87,18 +87,18 @@ builds from source with Rust 1.92 and the core24 Qt 6 and GStreamer packages.
 ```sh
 cd /path/to/orbiscreen
 snapcraft
-sudo snap install --dangerous orbiscreen_0.46.0_amd64.snap
+sudo snap install --dangerous orbiscreen_0.47.0_amd64.snap
 ```
 
 Submit with `snapcraft login` and `snapcraft upload --release=stable
-orbiscreen_0.46.0_amd64.snap`. The Snap Store review handles classic
+orbiscreen_0.47.0_amd64.snap`. The Snap Store review handles classic
 confinement; mention the display-server, uinput, and USB requirements in the
 review notes.
 
 ## AUR
 
 `../PKGBUILD` and `../.SRCINFO` are the AUR source. The PKGBUILD pins the
-`v0.46.0` GitHub archive checksum, so `makepkg` verifies the download.
+`v0.47.0` GitHub archive checksum, so `makepkg` verifies the download.
 
 Submit:
 
@@ -124,7 +124,7 @@ Submit:
 1. Copy `nix/default.nix` to
    `pkgs/by-name/or/orbiscreen/package.nix` in a Nixpkgs checkout.
 2. Replace the `src` argument with
-   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.46.0"; hash = "..."; };`
+   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.47.0"; hash = "..."; };`
    and keep `cargoLock.lockFile = "${src}/Cargo.lock"`, or set `cargoHash` and
    remove `cargoLock`.
 3. Add a maintainer entry and open a pull request. `nix-build -A orbiscreen`
@@ -135,7 +135,7 @@ The package is `x86_64-linux` and `aarch64-linux` compatible.
 ## F-Droid
 
 `fdroid/com.orbiscreen.android.yml` builds the `store` flavor from the
-`clients/android` subdirectory for `v0.46.0`. The store flavor disables the
+`clients/android` subdirectory for `v0.47.0`. The store flavor disables the
 GitHub update check and removes `REQUEST_INSTALL_PACKAGES`, so F-Droid can
 reproduce and sign it directly; the `github` APK on the release page keeps the
 in-app updater.

@@ -61,6 +61,7 @@ object Protocol {
 
     const val PATH_STREAM = "/stream"
     const val PATH_AU = "/au"
+    const val PATH_AUDIO = "/audio"
     const val PATH_IDR = "/idr"
     const val PATH_INPUT = "/input"
     const val PATH_INPUT_WS = "/input/ws"

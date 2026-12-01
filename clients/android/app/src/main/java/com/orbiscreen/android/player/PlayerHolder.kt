@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Handler
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
@@ -86,7 +87,19 @@ class PlayerHolder(
     val udpPlayer: StateFlow<UdpPlayer?> get() = _udp
     private val _usb = MutableStateFlow<UsbPlayer?>(null)
     val usbPlayer: StateFlow<UsbPlayer?> get() = _usb
+    private var audioPlayer: ExoPlayer? = null
+    private var audioTarget: AudioTarget? = null
+    private var audioRestartJob: Job? = null
+    private var audioSyncJob: Job? = null
+    @Volatile private var audioReleasing = false
     val stats = StreamStats()
+
+    private data class AudioTarget(
+        val host: String,
+        val port: Int,
+        val session: com.orbiscreen.android.net.HostApi.SessionInfo?,
+        val identityKey: String?,
+    )
 
     private var reconnectJob: Job? = null
     private var reconnectDelayMs = 1_000L
@@ -294,6 +307,7 @@ class PlayerHolder(
                 scope.launch {
                     usb.event.collect { ev -> _event.value = ev }
                 }
+                startAudio(host, port, token, session, identityKey)
                 return null
             }
             android.util.Log.w("OrbiPlayer", "USB Annex-B failed; not using MPEG-TS on loopback")
@@ -567,6 +581,133 @@ class PlayerHolder(
             .setMediaCodecSelector(selector)
     }
 
+    private fun startAudio(
+        host: String,
+        port: Int,
+        token: String,
+        session: com.orbiscreen.android.net.HostApi.SessionInfo?,
+        identityKey: String?,
+    ) {
+        stopAudio()
+        if (!prefs.audioOutputEnabled) return
+        audioTarget = AudioTarget(host, port, session, identityKey)
+        val uri = StreamUrl.buildAudio(host, port, token, session?.id, identityKey)
+        val headers = mutableMapOf<String, String>()
+        if (token.isNotBlank()) headers[Protocol.HEADER_AUTHORIZATION] = Protocol.bearer(token)
+        val sid = session?.id.orEmpty()
+        if (sid.isNotBlank()) headers[Protocol.HEADER_SESSION] = sid
+        if (!identityKey.isNullOrBlank()) headers[Protocol.HEADER_CLIENT_KEY] = identityKey
+
+        val httpFactory = OkHttpDataSource.Factory(httpClient())
+            .setUserAgent("Orbiscreen-Android/${com.orbiscreen.android.BuildConfig.VERSION_NAME}")
+            .setDefaultRequestProperties(headers)
+        val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
+        val extractorsFactory = DefaultExtractorsFactory()
+        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
+        val audioLoadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(100, 300, 50, 150)
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+        val newPlayer = ExoPlayer.Builder(context)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .setLoadControl(audioLoadControl)
+            .build().apply {
+                setMediaItem(
+                    MediaItem.Builder()
+                        .setUri(uri)
+                        .setMimeType(MimeTypes.VIDEO_MP2T)
+                        .setLiveConfiguration(
+                            MediaItem.LiveConfiguration.Builder()
+                                .setTargetOffsetMs(0)
+                                .setMinPlaybackSpeed(1.0f)
+                                .setMaxPlaybackSpeed(1.0f)
+                                .build()
+                        )
+                        .build()
+                )
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                        .setUsage(C.USAGE_MEDIA)
+                        .build(),
+                    true,
+                )
+                setHandleAudioBecomingNoisy(true)
+                trackSelectionParameters = trackSelectionParameters
+                    .buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                    .build()
+                playWhenReady = true
+                addListener(object : Player.Listener {
+                    override fun onPlayerError(error: PlaybackException) {
+                        Log.w("OrbiPlayer", "audio player error: ${error.errorCodeName} ${error.message}", error)
+                        val code = (error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+                        if (code == 409 || code == 503) {
+                            return
+                        }
+                        scheduleAudioRestart()
+                    }
+
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (state == Player.STATE_IDLE && !audioReleasing) {
+                            scheduleAudioRestart()
+                        }
+                    }
+                })
+                prepare()
+            }
+        audioPlayer = newPlayer
+        startAudioSync()
+    }
+
+    private fun stopAudio() {
+        audioReleasing = true
+        audioSyncJob?.cancel()
+        audioSyncJob = null
+        audioRestartJob?.cancel()
+        audioRestartJob = null
+        audioPlayer?.release()
+        audioPlayer = null
+        audioReleasing = false
+    }
+
+    private fun scheduleAudioRestartIfNeeded() {
+        val player = audioPlayer ?: return
+        if (player.playbackState == Player.STATE_IDLE || player.playerError != null) {
+            scheduleAudioRestart()
+        }
+    }
+
+    private fun scheduleAudioRestart() {
+        if (audioRestartJob?.isActive == true) return
+        audioRestartJob = scope.launch {
+            delay(2_000)
+            if (isBackgrounded) return@launch
+            val target = audioTarget ?: return@launch
+            val tokenProvider = lastTarget?.tokenProvider ?: return@launch
+            val token = try {
+                tokenProvider()
+            } catch (_: Exception) {
+                ""
+            }
+            startAudio(target.host, target.port, token, target.session, target.identityKey)
+        }
+    }
+
+    private fun startAudioSync() {
+        audioSyncJob?.cancel()
+        audioSyncJob = scope.launch {
+            while (isActive) {
+                delay(1000)
+                val player = audioPlayer ?: continue
+                if (player.playbackState != Player.STATE_READY) continue
+                val offset = player.currentLiveOffset
+                if (offset == C.TIME_UNSET || offset < 350) continue
+                player.seekTo(player.currentPosition + (offset - 150))
+            }
+        }
+    }
+
     private fun onUdpSessionClosed() {
         val target = lastTarget
         if (target == null) {
@@ -622,6 +763,7 @@ class PlayerHolder(
     }
 
     private fun releaseInternal() {
+        stopAudio()
         bufferingWatchdogJob?.cancel()
         bufferingWatchdogJob = null
         _udp.value?.stop()
@@ -635,13 +777,22 @@ class PlayerHolder(
 
     fun onAppBackgrounded() {
         isBackgrounded = true
+        audioSyncJob?.cancel()
+        audioSyncJob = null
         _player.value?.playWhenReady = false
+        audioPlayer?.playWhenReady = false
     }
 
     fun onAppForegrounded() {
         val wasBackgrounded = isBackgrounded
         isBackgrounded = false
         if (!wasBackgrounded) return
+        audioPlayer?.playWhenReady = true
+        startAudioSync()
+        scope.launch {
+            delay(750)
+            if (!isBackgrounded) scheduleAudioRestartIfNeeded()
+        }
         if (_udp.value != null || _usb.value != null) return
         val p = _player.value
         if (p != null && p.playbackState != Player.STATE_IDLE && p.playerError == null) {

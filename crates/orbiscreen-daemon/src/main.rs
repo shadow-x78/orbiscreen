@@ -519,7 +519,10 @@ async fn main() -> ExitCode {
                     );
                 }
                 match run_start(cfg, no_mdns).await {
-                    Ok(()) => ExitCode::SUCCESS,
+                    Ok(()) => {
+                        cleanup_lingering_audio_sinks();
+                        ExitCode::SUCCESS
+                    }
                     Err(e) => {
                         let err_str = e.to_string();
                         if err_str.contains("Address already in use") {
@@ -2106,13 +2109,21 @@ fn kill_lingering_orbiscreen_processes() -> bool {
 }
 
 fn cleanup_lingering_audio_sinks() {
-    if let Ok(out) = std::process::Command::new("pactl")
+    let Ok(out) = std::process::Command::new("pactl")
         .args(["list", "modules", "short"])
         .output()
-    {
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        for line in stdout.lines() {
-            if line.contains("orbiscreen_audio") {
+    else {
+        return;
+    };
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let lines: Vec<&str> = stdout.lines().collect();
+    for needle in [
+        "source_name=orbiscreen_mic",
+        "sink_name=orbiscreen_mic_sink",
+        "sink_name=orbiscreen_audio",
+    ] {
+        for line in &lines {
+            if line.contains(needle) {
                 if let Some(mod_id) = line.split_whitespace().next() {
                     let _ = std::process::Command::new("pactl")
                         .args(["unload-module", mod_id])
@@ -2173,6 +2184,19 @@ async fn run_doctor(json: bool) -> ExitCode {
         .write(true)
         .open("/dev/uinput")
         .is_ok();
+    let pactl = has_binary("pactl");
+    let audio_sink = std::process::Command::new("pactl")
+        .args(["list", "sinks", "short"])
+        .output()
+        .ok()
+        .map(|out| String::from_utf8_lossy(&out.stdout).contains("orbiscreen_audio"))
+        .unwrap_or(false);
+    let audio_source = std::process::Command::new("pactl")
+        .args(["list", "sources", "short"])
+        .output()
+        .ok()
+        .map(|out| String::from_utf8_lossy(&out.stdout).contains("orbiscreen_mic"))
+        .unwrap_or(false);
     let swaymsg = has_binary("swaymsg");
     let hyprctl = has_binary("hyprctl");
     let cosmic_comp = has_binary("cosmic-comp");
@@ -2232,6 +2256,9 @@ async fn run_doctor(json: bool) -> ExitCode {
             "display_backend_kind": display_backend_kind,
             "input_backend": format!("{input:?}"),
             "uinput_writable": uinput_writable,
+            "pactl": pactl,
+            "audio_sink": audio_sink,
+            "audio_source": audio_source,
             "portal_on_session_bus": portal,
             "screencast_saved_token": screencast_saved,
             "remote_desktop_saved_token": input_saved,
@@ -2316,6 +2343,30 @@ async fn run_doctor(json: bool) -> ExitCode {
         format!("{} Needs root or uinput group", ui::badge_warn())
     };
     ui::print_card_row("Input Injection", &uinput_str);
+
+    let audio_str = if audio_sink {
+        format!("{} Virtual (Orbiscreen Audio)", ui::badge_ok())
+    } else if pactl {
+        format!(
+            "{} Default monitor (sink not created yet)",
+            ui::badge_info()
+        )
+    } else {
+        format!("{} pactl not found", ui::badge_warn())
+    };
+    ui::print_card_row("Audio Output", &audio_str);
+
+    let audio_in_str = if audio_source {
+        format!("{} Virtual (Orbiscreen Microphone)", ui::badge_ok())
+    } else if pactl {
+        format!(
+            "{} Default source (created when the phone connects)",
+            ui::badge_info()
+        )
+    } else {
+        format!("{} pactl not found", ui::badge_warn())
+    };
+    ui::print_card_row("Audio Input", &audio_in_str);
 
     let portal_str = match portal {
         Some(true) => format!("{} Active (org.freedesktop.portal.Desktop)", ui::badge_ok()),

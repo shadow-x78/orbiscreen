@@ -35,6 +35,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.47.0" date="2026-12-01">
+      <description>
+        <p>Host audio output and phone microphone over USB, with per-device ownership and automatic failover.</p>
+        <p>Virtual audio devices are created on demand and removed when the last client disconnects or the daemon stops.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.47.0</url>
+    </release>
     <release version="0.46.0" date="2026-11-29">
       <description>
         <p>F-Droid can build the Android store flavor: the release signing config is optional when no keystore is supplied, so fdroidserver's key stripping no longer aborts Gradle configuration.</p>

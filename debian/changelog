@@ -1,3 +1,11 @@
+orbiscreen (0.47.0~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.47.0 for Ubuntu noble.
+  * Host audio output and phone microphone over USB, with per-device ownership, automatic failover, and virtual-device cleanup.
+  * Bump version to 0.47.0 across all packages; Android versionCode 221.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Tue, 01 Dec 2026 17:24:52 +0300
+
 orbiscreen (0.46.0~ubuntunoble1) noble; urgency=medium
 
   * Release 0.46.0 for Ubuntu noble.

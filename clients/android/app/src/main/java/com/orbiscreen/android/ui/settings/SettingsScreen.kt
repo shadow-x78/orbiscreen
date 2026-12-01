@@ -1,7 +1,9 @@
 
 package com.orbiscreen.android.ui.settings
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -43,6 +45,7 @@ import androidx.compose.material.icons.rounded.HeadsetMic
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhoneAndroid
@@ -74,6 +77,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -97,6 +102,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.orbiscreen.android.BuildConfig
 import com.orbiscreen.android.R
@@ -428,6 +434,56 @@ fun SettingsScreen(
             }
 
             PreferenceSection(
+                title = stringResource(R.string.settings_audio_output_section),
+                icon = Icons.Rounded.HeadsetMic,
+            ) {
+                var audioOutput by remember { mutableStateOf(prefs.audioOutputEnabled) }
+                SwitchPreferenceRow(
+                    title = stringResource(R.string.settings_audio_output_title),
+                    subtitle = stringResource(R.string.settings_audio_output_desc),
+                    checked = audioOutput,
+                    icon = Icons.Rounded.HeadsetMic,
+                    onCheckedChange = {
+                        audioOutput = it
+                        prefs.audioOutputEnabled = it
+                    },
+                )
+                var audioInput by remember { mutableStateOf(prefs.audioInputEnabled) }
+                val micPermission = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission(),
+                ) { granted ->
+                    if (granted) {
+                        audioInput = true
+                        prefs.audioInputEnabled = true
+                    } else {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.settings_audio_input_permission),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+                SwitchPreferenceRow(
+                    title = stringResource(R.string.settings_audio_input_title),
+                    subtitle = stringResource(R.string.settings_audio_input_desc),
+                    checked = audioInput,
+                    icon = Icons.Rounded.Mic,
+                    onCheckedChange = { enabled ->
+                        if (enabled && ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.RECORD_AUDIO,
+                            ) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                        } else {
+                            audioInput = enabled
+                            prefs.audioInputEnabled = enabled
+                        }
+                    },
+                )
+            }
+
+            PreferenceSection(
                 title = stringResource(R.string.about),
                 icon = Icons.Rounded.Info,
             ) {
@@ -695,20 +751,47 @@ private val avatarHttp: OkHttpClient = OkHttpClient.Builder()
 
 @Composable
 private fun DeveloperCard(onOpenProfile: () -> Unit) {
-    var avatarBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+    val context = LocalContext.current
+    val bundledAvatar = remember(context) {
+        BitmapFactory.decodeResource(context.resources, R.drawable.developer_avatar)
+            ?.asImageBitmap()
+    }
+    var avatarBitmap by remember { mutableStateOf(bundledAvatar) }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
+            val cache = java.io.File(context.filesDir, "developer_avatar.jpg")
+            val legacy = java.io.File(context.cacheDir, "developer_avatar.jpg")
+            val cachedFile = when {
+                cache.exists() -> cache
+                legacy.exists() -> legacy
+                else -> null
+            }
+            if (cachedFile != null) {
+                BitmapFactory.decodeFile(cachedFile.path)?.let { bmp ->
+                    avatarBitmap = bmp.asImageBitmap()
+                    if (cachedFile != cache) {
+                        runCatching { cache.writeBytes(cachedFile.readBytes()) }
+                    }
+                }
+            }
             try {
                 val req = Request.Builder()
-                    .url("https://github.com/shadow-x78.png")
+                    .url("https://github.com/shadow-x78.png?size=460")
                     .header("User-Agent", "Orbiscreen-Android")
                     .build()
                 avatarHttp.newCall(req).execute().use { res ->
-                    if (res.isSuccessful) {
-                        res.body?.byteStream()?.use { stream ->
-                            val bmp = BitmapFactory.decodeStream(stream)
-                            bmp?.let { avatarBitmap = it.asImageBitmap() }
+                    if (!res.isSuccessful) return@use
+                    val bytes = res.body?.bytes() ?: return@use
+                    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@use
+                    val tmp = java.io.File(context.filesDir, "developer_avatar.jpg.tmp")
+                    runCatching {
+                        tmp.writeBytes(bytes)
+                        if (tmp.renameTo(cache)) {
+                            if (legacy.exists()) legacy.delete()
+                            avatarBitmap = bmp.asImageBitmap()
+                        } else {
+                            tmp.delete()
                         }
                     }
                 }

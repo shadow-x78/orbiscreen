@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.46.0
+%global version 0.47.0
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -34,7 +34,7 @@ BuildRequires:  qt6-qtbase-devel
 BuildRequires:  qt6-qtwayland-devel
 BuildRequires:  git-core
 
-Requires:       gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free pipewire-gstreamer
+Requires:       gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free gstreamer1-plugins-libav pulseaudio-utils pipewire-gstreamer
 Requires:       libevdev libxkbcommon qt6-qtbase qt6-qtwayland
 
 %description
@@ -153,6 +153,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Tue Dec 01 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.47.0-1
+- Release 0.47.0: Host audio output and phone microphone over USB, with per-device ownership, automatic failover, and virtual-device cleanup.
+
 * Sun Nov 29 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.46.0-1
 - Release 0.46.0: fix the Android release signing config so F-Droid can build the store flavor.
 

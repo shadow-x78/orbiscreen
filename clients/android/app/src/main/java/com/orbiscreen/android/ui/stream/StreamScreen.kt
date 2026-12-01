@@ -85,6 +85,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -168,11 +169,30 @@ fun StreamScreen(
         showExitConfirmDialog = true
     }
 
+    fun applySystemBars(show: Boolean) {
+        val window = context.findActivity()?.window ?: return
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (show) {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    val shouldShowSystemBars = showControls || showSettingsSheet || showExitConfirmDialog ||
+        state.keyboardVisible
+    val currentShouldShowSystemBars = rememberUpdatedState(shouldShowSystemBars)
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> viewModel.onPause()
-                Lifecycle.Event.ON_RESUME -> viewModel.onResume()
+                Lifecycle.Event.ON_RESUME -> {
+                    viewModel.onResume()
+                    applySystemBars(currentShouldShowSystemBars.value)
+                }
                 else -> Unit
             }
         }
@@ -183,20 +203,14 @@ fun StreamScreen(
     }
 
     DisposableEffect(Unit) {
-        val window = context.findActivity()?.window
-        if (window != null) {
-            val controller = WindowCompat.getInsetsController(window, window.decorView)
-            controller.systemBarsBehavior =
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-        }
+        applySystemBars(false)
         onDispose {
-            val w = context.findActivity()?.window
-            if (w != null) {
-                WindowCompat.getInsetsController(w, w.decorView)
-                    .show(WindowInsetsCompat.Type.systemBars())
-            }
+            applySystemBars(true)
         }
+    }
+
+    LaunchedEffect(shouldShowSystemBars) {
+        applySystemBars(shouldShowSystemBars)
     }
 
     DisposableEffect(prefs.keepScreenAwake) {

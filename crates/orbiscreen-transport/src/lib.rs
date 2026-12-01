@@ -305,6 +305,10 @@ impl Transport {
             displays: displays.clone(),
             wt_offer: wt_hub.as_ref().map(|h| h.offer.clone()),
             udp_keys: udp_crypto::UdpKeyRing::new(),
+            audio_owner: Arc::new(tokio::sync::Mutex::new(None)),
+            mic_owner: Arc::new(tokio::sync::Mutex::new(None)),
+            audio_clients: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+            mic_clients: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         };
         let https_pem = match https_identity::HttpsIdentity::new() {
             Ok(identity) => {
@@ -448,10 +452,14 @@ impl Transport {
             }
             _ = shutdown_rx.changed() => {}
             _ = tokio::signal::ctrl_c() => {}
+            _ = terminate_signal() => {}
         }
 
         let _ = state.client_shutdown_tx.send(());
         tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+
+        remove_virtual_sink();
+        remove_virtual_source();
 
         if let Some(task) = usb_stats_task {
             task.abort();
@@ -488,6 +496,10 @@ struct AppState {
     displays: Option<DisplayCtl>,
     wt_offer: Option<wt_stream::WtOffer>,
     udp_keys: udp_crypto::UdpKeyRing,
+    audio_owner: Arc<tokio::sync::Mutex<Option<String>>>,
+    mic_owner: Arc<tokio::sync::Mutex<Option<String>>>,
+    audio_clients: Arc<std::sync::atomic::AtomicUsize>,
+    mic_clients: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 async fn alt_svc_h3(
@@ -519,6 +531,8 @@ async fn alt_svc_h3(
 fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/stream", get(stream_handler).head(stream_head_handler))
+        .route("/audio", get(audio_handler).head(audio_head_handler))
+        .route("/audio/input/ws", get(audio_input_ws))
         .route("/au", get(au_handler))
         .route("/idr", get(idr_handler))
         .route("/input", post(input_post))
@@ -819,6 +833,7 @@ async fn api_info(State(state): State<AppState>) -> impl IntoResponse {
         "wt_hosts": state.wt_offer.as_ref().map(|o| o.hosts.clone()),
         "transport": ["http-mpegts", "udp-annexb", "webtransport-annexb"],
         "idr_path": "/idr",
+        "audio_path": "/audio",
     });
     Json(envelope)
 }
@@ -1762,6 +1777,65 @@ async fn annexb_byte_stream(
         .into_response()
 }
 
+fn ensure_virtual_sink() -> &'static str {
+    let check = std::process::Command::new("pactl")
+        .args(["list", "sinks", "short"])
+        .output();
+    if let Ok(out) = check {
+        if String::from_utf8_lossy(&out.stdout).contains("orbiscreen_audio") {
+            return "orbiscreen_audio.monitor";
+        }
+    }
+    let result = std::process::Command::new("pactl")
+        .args([
+            "load-module",
+            "module-null-sink",
+            "sink_name=orbiscreen_audio",
+            r#"sink_properties="device.description='Orbiscreen Audio'""#,
+        ])
+        .output();
+    match result {
+        Ok(out) if out.status.success() => {
+            info!("virtual audio sink 'Orbiscreen Audio' created");
+            "orbiscreen_audio.monitor"
+        }
+        Ok(out) => {
+            warn!(
+                "pactl load-module failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+            "@DEFAULT_MONITOR@"
+        }
+        Err(e) => {
+            warn!("pactl not found or failed: {e}");
+            "@DEFAULT_MONITOR@"
+        }
+    }
+}
+
+fn build_audio_pipeline(device: &str) -> Result<(gstreamer::Pipeline, gstreamer_app::AppSink), ()> {
+    use gstreamer::prelude::*;
+    use gstreamer_app::AppSink;
+    let pipeline_str = format!(
+        "pulsesrc device=\"{device}\" do-timestamp=true buffer-time=20000 latency-time=10000 \
+         ! audioconvert \
+         ! audioresample \
+         ! audio/x-raw,rate=48000,channels=2 \
+         ! avenc_aac bitrate=128000 \
+         ! aacparse \
+         ! audio/mpeg,stream-format=adts \
+         ! mpegtsmux alignment=7 \
+         ! appsink name=sink drop=true sync=false max-buffers=16 emit-signals=false"
+    );
+    let p = gstreamer::parse::launch(&pipeline_str).map_err(|_| ())?;
+    let pipeline = p.downcast::<gstreamer::Pipeline>().map_err(|_| ())?;
+    let appsink = pipeline
+        .by_name("sink")
+        .and_then(|e| e.downcast::<AppSink>().ok())
+        .ok_or(())?;
+    Ok((pipeline, appsink))
+}
+
 async fn stream_head_handler() -> impl IntoResponse {
     ([("content-type", "video/mp2t")], StatusCode::OK)
 }
@@ -1798,6 +1872,237 @@ fn build_video_pipeline() -> Result<
         .and_then(|e| e.downcast::<AppSink>().ok())
         .ok_or(())?;
     Ok((pipeline, appsrc, appsink))
+}
+
+fn ensure_virtual_source() -> &'static str {
+    let check = std::process::Command::new("pactl")
+        .args(["list", "sources", "short"])
+        .output();
+    if let Ok(out) = check {
+        if String::from_utf8_lossy(&out.stdout).contains("orbiscreen_mic") {
+            return "orbiscreen_mic_sink";
+        }
+    }
+    let _ = std::process::Command::new("pactl")
+        .args([
+            "load-module",
+            "module-null-sink",
+            "sink_name=orbiscreen_mic_sink",
+            r#"sink_properties="device.description='Orbiscreen Microphone Sink'""#,
+        ])
+        .output();
+    let source = std::process::Command::new("pactl")
+        .args([
+            "load-module",
+            "module-remap-source",
+            "master=orbiscreen_mic_sink.monitor",
+            "source_name=orbiscreen_mic",
+            r#"source_properties="device.description='Orbiscreen Microphone'""#,
+        ])
+        .output();
+    match source {
+        Ok(out) if out.status.success() => {
+            info!("virtual microphone source 'Orbiscreen Microphone' created");
+        }
+        Ok(out) => warn!(
+            "pactl mic source failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ),
+        Err(e) => warn!("pactl mic source failed: {e}"),
+    }
+    "orbiscreen_mic_sink"
+}
+
+fn build_mic_pipeline(sink: &str) -> Result<(gstreamer::Pipeline, gstreamer_app::AppSrc), ()> {
+    use gstreamer::prelude::*;
+    use gstreamer_app::AppSrc;
+    let pipeline_str = format!(
+        "appsrc name=src format=time is-live=true block=false do-timestamp=true \
+         ! audio/x-raw,format=S16LE,rate=48000,channels=1,layout=interleaved \
+         ! audioconvert \
+         ! audioresample \
+         ! pulsesink device=\"{sink}\" provide-clock=false"
+    );
+    let p = gstreamer::parse::launch(&pipeline_str).map_err(|_| ())?;
+    let pipeline = p.downcast::<gstreamer::Pipeline>().map_err(|_| ())?;
+    let appsrc = pipeline
+        .by_name("src")
+        .and_then(|e| e.downcast::<AppSrc>().ok())
+        .ok_or(())?;
+    Ok((pipeline, appsrc))
+}
+
+async fn terminate_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        match signal(SignalKind::terminate()) {
+            Ok(mut sigterm) => {
+                sigterm.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    }
+    #[cfg(not(unix))]
+    std::future::pending::<()>().await;
+}
+
+fn unload_pactl_modules(needle: &str) {
+    if let Ok(out) = std::process::Command::new("pactl")
+        .args(["list", "modules", "short"])
+        .output()
+    {
+        for line in String::from_utf8_lossy(&out.stdout).lines() {
+            if line.contains(needle) {
+                if let Some(id) = line.split_whitespace().next() {
+                    let _ = std::process::Command::new("pactl")
+                        .args(["unload-module", id])
+                        .output();
+                }
+            }
+        }
+    }
+}
+
+fn remove_virtual_sink() {
+    unload_pactl_modules("sink_name=orbiscreen_audio");
+}
+
+fn remove_virtual_source() {
+    unload_pactl_modules("source_name=orbiscreen_mic");
+    unload_pactl_modules("sink_name=orbiscreen_mic_sink");
+}
+
+async fn release_audio_owner(state: &AppState, owner_key: &str) {
+    let last = state
+        .audio_clients
+        .fetch_sub(1, std::sync::atomic::Ordering::SeqCst)
+        == 1;
+    if last {
+        let mut owner = state.audio_owner.lock().await;
+        if owner.as_deref() == Some(owner_key) {
+            *owner = None;
+        }
+        drop(owner);
+        remove_virtual_sink();
+    }
+}
+
+async fn release_mic_owner(state: &AppState, owner_key: &str) {
+    let last = state
+        .mic_clients
+        .fetch_sub(1, std::sync::atomic::Ordering::SeqCst)
+        == 1;
+    if last {
+        let mut owner = state.mic_owner.lock().await;
+        if owner.as_deref() == Some(owner_key) {
+            *owner = None;
+        }
+        drop(owner);
+        remove_virtual_source();
+    }
+}
+
+async fn audio_input_ws(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::RawQuery(query): axum::extract::RawQuery,
+    ws: axum::extract::ws::WebSocketUpgrade,
+) -> axum::response::Response {
+    let session = headers
+        .get("x-orbiscreen-session")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
+    let credential = header_credential(&headers, query.as_deref());
+    if !input_session_allowed(&state, &credential, session.as_deref()) {
+        state.stats.note_auth_failure();
+        warn!(
+            "audio input ws rejected (session={:?}, credential_present={})",
+            session,
+            !credential.is_empty()
+        );
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let owner_key = headers
+        .get("x-orbiscreen-client-key")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string)
+        .or(session)
+        .unwrap_or_else(|| "default".to_string());
+    {
+        let mut owner = state.mic_owner.lock().await;
+        match owner.as_ref() {
+            Some(existing) if existing != &owner_key => {
+                return StatusCode::CONFLICT.into_response();
+            }
+            None => *owner = Some(owner_key.clone()),
+            _ => {}
+        }
+    }
+    state
+        .mic_clients
+        .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    ws.max_message_size(64 * 1024)
+        .max_frame_size(64 * 1024)
+        .on_upgrade(move |socket| handle_audio_input(socket, state, owner_key))
+}
+
+async fn handle_audio_input(
+    mut socket: axum::extract::ws::WebSocket,
+    state: AppState,
+    owner_key: String,
+) {
+    use gstreamer::prelude::*;
+    let sink = ensure_virtual_source();
+    let (pipeline, appsrc) = match build_mic_pipeline(sink) {
+        Ok(pair) => pair,
+        Err(_) => {
+            warn!("failed to build microphone pipeline");
+            release_mic_owner(&state, &owner_key).await;
+            return;
+        }
+    };
+    let caps = gstreamer::Caps::builder("audio/x-raw")
+        .field("format", "S16LE")
+        .field("rate", 48_000i32)
+        .field("channels", 1i32)
+        .field("layout", "interleaved")
+        .build();
+    appsrc.set_caps(Some(&caps));
+    appsrc.set_format(gstreamer::Format::Time);
+    appsrc.set_do_timestamp(true);
+    appsrc.set_block(false);
+    if let Err(e) = pipeline.set_state(gstreamer::State::Playing) {
+        warn!("microphone pipeline failed to play: {e}");
+        let _ = pipeline.set_state(gstreamer::State::Null);
+        release_mic_owner(&state, &owner_key).await;
+        return;
+    }
+    state.stats.client_started();
+    let _client = ClientGuard(state.stats.clone());
+    loop {
+        let msg =
+            match tokio::time::timeout(std::time::Duration::from_secs(15), socket.recv()).await {
+                Ok(Some(Ok(msg))) => msg,
+                Ok(Some(Err(_))) | Ok(None) => break,
+                Err(_) => {
+                    debug!("microphone client timed out (no audio frames)");
+                    break;
+                }
+            };
+        match msg {
+            axum::extract::ws::Message::Binary(data) => {
+                let buffer = gstreamer::Buffer::from_slice(data);
+                if appsrc.push_buffer(buffer).is_err() {
+                    break;
+                }
+            }
+            axum::extract::ws::Message::Close(_) => break,
+            _ => {}
+        }
+    }
+    let _ = pipeline.set_state(gstreamer::State::Null);
+    release_mic_owner(&state, &owner_key).await;
 }
 
 async fn stream_handler(
@@ -2035,6 +2340,178 @@ async fn stream_handler(
         .into_response()
 }
 
+async fn audio_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> axum::response::Response {
+    use gstreamer::prelude::*;
+    use gstreamer_app::AppSinkCallbacks;
+    use tokio_stream::StreamExt;
+
+    if state.stats.active_clients() >= MAX_STREAM_CLIENTS {
+        warn!("audio client limit reached ({MAX_STREAM_CLIENTS}); rejecting connection");
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    }
+
+    let owner_key = headers
+        .get("x-orbiscreen-client-key")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string)
+        .or_else(|| {
+            headers
+                .get("x-orbiscreen-session")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| "default".to_string());
+    {
+        let mut owner = state.audio_owner.lock().await;
+        match owner.as_ref() {
+            Some(existing) if existing != &owner_key => {
+                return StatusCode::CONFLICT.into_response();
+            }
+            None => *owner = Some(owner_key.clone()),
+            _ => {}
+        }
+    }
+    state
+        .audio_clients
+        .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+
+    gstreamer::init().ok();
+    let device = ensure_virtual_sink();
+    let (tx, rx) = tokio::sync::mpsc::channel::<Vec<u8>>(256);
+    let tx_alive = tx.clone();
+    let sent_seq = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+
+    let (pipeline, appsink) = match build_audio_pipeline(device) {
+        Ok(pair) => pair,
+        Err(_) => {
+            warn!("failed to build audio pipeline (pulsesrc/avenc_aac/aacparse unavailable?)");
+            release_audio_owner(&state, &owner_key).await;
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        }
+    };
+
+    let sent_seq_cb = sent_seq.clone();
+    appsink.set_callbacks(
+        AppSinkCallbacks::builder()
+            .new_sample(move |sink| match sink.pull_sample() {
+                Ok(sample) => {
+                    if let Some(buffer) = sample.buffer() {
+                        if let Ok(map) = buffer.map_readable() {
+                            match tx.try_send(map.to_vec()) {
+                                Ok(()) => {
+                                    sent_seq_cb.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                }
+                                Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => {}
+                                Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => {
+                                    return Err(gstreamer::FlowError::Eos);
+                                }
+                            }
+                        }
+                    }
+                    Ok(gstreamer::FlowSuccess::Ok)
+                }
+                Err(e) => {
+                    debug!("audio pull_sample EOS/err: {e}");
+                    Err(gstreamer::FlowError::Eos)
+                }
+            })
+            .build(),
+    );
+
+    if let Some(bus) = pipeline.bus() {
+        bus.set_sync_handler(|_bus, msg| {
+            match msg.view() {
+                gstreamer::MessageView::Error(err) => tracing::error!(
+                    target: "orbiscreen_transport",
+                    "audio pipeline error: {} (debug: {})",
+                    err.error(),
+                    err.debug().unwrap_or_default()
+                ),
+                gstreamer::MessageView::Warning(warn) => tracing::warn!(
+                    target: "orbiscreen_transport",
+                    "audio pipeline warning: {} (debug: {})",
+                    warn.error(),
+                    warn.debug().unwrap_or_default()
+                ),
+                _ => {}
+            }
+            gstreamer::BusSyncReply::Drop
+        });
+    }
+
+    if let Err(e) = pipeline.set_state(gstreamer::State::Playing) {
+        warn!("audio pipeline failed to reach playing state: {e}");
+        let _ = pipeline.set_state(gstreamer::State::Null);
+        release_audio_owner(&state, &owner_key).await;
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    }
+
+    state.stats.client_started();
+    let stats = state.stats.clone();
+    let mut shutdown_rx = state.client_shutdown_tx.subscribe();
+
+    struct AudioPipelineGuard(Option<gstreamer::Pipeline>);
+    impl Drop for AudioPipelineGuard {
+        fn drop(&mut self) {
+            if let Some(p) = self.0.take() {
+                let _ = p.set_state(gstreamer::State::Null);
+            }
+        }
+    }
+
+    let owner_state = state.clone();
+    let owner_for_cleanup = owner_key.clone();
+    tokio::spawn(async move {
+        let mut guard = AudioPipelineGuard(Some(pipeline));
+        let _client = ClientGuard(stats);
+        let mut stall = tokio::time::interval(std::time::Duration::from_secs(5));
+        let mut last_seq = sent_seq.load(std::sync::atomic::Ordering::Relaxed);
+        let mut idle_ticks = 0u8;
+        loop {
+            tokio::select! {
+                _ = shutdown_rx.recv() => break,
+                _ = tx_alive.closed() => break,
+                _ = stall.tick() => {
+                    let now = sent_seq.load(std::sync::atomic::Ordering::Relaxed);
+                    if now == last_seq {
+                        idle_ticks += 1;
+                        if idle_ticks >= 6 {
+                            debug!("audio client stalled; closing stream and releasing devices");
+                            break;
+                        }
+                    } else {
+                        last_seq = now;
+                        idle_ticks = 0;
+                    }
+                }
+            }
+        }
+        if let Some(p) = guard.0.take() {
+            let _ = p.set_state(gstreamer::State::Null);
+        }
+        release_audio_owner(&owner_state, &owner_for_cleanup).await;
+    });
+
+    let stream = tokio_stream::wrappers::ReceiverStream::new(rx)
+        .map(|chunk| Ok::<_, std::convert::Infallible>(axum::body::Bytes::from(chunk)));
+
+    (
+        [
+            ("content-type", "video/mp2t"),
+            ("cache-control", "no-cache, no-store, must-revalidate"),
+        ],
+        axum::body::Body::from_stream(stream),
+    )
+        .into_response()
+}
+
+async fn audio_head_handler() -> impl IntoResponse {
+    ([("content-type", "video/mp2t")], StatusCode::OK)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2136,6 +2613,10 @@ mod tests {
             displays: None,
             wt_offer: None,
             udp_keys: udp_crypto::UdpKeyRing::new(),
+            audio_owner: Arc::new(tokio::sync::Mutex::new(None)),
+            mic_owner: Arc::new(tokio::sync::Mutex::new(None)),
+            audio_clients: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+            mic_clients: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         }
     }
 

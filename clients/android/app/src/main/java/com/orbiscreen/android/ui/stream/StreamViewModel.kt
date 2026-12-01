@@ -1,8 +1,12 @@
 package com.orbiscreen.android.ui.stream
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.orbiscreen.android.audio.MicStreamer
 import com.orbiscreen.android.data.PrefsStore
 import com.orbiscreen.android.input.InputDispatcher
 import com.orbiscreen.android.net.HostApi
@@ -122,6 +126,7 @@ class StreamViewModel(
     private val holders = MutableStateFlow(PlayerHolder(context, prefs))
     private val playerHolder get() = holders.value
     private var inputDispatcher: InputDispatcher? = null
+    private var micStreamer: MicStreamer? = null
     private val _inputGeneration = MutableStateFlow(0)
 
     val inputGeneration: StateFlow<Int> = _inputGeneration.asStateFlow()
@@ -129,6 +134,29 @@ class StreamViewModel(
     private var displaySessionId: String? = null
     private val idrRequester = IdrRequester()
     private var waitingForKeyframe = false
+
+    private suspend fun startMicIfEnabled() {
+        if (!prefs.audioInputEnabled) return
+        if (!com.orbiscreen.android.usb.UsbAccessoryManager.isAoaActive) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val streamer = micStreamer ?: MicStreamer(context).also { micStreamer = it }
+        val token = freshToken()
+        val identityKey = try {
+            com.orbiscreen.android.net.ClientIdentity.from(context).key
+        } catch (_: Exception) {
+            null
+        }
+        streamer.start(transportHost, transportPort, token, displaySessionId, identityKey)
+    }
+
+    private fun stopMic() {
+        micStreamer?.stop()
+        micStreamer = null
+    }
 
     private fun scaleModeFromPref(pref: String): Int = when (pref) {
         "fill" -> 3
@@ -268,15 +296,21 @@ class StreamViewModel(
             holders.flatMapLatest { it.event }.collect { ev ->
                 _state.value = _state.value.copy(event = ev)
                 when (ev) {
-                    is StreamEvent.Playing -> waitingForKeyframe = false
+                    is StreamEvent.Playing -> {
+                        waitingForKeyframe = false
+                        startMicIfEnabled()
+                    }
                     is StreamEvent.Error -> {
                         waitingForKeyframe = true
+                        stopMic()
                         requestIdr()
                     }
                     is StreamEvent.Connecting, is StreamEvent.Buffering ->
                         waitingForKeyframe = true
-                    is StreamEvent.Disconnected, is StreamEvent.Idle ->
+                    is StreamEvent.Disconnected, is StreamEvent.Idle -> {
                         waitingForKeyframe = false
+                        stopMic()
+                    }
                     else -> {}
                 }
             }
@@ -460,6 +494,7 @@ class StreamViewModel(
     }
 
     private fun resetTransport() {
+        stopMic()
         playerHolder.release()
         holders.value = PlayerHolder(context, prefs)
         waitingForKeyframe = false
@@ -791,6 +826,7 @@ class StreamViewModel(
         }
 
     override fun onCleared() {
+        stopMic()
         disconnect()
         inputDispatcher?.release()
         Thread({ runCatching { healthHttp.connectionPool.evictAll() } }, "OrbiHealthRelease")

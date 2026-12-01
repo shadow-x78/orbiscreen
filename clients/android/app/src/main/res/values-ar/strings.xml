@@ -94,6 +94,12 @@
     <string name="usb_disconnected_toast">تم فصل كابل USB</string>
     <string name="settings_general">عام</string>
     <string name="settings_display_session">العرض والجلسة</string>
+    <string name="settings_audio_output_section">الصوت</string>
+    <string name="settings_audio_output_title">صوت المضيف</string>
+    <string name="settings_audio_output_desc">شغّل صوت مضيف Linux على هذا الجهاز عبر USB. الصوت عبر Wi-Fi غير مدعوم. أعد الاتصال بعد التغيير.</string>
+    <string name="settings_audio_input_title">ميكروفون المضيف</string>
+    <string name="settings_audio_input_desc">أرسل ميكروفون هذا الجهاز إلى مضيف Linux عبر USB. الميكروفون عبر Wi-Fi غير مدعوم. أعد الاتصال بعد التغيير.</string>
+    <string name="settings_audio_input_permission">إذن الميكروفون مطلوب.</string>
     <string name="settings_audio_connection">الاتصال عبر USB</string>
     <string name="settings_language">اللغة</string>
     <string name="language_system">تلقائي النظام</string>

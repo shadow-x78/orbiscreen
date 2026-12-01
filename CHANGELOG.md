@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.47.0] - 2026-12-01
+
+### Added
+- **Host audio on the Android device.** The host exposes `GET /audio`, creates an `Orbiscreen Audio` null sink on demand, and streams AAC 48 kHz stereo as MPEG-TS from that sink's monitor. The Android app plays it with a dedicated audio-only ExoPlayer, keeps it aligned with the live edge, and restarts it after transient errors. Audio is offered over USB/AOA only.
+- **Phone microphone on the host.** `GET /audio/input/ws` accepts 48 kHz mono S16LE PCM frames over a WebSocket and feeds them to an `Orbiscreen Microphone` remap source, so the host can select the tablet microphone as a normal input. The Android app requests `RECORD_AUDIO`, records with `AudioRecord`, and streams while the USB session is active.
+- **Per-device audio ownership and failover.** Audio output and microphone input are each owned by one device at a time, keyed by the stable client identity. A second device receives `409` and retries; when the owner disconnects the next device takes over automatically. Audio and microphone can be owned by different devices.
+
+### Fixed
+- **Virtual audio devices disappear with their users.** No sink or source is created at daemon startup; each is created on demand and removed when the last client disconnects. The transport unloads both on `SIGINT`, `SIGTERM`, D-Bus stop, and CLI stop, and watchdogs release stalled audio (30 s) and microphone (15 s) clients.
+- **Fullscreen system bars.** The stream screen hides the status and navigation bars by default, shows them with the controls, settings sheet, exit dialog, or keyboard, and restores them on resume.
+- **Developer avatar works offline.** The bundled portrait renders immediately; a cached copy is loaded from `filesDir` and replaced atomically only after a successful download from GitHub.
+
+### Changed
+- Version bumped to 0.47.0 across the Cargo workspace, Android (`versionCode` 221), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, Snap, F-Droid, Nix, and documentation badges.
+
 ## [v0.46.0] - 2026-11-29
 
 ### Fixed

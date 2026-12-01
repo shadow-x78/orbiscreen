@@ -6,7 +6,7 @@
 # Maintainer: shadow-x78 <shadow-x7@red-shadows-rs.com>
 
 pkgname=orbiscreen
-pkgver=0.46.0
+pkgver=0.47.0
 pkgrel=1
 pkgdesc="Turn Android devices into high-performance secondary monitors for Linux (Wayland & X11)"
 arch=('x86_64')
@@ -19,7 +19,9 @@ depends=(
     'gst-plugins-good'
     'gst-plugins-bad'
     'gst-plugins-ugly'
+    'gst-libav'
     'gst-plugin-pipewire'
+    'libpulse'
     'libevdev'
     'libxkbcommon'
     'hicolor-icon-theme'

@@ -13,12 +13,13 @@
 , libGL
 , libdrm
 , pipewire
+, pulseaudio
 , makeWrapper
 }:
 
 rustPlatform.buildRustPackage rec {
   pname = "orbiscreen";
-  version = "0.46.0";
+  version = "0.47.0";
 
 
   cargoLock.lockFile = "${src}/Cargo.lock";
@@ -43,6 +44,7 @@ rustPlatform.buildRustPackage rec {
     libGL
     libdrm
     pipewire
+    pulseaudio
     qt6.qtbase
     qt6.qtwayland
   ];

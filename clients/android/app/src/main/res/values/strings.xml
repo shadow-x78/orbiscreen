@@ -94,6 +94,12 @@
     <string name="usb_disconnected_toast">USB cable disconnected</string>
     <string name="settings_general">General</string>
     <string name="settings_display_session">Display &amp; Session</string>
+    <string name="settings_audio_output_section">Audio</string>
+    <string name="settings_audio_output_title">Host audio</string>
+    <string name="settings_audio_output_desc">Play the Linux host audio on this device over USB. Wi-Fi audio is not supported. Reconnect after changing this.</string>
+    <string name="settings_audio_input_title">Host microphone</string>
+    <string name="settings_audio_input_desc">Send the microphone on this device to the Linux host over USB. Wi-Fi microphone is not supported. Reconnect after changing this.</string>
+    <string name="settings_audio_input_permission">Microphone permission is required.</string>
     <string name="settings_audio_connection">USB Connection</string>
     <string name="settings_language">Language</string>
     <string name="language_system">System Default</string>

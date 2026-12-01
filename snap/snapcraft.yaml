@@ -1,6 +1,6 @@
 name: orbiscreen
 base: core24
-version: '0.46.0'
+version: '0.47.0'
 summary: Use an Android tablet or phone as a second display for Linux
 description: |
   Orbiscreen turns an Android tablet or phone into a low-latency second
@@ -66,6 +66,8 @@ parts:
     stage-packages:
       - gstreamer1.0-libav
       - gstreamer1.0-plugins-bad
+      - gstreamer1.0-pulseaudio
+      - pulseaudio-utils
       - gstreamer1.0-plugins-base
       - gstreamer1.0-plugins-good
       - gstreamer1.0-plugins-ugly

@@ -13,6 +13,7 @@ object StreamUrl {
         token: String = "",
         session: String? = null,
         key: String? = null,
+        path: String = Protocol.PATH_STREAM,
     ): Uri {
         val spec = HostSpec.parse(host) ?: HostSpec("127.0.0.1")
         val cleanHost = spec.host
@@ -22,7 +23,7 @@ object StreamUrl {
             .scheme(HostSpec.SCHEME_HTTP)
             .host(cleanHost)
             .port(safePort)
-            .addPathSegment(Protocol.PATH_STREAM.removePrefix("/"))
+            .addPathSegment(path.removePrefix("/"))
 
         val cleanToken = token.trim()
         if (cleanToken.isNotBlank()) {
@@ -37,6 +38,14 @@ object StreamUrl {
 
         return Uri.parse(httpUrlBuilder.build().toString())
     }
+
+    fun buildAudio(
+        host: String,
+        port: Int,
+        token: String = "",
+        session: String? = null,
+        key: String? = null,
+    ): Uri = build(host, port, token, session, key, Protocol.PATH_AUDIO)
 
     fun redact(uri: Uri): String {
         val query = uri.query ?: return uri.toString()

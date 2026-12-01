@@ -123,6 +123,14 @@ class PrefsStore(context: Context) {
     var showStats: Boolean
         get() = prefs.getBoolean(KEY_SHOW_STATS, false)
         set(value) { prefs.edit { putBoolean(KEY_SHOW_STATS, value) } }
+
+    var audioOutputEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUDIO_OUTPUT, false)
+        set(value) { prefs.edit { putBoolean(KEY_AUDIO_OUTPUT, value) } }
+
+    var audioInputEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUDIO_INPUT, false)
+        set(value) { prefs.edit { putBoolean(KEY_AUDIO_INPUT, value) } }
     fun clearRecent() {
         prefs.edit {
             remove(KEY_RECENT_HOST); remove(KEY_RECENT_PORT); remove(KEY_RECENT_TS)
@@ -146,5 +154,7 @@ class PrefsStore(context: Context) {
         private const val KEY_RESOLUTION_PRESET = "resolution_preset"
         private const val KEY_RESOLUTION_MIGRATED = "resolution_preset_migrated"
         private const val KEY_SHOW_STATS = "show_stats"
+        private const val KEY_AUDIO_OUTPUT = "audio_output"
+        private const val KEY_AUDIO_INPUT = "audio_input"
     }
 }
