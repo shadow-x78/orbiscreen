@@ -12,16 +12,20 @@ AutoName: Orbiscreen
 
 RepoType: git
 Repo: https://github.com/shadow-x78/orbiscreen.git
+Binaries:
+  https://github.com/shadow-x78/orbiscreen/releases/download/v%v/orbiscreen-android-release-fdroid.apk
 
 Builds:
-  - versionName: 0.47.0
-    versionCode: 221
-    commit: v0.47.0
+  - versionName: 0.48.0
+    versionCode: 222
+    commit: v0.48.0
     subdir: clients/android/app
     gradle:
       - store
 
+AllowedAPKSigningKeys: e04638c92599c3ba19b0a07ec179147c5a798d6af7bf4b67cdb24d959d357bee
+
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.47.0
-CurrentVersionCode: 221
+CurrentVersion: 0.48.0
+CurrentVersionCode: 222

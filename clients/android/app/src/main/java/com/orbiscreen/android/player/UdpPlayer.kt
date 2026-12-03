@@ -53,6 +53,8 @@ class UdpPlayer(
     val latencyMs: StateFlow<Int> get() = _latencyMs
     private val _rttMs = MutableStateFlow(-1)
     val rttMs: StateFlow<Int> get() = _rttMs
+    private val latestPtsNs = AtomicLong(0L)
+    val videoPtsNs: Long get() = latestPtsNs.get()
 
     private var socket: DatagramSocket? = null
     private var recvJob: Job? = null
@@ -331,6 +333,8 @@ class UdpPlayer(
         val seq = le16(data, Protocol.UDP_VIDEO_SEQ_OFFSET)
         val frag = le16(data, Protocol.UDP_VIDEO_FRAG_OFFSET)
         val frags = le16(data, Protocol.UDP_VIDEO_FRAGS_OFFSET)
+        val ptsNs = le64(data, Protocol.UDP_VIDEO_PTS_OFFSET)
+        if (ptsNs > 0L) latestPtsNs.set(ptsNs)
         val sentNs = le64(data, Protocol.UDP_VIDEO_SENT_NS_OFFSET)
         val block = Fec.viewBlock(flags, data.copyOfRange(Protocol.UDP_VIDEO_HEADER_LEN, data.size)) ?: return
         dropStale(seq)

@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────
 
 import type { Lang } from '../lib/site';
-import { COPR_URL, FDROID_URL, PPA_URL, RELEASES_URL, SNAP_URL } from '../lib/site';
+import { COPR_URL, FDROID_URL, PPA_URL, RELEASES_URL } from '../lib/site';
 
 export interface CodeLine {
   kind: 'comment' | 'cmd';
@@ -73,17 +73,6 @@ const en: InstallMethod[] = [
     ],
     note: 'AppImage assets are named with the release version, so the exact file name changes every release.',
     action: { label: 'All releases', href: RELEASES_URL },
-  },
-  {
-    id: 'snap',
-    label: 'Snap',
-    lines: [
-      { kind: 'comment', text: '# Snap Store' },
-      { kind: 'cmd', text: 'sudo snap install orbiscreen' },
-      { kind: 'cmd', text: 'orbiscreen start' },
-    ],
-    note: 'The Snap bundles the host commands and desktop app for Ubuntu and other snapd distributions.',
-    action: { label: 'Open the Snap Store', href: SNAP_URL },
   },
   {
     id: 'source',
@@ -165,17 +154,6 @@ const ar: InstallMethod[] = [
     action: { label: 'كل الإصدارات', href: RELEASES_URL },
   },
   {
-    id: 'snap',
-    label: 'سناب',
-    lines: [
-      { kind: 'comment', text: '# متجر Snap' },
-      { kind: 'cmd', text: 'sudo snap install orbiscreen' },
-      { kind: 'cmd', text: 'orbiscreen start' },
-    ],
-    note: 'تحزم سنابة أوامر المضيف وتطبيق سطح المكتب لتوزيعات Ubuntu وغيرها من توزيعات snapd.',
-    action: { label: 'افتح متجر Snap', href: SNAP_URL },
-  },
-  {
     id: 'source',
     label: 'من المصدر',
     lines: [
@@ -227,7 +205,6 @@ const hostEn: DownloadButton[] = [
   },
   { icon: 'arch', micro: 'Arch / Manjaro', main: 'PKGBUILD', href: `${RELEASES_URL}/latest`, external: true },
   { icon: 'appimage', micro: 'Portable binary', main: 'AppImage', href: RELEASES_URL, external: true },
-  { icon: 'snap', micro: 'Linux host', main: 'Snap Store', href: SNAP_URL, external: true },
   { icon: 'code', micro: 'Cargo / Git', main: 'Build from source', href: 'https://github.com/shadow-x78/orbiscreen', external: true },
 ];
 
@@ -249,7 +226,6 @@ const hostAr: DownloadButton[] = [
   },
   { icon: 'arch', micro: 'آرتش / مانجارو', main: 'PKGBUILD', href: `${RELEASES_URL}/latest`, external: true },
   { icon: 'appimage', micro: 'ملف محمول', main: 'AppImage', href: RELEASES_URL, external: true },
-  { icon: 'snap', micro: 'مضيف Linux', main: 'متجر Snap', href: SNAP_URL, external: true },
   { icon: 'code', micro: 'كارجو / GIT', main: 'البناء من المصدر', href: 'https://github.com/shadow-x78/orbiscreen', external: true },
 ];
 

@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -446,6 +447,17 @@ fun SettingsScreen(
                     onCheckedChange = {
                         audioOutput = it
                         prefs.audioOutputEnabled = it
+                    },
+                )
+                var audioOverWifi by remember { mutableStateOf(prefs.audioOverWifi) }
+                SwitchPreferenceRow(
+                    title = stringResource(R.string.settings_audio_wifi_title),
+                    subtitle = stringResource(R.string.settings_audio_wifi_desc),
+                    checked = audioOverWifi,
+                    icon = Icons.Rounded.Wifi,
+                    onCheckedChange = {
+                        audioOverWifi = it
+                        prefs.audioOverWifi = it
                     },
                 )
                 var audioInput by remember { mutableStateOf(prefs.audioInputEnabled) }

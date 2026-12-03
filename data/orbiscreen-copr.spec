@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.47.0
+%global version 0.48.0
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -153,6 +153,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Thu Dec 03 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.0-1
+- Release 0.48.0: Opt-in Wi-Fi host audio over 96 kbps, with a reserved video budget and automatic A/V sync.
+
 * Tue Dec 01 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.47.0-1
 - Release 0.47.0: Host audio output and phone microphone over USB, with per-device ownership, automatic failover, and virtual-device cleanup.
 
@@ -160,7 +163,7 @@ fi
 - Release 0.46.0: fix the Android release signing config so F-Droid can build the store flavor.
 
 * Sun Nov 29 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.45.9-1
-- Release 0.45.9: prepare the store packages for F-Droid, Flathub, Snap, and Play
+- Release 0.45.9: prepare the store packages for F-Droid, Flathub, and Play
 
 * Sun Nov 29 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.45.8-1
 - Release 0.45.8: prefer the modern nvautogpuh264enc element for automatic NVENC and rename the desktop application ID to com.orbiscreen.host
@@ -169,7 +172,7 @@ fi
 - Release 0.45.7: fix: generate valid CVT-RB EDID timings (#122)
 
 * Sat Nov 28 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.45.6-1
-- Release 0.45.6: chore: add Flatpak, Snap, F-Droid, Nix, and Play packaging
+- Release 0.45.6: chore: add Flatpak, F-Droid, Nix, and Play packaging
 
 * Fri Nov 27 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.45.5-1
 - Release 0.45.5: feat: per-tab virtual screens and screens/pairing in the GUI

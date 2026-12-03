@@ -18,7 +18,6 @@ export const ADVISORY_URL = `${GITHUB_URL}/security/advisories/new`;
 export const PPA_URL = 'https://launchpad.net/~shadow-x78/+archive/ubuntu/ppa';
 export const COPR_URL = 'https://copr.fedorainfracloud.org/coprs/shadow-x78/orbiscreen/';
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.orbiscreen.app';
-export const SNAP_URL = 'https://snapcraft.io/orbiscreen';
 export const FDROID_URL = 'https://f-droid.org/packages/com.orbiscreen.android/';
 export const SECURITY_EMAIL = 'shadow-x7@red-shadows-rs.com';
 

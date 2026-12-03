@@ -96,7 +96,9 @@
     <string name="settings_display_session">العرض والجلسة</string>
     <string name="settings_audio_output_section">الصوت</string>
     <string name="settings_audio_output_title">صوت المضيف</string>
-    <string name="settings_audio_output_desc">شغّل صوت مضيف Linux على هذا الجهاز عبر USB. الصوت عبر Wi-Fi غير مدعوم. أعد الاتصال بعد التغيير.</string>
+    <string name="settings_audio_output_desc">شغّل صوت مضيف Linux على هذا الجهاز. USB يعمل دائمًا، وفعّل "الصوت عبر Wi-Fi" للبث اللاسلكي. أعد الاتصال بعد التغيير.</string>
+    <string name="settings_audio_wifi_title">الصوت عبر Wi-Fi</string>
+    <string name="settings_audio_wifi_desc">يستهلك نحو 96 kbps من ميزانية الفيديو. يُفضّل 5 GHz. أعد الاتصال بعد التغيير.</string>
     <string name="settings_audio_input_title">ميكروفون المضيف</string>
     <string name="settings_audio_input_desc">أرسل ميكروفون هذا الجهاز إلى مضيف Linux عبر USB. الميكروفون عبر Wi-Fi غير مدعوم. أعد الاتصال بعد التغيير.</string>
     <string name="settings_audio_input_permission">إذن الميكروفون مطلوب.</string>

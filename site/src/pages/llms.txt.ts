@@ -38,7 +38,7 @@ Orbiscreen is a Rust workspace that runs one daemon on a Linux host and streams 
 
 - [Home](${SITE_URL}/): what Orbiscreen does, how it streams, and the supported desktops
 - [Features](${SITE_URL}/features): virtual display paths, encoding profile, input injection, transports, clients, control and security
-- [Setup](${SITE_URL}/install): package commands for Ubuntu, Fedora, Arch, Snap, AppImage and source, plus the F-Droid and direct Android clients
+- [Setup](${SITE_URL}/install): package commands for Ubuntu, Fedora, Arch, AppImage and source, plus the F-Droid and direct Android clients
 - [Compare](${SITE_URL}/compare): capability table against Spacedesk, Deskreen, Weylus and Sidecar, with the measurement method
 - [FAQ](${SITE_URL}/faq): extended versus mirrored, Wayland without root, stylus, USB, latency, tokens, privacy
 - [Changelog](${SITE_URL}/changelog): release notes with the reasoning behind each change

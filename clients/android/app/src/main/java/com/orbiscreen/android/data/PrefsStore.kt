@@ -128,6 +128,10 @@ class PrefsStore(context: Context) {
         get() = prefs.getBoolean(KEY_AUDIO_OUTPUT, false)
         set(value) { prefs.edit { putBoolean(KEY_AUDIO_OUTPUT, value) } }
 
+    var audioOverWifi: Boolean
+        get() = prefs.getBoolean(KEY_AUDIO_OVER_WIFI, false)
+        set(value) { prefs.edit { putBoolean(KEY_AUDIO_OVER_WIFI, value) } }
+
     var audioInputEnabled: Boolean
         get() = prefs.getBoolean(KEY_AUDIO_INPUT, false)
         set(value) { prefs.edit { putBoolean(KEY_AUDIO_INPUT, value) } }
@@ -155,6 +159,7 @@ class PrefsStore(context: Context) {
         private const val KEY_RESOLUTION_MIGRATED = "resolution_preset_migrated"
         private const val KEY_SHOW_STATS = "show_stats"
         private const val KEY_AUDIO_OUTPUT = "audio_output"
+        private const val KEY_AUDIO_OVER_WIFI = "audio_over_wifi"
         private const val KEY_AUDIO_INPUT = "audio_input"
     }
 }

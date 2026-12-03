@@ -45,7 +45,15 @@ object StreamUrl {
         token: String = "",
         session: String? = null,
         key: String? = null,
-    ): Uri = build(host, port, token, session, key, Protocol.PATH_AUDIO)
+        kbps: Int? = null,
+    ): Uri {
+        val uri = build(host, port, token, session, key, Protocol.PATH_AUDIO)
+        return if (kbps == null) {
+            uri
+        } else {
+            uri.buildUpon().appendQueryParameter("kbps", kbps.toString()).build()
+        }
+    }
 
     fun redact(uri: Uri): String {
         val query = uri.query ?: return uri.toString()

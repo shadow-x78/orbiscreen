@@ -8,7 +8,7 @@
 
 شاشة ثانية لنظام Linux باستخدام جهاز لوحي أو هاتف Android.
 
-[![الإصدار](https://img.shields.io/badge/version-0.47.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.48.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
@@ -165,7 +165,7 @@ cd ~/Orbiscreen && ./scripts/install.sh
 
 **Android:** ثبّت <code dir="ltr">orbiscreen-android-release.apk</code> من [صفحة الإصدارات](https://github.com/shadow-x78/orbiscreen/releases).
 
-**حزم أخرى:** ملفات Flatpak وSnap وNixpkgs وF-Droid وGoogle Play وAppImageHub جاهزة في [`packaging/`](packaging/README.md)؛ وحزم PPA وCOPR وAUR والإصدارات مؤتمتة.
+**حزم أخرى:** ملفات Flatpak وNixpkgs وF-Droid وGoogle Play وAppImageHub جاهزة في [`packaging/`](packaging/README.md)؛ وحزم PPA وCOPR وAUR والإصدارات مؤتمتة.
 
 <a id="usage"></a>
 ## الاستخدام

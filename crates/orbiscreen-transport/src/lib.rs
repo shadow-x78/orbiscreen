@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, RwLock};
 
-use axum::extract::{ConnectInfo, FromRequest, State};
+use axum::extract::{ConnectInfo, FromRequest, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{Html, IntoResponse, Json};
 use axum::routing::{get, post};
@@ -1813,15 +1813,23 @@ fn ensure_virtual_sink() -> &'static str {
     }
 }
 
-fn build_audio_pipeline(device: &str) -> Result<(gstreamer::Pipeline, gstreamer_app::AppSink), ()> {
+fn audio_bitrate_kbps(requested: Option<u32>) -> u32 {
+    requested.unwrap_or(128).clamp(64, 128)
+}
+
+fn build_audio_pipeline(
+    device: &str,
+    bitrate_kbps: u32,
+) -> Result<(gstreamer::Pipeline, gstreamer_app::AppSink), ()> {
     use gstreamer::prelude::*;
     use gstreamer_app::AppSink;
+    let bitrate = bitrate_kbps.clamp(64, 128) * 1000;
     let pipeline_str = format!(
         "pulsesrc device=\"{device}\" do-timestamp=true buffer-time=20000 latency-time=10000 \
          ! audioconvert \
          ! audioresample \
          ! audio/x-raw,rate=48000,channels=2 \
-         ! avenc_aac bitrate=128000 \
+         ! avenc_aac bitrate={bitrate} \
          ! aacparse \
          ! audio/mpeg,stream-format=adts \
          ! mpegtsmux alignment=7 \
@@ -1844,6 +1852,11 @@ async fn stream_head_handler() -> impl IntoResponse {
 struct StreamQuery {
     session: Option<String>,
     key: Option<String>,
+}
+
+#[derive(serde::Deserialize, Debug, Default)]
+struct AudioQuery {
+    kbps: Option<u32>,
 }
 
 fn build_video_pipeline() -> Result<
@@ -2343,6 +2356,7 @@ async fn stream_handler(
 async fn audio_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
+    Query(query): Query<AudioQuery>,
 ) -> axum::response::Response {
     use gstreamer::prelude::*;
     use gstreamer_app::AppSinkCallbacks;
@@ -2379,12 +2393,13 @@ async fn audio_handler(
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
 
     gstreamer::init().ok();
+    let kbps = audio_bitrate_kbps(query.kbps);
     let device = ensure_virtual_sink();
     let (tx, rx) = tokio::sync::mpsc::channel::<Vec<u8>>(256);
     let tx_alive = tx.clone();
     let sent_seq = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
 
-    let (pipeline, appsink) = match build_audio_pipeline(device) {
+    let (pipeline, appsink) = match build_audio_pipeline(device, kbps) {
         Ok(pair) => pair,
         Err(_) => {
             warn!("failed to build audio pipeline (pulsesrc/avenc_aac/aacparse unavailable?)");
@@ -2516,6 +2531,14 @@ async fn audio_head_handler() -> impl IntoResponse {
 mod tests {
     use super::*;
     use std::time::Instant;
+
+    #[test]
+    fn audio_bitrate_defaults_and_clamps() {
+        assert_eq!(audio_bitrate_kbps(None), 128);
+        assert_eq!(audio_bitrate_kbps(Some(96)), 96);
+        assert_eq!(audio_bitrate_kbps(Some(32)), 64);
+        assert_eq!(audio_bitrate_kbps(Some(256)), 128);
+    }
 
     async fn control_with_token(token: &str, action: &str) -> StatusCode {
         let state = config_test_state();

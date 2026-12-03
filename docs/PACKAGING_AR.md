@@ -2,7 +2,7 @@
 
 # دليل التغليف متعدد التوزيعات - Orbiscreen
 
-[![الإصدار](https://img.shields.io/badge/version-0.47.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.48.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -12,7 +12,7 @@
 <a id="packaging-matrix"></a>
 ## مصفوفة حزم التوزيعات
 
-مصفوفة الإصدار: `0.47.0` (مساحة العمل)، `versionCode = 221` (Android). ملاحظة: keystore إصدار Android لم تعد مضمنة في المستودع: راجع SECURITY.md؛ وفر `ORBISCREEN_KEYSTORE_PATH`/`ORBISCREEN_STORE_PASSWORD`/`ORBISCREEN_KEY_ALIAS`/`ORBISCREEN_KEY_PASSWORD` عند بناء APK الإصدار.
+مصفوفة الإصدار: `0.48.0` (مساحة العمل)، `versionCode = 222` (Android). ملاحظة: keystore إصدار Android لم تعد مضمنة في المستودع: راجع SECURITY.md؛ وفر `ORBISCREEN_KEYSTORE_PATH`/`ORBISCREEN_STORE_PASSWORD`/`ORBISCREEN_KEY_ALIAS`/`ORBISCREEN_KEY_PASSWORD` عند بناء APK الإصدار.
 
 `versionCode` قيمة تعدل يدويا ويزيدها واحد مع كل إصدار (وهي عدد صحيح تصاعدي لا يمكن أن يتبع إصدارا دلاليا). `scripts/check-versions.sh` يتحقق من أن كل مواضع الإصدار الـ25 متطابقة مع مساحة عمل Cargo، ويعمل أيضا ضمن CI.
 
@@ -26,7 +26,7 @@
 - **Arch Linux / Manjaro (`PKGBUILD`):** حزمة Arch أصلية تبنى عبر `makepkg`.
 - **أرشيف عام (.tar.gz):** أرشيف إصدار مستقل مع مثبت بأمر واحد.
 - **Android APK (.apk):** عميل Material 3 + Jetpack Compose لأجهزة Android اللوحية والهواتف.
-- **Flatpak وSnap وF-Droid وPlay وAUR وNix:** تعريفات المتاجر موجودة في `packaging/`، ويشرح `packaging/README.md` حالة كل قناة وخطوات الإرسال.
+- **Flatpak وF-Droid وPlay وAUR وNix:** تعريفات المتاجر موجودة في `packaging/`، ويشرح `packaging/README.md` حالة كل قناة وخطوات الإرسال.
 
 ---
 
@@ -199,7 +199,7 @@ ORBISCREEN_KEY_PASSWORD=**** \
 
 ### المخرجات
 - `app/build/outputs/apk/release/app-release.apk` (موقع، V2/V3)
-- إصدار الكود: `221` (0.47.0)، يعدل يدويا. يتطلب Android عددا صحيحا متزايدا، لذا لا يمكن أن يتبع إصدارا دلاليا؛ زده واحدا مع كل إصدار.
+- إصدار الكود: `222` (0.48.0)، يعدل يدويا. يتطلب Android عددا صحيحا متزايدا، لذا لا يمكن أن يتبع إصدارا دلاليا؛ زده واحدا مع كل إصدار.
 
 ### التحقق
 ```bash

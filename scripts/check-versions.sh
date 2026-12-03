@@ -67,7 +67,6 @@ check "packaging/flatpak/com.orbiscreen.host.metainfo.xml" '<release version="[0
 check "packaging/fdroid/metadata/com.orbiscreen.android.yml" 'CurrentVersion: [0-9.]+' 's/CurrentVersion: //p'
 check "packaging/fdroid/metadata/com.orbiscreen.android.yml" "versionName: '?[0-9.]+'?" "s/versionName: '\?\([0-9.]*\)'\?/\1/p"
 check "packaging/flatpak/com.orbiscreen.host.yml" 'tag: v[0-9.]+' 's/tag: v//p'
-check "snap/snapcraft.yaml" '^version: .?[0-9.]+' "s/^version: '\?\([0-9.]*\)'\?/\1/p"
 
 # Cargo.lock carries the version of every workspace member.
 if ! grep -qE "^version = \"$expected\"$" Cargo.lock; then

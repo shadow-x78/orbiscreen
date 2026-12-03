@@ -1,3 +1,11 @@
+orbiscreen (0.48.0~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.48.0 for Ubuntu noble.
+  * Opt-in Wi-Fi host audio over 96 kbps, with a reserved video budget and automatic A/V sync.
+  * Bump version to 0.48.0 across all packages; Android versionCode 222.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Thu, 03 Dec 2026 18:00:47 +0300
+
 orbiscreen (0.47.0~ubuntunoble1) noble; urgency=medium
 
   * Release 0.47.0 for Ubuntu noble.
@@ -17,7 +25,7 @@ orbiscreen (0.46.0~ubuntunoble1) noble; urgency=medium
 orbiscreen (0.45.9~ubuntunoble1) noble; urgency=medium
 
   * Release 0.45.9 for Ubuntu noble.
-  * prepare the store packages for F-Droid, Flathub, Snap, and Play
+  * prepare the store packages for F-Droid, Flathub, and Play
   * Bump version to 0.45.9 across all packages; Android versionCode 219.
 
 -- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sun, 29 Nov 2026 18:10:15 +0300
@@ -42,7 +50,7 @@ orbiscreen (0.45.7~ubuntunoble1) noble; urgency=medium
 orbiscreen (0.45.6~ubuntunoble1) noble; urgency=medium
 
   * Release 0.45.6 for Ubuntu noble.
-  * chore: add Flatpak, Snap, F-Droid, Nix, and Play packaging
+  * chore: add Flatpak, F-Droid, Nix, and Play packaging
   * Bump version to 0.45.6 across all packages; Android versionCode 216.
 
 -- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sun, 29 Nov 2026 00:25:49 +0300

@@ -101,6 +101,9 @@ class StreamStats(
         }
     }
 
+    val lastPresentedSentNs: Long
+        get() = presentedSentNs
+
     fun notePresentedPts(presentationTimeUs: Long, nowMs: Long = System.currentTimeMillis()) {
         if (livePtsOriginUs == Long.MIN_VALUE || presentationTimeUs + 1_000_000L < livePtsOriginUs) {
             livePtsOriginUs = presentationTimeUs

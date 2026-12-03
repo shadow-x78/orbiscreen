@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.48.0] - 2026-12-03
+
+### Added
+- **Opt-in Wi-Fi host audio.** Android can play the host's Orbiscreen Audio sink over Wi-Fi at 96 kbps AAC. The switch is off by default, and the stream is separate from the video UDP transport. USB audio remains 128 kbps.
+- **Reserved audio budget.** Enabling Wi-Fi audio lowers the video target by 96 kbps for the session, so total network use does not grow.
+- **Automatic A/V sync.** The Android audio player follows the video presentation timestamp and corrects drift above 100 ms.
+
+### Changed
+- Version bumped to 0.48.0 across the Cargo workspace, Android (`versionCode` 222), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, F-Droid, Nix, and documentation badges.
+
+### Notes
+- Microphone over Wi-Fi is not part of this release and remains USB/AOA only.
+
 ## [v0.47.0] - 2026-12-03
 
 ### Added
@@ -19,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UDP sessions survive Wi-Fi reconnects.** The Android client requests a fresh UDP key on every reconnect, the host replaces the key for the same client address instead of acknowledging with the old one, and the client and host timeouts are now 12 s and 15 s. UDP keys last one hour instead of ten minutes.
 
 ### Changed
-- Version bumped to 0.47.0 across the Cargo workspace, Android (`versionCode` 221), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, Snap, F-Droid, Nix, and documentation badges.
+- Version bumped to 0.47.0 across the Cargo workspace, Android (`versionCode` 221), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, F-Droid, Nix, and documentation badges.
 
 ## [v0.46.0] - 2026-11-29
 
@@ -28,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Patch versions stay within 0-9.** The release after `x.y.9` is `x.(y+1).0`; `x.y.10` is not used. `scripts/set-version.sh` rejects a patch outside the range before rewriting any file, `scripts/check-versions.sh` fails CI on a workspace version that breaks the rule, and `CONTRIBUTING.md` plus both packaging guides document the sequence.
-- Version bumped to 0.46.0 across the Cargo workspace, Android (`versionCode` 220), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, Snap, F-Droid, Nix, and documentation badges.
+- Version bumped to 0.46.0 across the Cargo workspace, Android (`versionCode` 220), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, F-Droid, Nix, and documentation badges.
 
 ## [v0.45.9] - 2026-11-29
 
@@ -36,7 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Android targets API 36.** `compileSdk` and `targetSdk` move to 36 with Android Gradle Plugin 8.13 and Gradle 8.13, which Google Play requires for new uploads. The release bundle is 16 KB page aligned, and the app ships no native libraries of its own, so no NDK declaration is needed.
 - **F-Droid metadata follows the fastlane layout.** The metadata, the 192 px icon, and the phone screenshots live under `packaging/fdroid/metadata/com.orbiscreen.android`, stay valid under `fdroid lint`, and build the `store` flavor at `v0.45.9`.
 - **The store flavor no longer requests battery-optimization exemption.** `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` moves to the `github` flavor manifest, so the Play and F-Droid builds declare only the three network permissions; the toggle falls back to the system battery list when Android refuses the direct request.
-- **Snap dependencies match Ubuntu noble.** The snapcraft file stages the `t64` Qt 6 and PipeWire packages, adds `libdrm-dev`, installs the desktop entry and AppStream metadata, and keeps a single `Network` category.
 - **Store listing assets.** `packaging/play/listing/en-US/images` carries the feature graphic and three emulator screenshots, and the Flatpak manifest and F-Droid metadata point at the release tag.
 - Version bumped to 0.45.9 across the Cargo workspace, Android (`versionCode` 219), Qt GUI, PKGBUILD, Debian, COPR, and documentation badges.
 
@@ -58,7 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [v0.45.6] - 2026-11-28
 
 ### Added
-- **Store packaging.** Flatpak/Flathub, Snap, Nixpkgs, F-Droid, Google Play, AppImageHub, and openSUSE OBS files are in `packaging/` and `snap/`. The Flatpak manifest builds the daemon and Qt GUI against KDE 6.11 with vendored crates; the Snap uses classic confinement; the F-Droid metadata builds the current Android release; Google Play gets a store flavor without self-update.
+- **Store packaging.** Flatpak/Flathub, Nixpkgs, F-Droid, Google Play, AppImageHub, and openSUSE OBS files are in `packaging/`. The Flatpak manifest builds the daemon and Qt GUI against KDE 6.11 with vendored crates; the F-Droid metadata builds the current Android release; Google Play gets a store flavor without self-update.
 - **Store-ready Android flavors.** `github` keeps the in-app updater and `REQUEST_INSTALL_PACKAGES`; `store` removes both for Play distribution. Both flavors compile and pass unit tests and lint.
 - **AppStream metadata in every native package.** The `.deb`, `.rpm`, AppImage, AUR, and tarball now install `com.orbiscreen.Orbiscreen.metainfo.xml`.
 - **Flatpak-aware autostart.** When running inside a Flatpak, the GUI writes `~/.config/autostart/orbiscreen.desktop` using `flatpak run` instead of a systemd unit path that does not exist in the sandbox.

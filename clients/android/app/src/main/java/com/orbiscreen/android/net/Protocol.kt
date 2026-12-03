@@ -26,6 +26,7 @@ object Protocol {
     const val UDP_VIDEO_SEQ_OFFSET = 6
     const val UDP_VIDEO_FRAG_OFFSET = 8
     const val UDP_VIDEO_FRAGS_OFFSET = 10
+    const val UDP_VIDEO_PTS_OFFSET = 12
     const val UDP_VIDEO_SENT_NS_OFFSET = 20
     const val VIDEO_FLAG_KEY = 0x01
 

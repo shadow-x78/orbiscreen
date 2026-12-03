@@ -534,11 +534,7 @@ class StreamViewModel(
             info.first?.let { inputDispatcher?.updateToken(it) }
             val token = info.first.orEmpty()
             val (requestedW, requestedH) = selectedResolution()
-            val identity = com.orbiscreen.android.net.ClientIdentity.from(
-                context,
-                requestedW,
-                requestedH,
-            )
+            val identity = identityForSession(requestedW, requestedH)
             val session = if (token.isNotBlank()) {
                 hostApi.openSession(transportHost, transportPort, token, identity)
             } else {
@@ -705,14 +701,20 @@ class StreamViewModel(
         }
     }
 
+    private fun identityForSession(width: Int, height: Int): com.orbiscreen.android.net.ClientIdentity {
+        val identity = com.orbiscreen.android.net.ClientIdentity.from(context, width, height)
+        val reserveAudio = isLan && prefs.audioOutputEnabled && prefs.audioOverWifi
+        return if (reserveAudio) {
+            identity.copy(bitrateKbps = (identity.bitrateKbps - 96).coerceAtLeast(1_000))
+        } else {
+            identity
+        }
+    }
+
     private suspend fun reopenDisplaySession(): com.orbiscreen.android.net.HostApi.SessionInfo? {
         val token = freshToken(forceRefresh = true)
         val (requestedW, requestedH) = selectedResolution()
-        val identity = com.orbiscreen.android.net.ClientIdentity.from(
-            context,
-            requestedW,
-            requestedH,
-        )
+        val identity = identityForSession(requestedW, requestedH)
         val session = if (token.isNotBlank()) {
             hostApi.openSession(transportHost, transportPort, token, identity)
         } else {

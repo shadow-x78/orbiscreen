@@ -50,6 +50,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 sealed interface StreamEvent {
     data object Idle : StreamEvent
@@ -91,6 +92,9 @@ class PlayerHolder(
     private var audioTarget: AudioTarget? = null
     private var audioRestartJob: Job? = null
     private var audioSyncJob: Job? = null
+    private var audioSyncBaseLocalNs = 0L
+    private var audioSyncBasePosMs = 0L
+    private var audioSyncBaseSet = false
     @Volatile private var audioReleasing = false
     val stats = StreamStats()
 
@@ -99,6 +103,8 @@ class PlayerHolder(
         val port: Int,
         val session: com.orbiscreen.android.net.HostApi.SessionInfo?,
         val identityKey: String?,
+        val wifi: Boolean,
+        val kbps: Int,
     )
 
     private var reconnectJob: Job? = null
@@ -254,6 +260,7 @@ class PlayerHolder(
                 _udp.value = udpPlayer
                 _usb.value = null
                 _player.value = null
+                startAudio(host, port, token, session, identityKey, wifi = true)
                 scope.launch {
                     udpPlayer.event.collect { ev ->
                         if (ev is StreamEvent.Disconnected) {
@@ -331,6 +338,7 @@ class PlayerHolder(
                 _usb.value = au
                 _udp.value = null
                 _player.value = null
+                startAudio(host, port, token, session, identityKey, wifi = true)
                 scope.launch {
                     au.event.collect { ev -> _event.value = ev }
                 }
@@ -490,6 +498,7 @@ class PlayerHolder(
             handleFailure(-2, e.message ?: "Player init failed")
             null
         }
+        startAudio(host, port, token, session, identityKey, wifi = true)
         _player.value = player
         return player
     }
@@ -591,11 +600,14 @@ class PlayerHolder(
         token: String,
         session: com.orbiscreen.android.net.HostApi.SessionInfo?,
         identityKey: String?,
+        wifi: Boolean = false,
     ) {
         stopAudio()
         if (!prefs.audioOutputEnabled) return
-        audioTarget = AudioTarget(host, port, session, identityKey)
-        val uri = StreamUrl.buildAudio(host, port, token, session?.id, identityKey)
+        if (wifi && !prefs.audioOverWifi) return
+        val kbps = if (wifi) 96 else 128
+        audioTarget = AudioTarget(host, port, session, identityKey, wifi, kbps)
+        val uri = StreamUrl.buildAudio(host, port, token, session?.id, identityKey, kbps)
         val headers = mutableMapOf<String, String>()
         if (token.isNotBlank()) headers[Protocol.HEADER_AUTHORIZATION] = Protocol.bearer(token)
         val sid = session?.id.orEmpty()
@@ -609,7 +621,12 @@ class PlayerHolder(
         val extractorsFactory = DefaultExtractorsFactory()
         val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
         val audioLoadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(100, 300, 50, 150)
+            .setBufferDurationsMs(
+                if (wifi) 200 else 100,
+                if (wifi) 500 else 300,
+                50,
+                150,
+            )
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
         val newPlayer = ExoPlayer.Builder(context)
@@ -666,6 +683,8 @@ class PlayerHolder(
 
     private fun stopAudio() {
         audioReleasing = true
+        audioTarget = null
+        audioSyncBaseSet = false
         audioSyncJob?.cancel()
         audioSyncJob = null
         audioRestartJob?.cancel()
@@ -694,20 +713,44 @@ class PlayerHolder(
             } catch (_: Exception) {
                 ""
             }
-            startAudio(target.host, target.port, token, target.session, target.identityKey)
+            startAudio(target.host, target.port, token, target.session, target.identityKey, target.wifi)
         }
     }
 
     private fun startAudioSync() {
         audioSyncJob?.cancel()
+        audioSyncBaseSet = false
         audioSyncJob = scope.launch {
             while (isActive) {
-                delay(1000)
+                delay(500)
                 val player = audioPlayer ?: continue
                 if (player.playbackState != Player.STATE_READY) continue
-                val offset = player.currentLiveOffset
-                if (offset == C.TIME_UNSET || offset < 350) continue
-                player.seekTo(player.currentPosition + (offset - 150))
+                val videoPresentedNs = stats.lastPresentedSentNs
+                if (_udp.value == null || videoPresentedNs <= 0L) {
+                    val liveOffset = player.currentLiveOffset
+                    if (liveOffset != C.TIME_UNSET && liveOffset > 350) {
+                        player.seekTo(player.currentPosition + (liveOffset - 150))
+                    }
+                    continue
+                }
+                if (!audioSyncBaseSet) {
+                    audioSyncBaseLocalNs = System.currentTimeMillis() * 1_000_000L
+                    audioSyncBasePosMs = player.currentPosition
+                    audioSyncBaseSet = true
+                    Log.i("OrbiPlayer", "audio sync base set at ${audioSyncBasePosMs}ms")
+                    continue
+                }
+                val audioHostNs = audioSyncBaseLocalNs +
+                    (player.currentPosition - audioSyncBasePosMs) * 1_000_000L +
+                    stats.clockOffsetNs
+                val driftMs = ((audioHostNs - videoPresentedNs) / 1_000_000L).toInt()
+                if (abs(driftMs) > 100) {
+                    val target = player.currentPosition - driftMs
+                    if (target >= 0L) {
+                        Log.i("OrbiPlayer", "audio sync seek drift=${driftMs}ms target=${target}ms")
+                        player.seekTo(target)
+                    }
+                }
             }
         }
     }
