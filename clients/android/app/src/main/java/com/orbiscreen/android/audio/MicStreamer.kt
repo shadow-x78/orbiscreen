@@ -58,6 +58,11 @@ class MicStreamer(private val context: Context) {
         session: String?,
         identityKey: String?,
     ) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         val encodedToken = URLEncoder.encode(token, "UTF-8")
         val url = "ws://$host:$port/audio/input/ws?token=$encodedToken"
         val builder = Request.Builder().url(url)
