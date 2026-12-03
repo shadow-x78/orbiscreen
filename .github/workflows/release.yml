@@ -245,7 +245,7 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           APPIMAGE="$PWD/dist/orbiscreen-${VERSION}-x86_64.AppImage"
-          docker run --rm -v "$APPIMAGE:/orbiscreen.AppImage:ro" ghcr.io/projectbluefin/dakota:stable sh -c '
+          docker run --rm -v "$APPIMAGE:/orbiscreen.AppImage:ro" ghcr.io/projectbluefin/dakota@sha256:c10a8b189c34e53cf213f4b03342ac89c322b7e6a4eb0eb19012c6a59d7e4378 sh -c '
             set -eu
             /orbiscreen.AppImage --appimage-extract >/dev/null
             export LD_LIBRARY_PATH="$PWD/squashfs-root/usr/lib"
