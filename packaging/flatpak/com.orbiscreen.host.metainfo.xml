@@ -36,6 +36,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.48.1" date="2026-12-03">
+      <description>
+        <p>Android decoders that configure but fail to start now fall through to the next decoder variant and then to software, and failed codecs are released.</p>
+        <p>The low-latency hint requests 60 fps instead of an unlimited operating rate. Settings &gt; Video can force software decoding.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.48.1</url>
+    </release>
     <release version="0.48.0" date="2026-12-03">
       <description>
         <p>Host audio can now be played on the Android client over Wi-Fi at 96 kbps. The switch is off by default, and the bitrate is reserved from the video budget.</p>

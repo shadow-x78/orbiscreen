@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "Orbi.Udp"
 private const val HOST_TIMEOUT_MS = 12_000L
+private const val DEFAULT_OPERATING_RATE = 60
 
 private val idrHttp: OkHttpClient = OkHttpClient.Builder()
     .connectTimeout(2, TimeUnit.SECONDS)
@@ -72,6 +73,7 @@ class UdpPlayer(
     private var configured = false
     private var waitKey = true
     private var codecKind = "hw"
+    var forceSoftware = false
     private var configureFailures = 0
     private var outputSeen = false
     private var configuredAtNs = 0L
@@ -432,7 +434,6 @@ class UdpPlayer(
             try {
                 releaseCodec()
                 val c = createConfiguredCodec(sps0, pps0, surf)
-                c.start()
                 codec = c
                 configured = true
                 configureFailures = 0
@@ -442,7 +443,7 @@ class UdpPlayer(
                 stats.decoderState = codecState
                 Log.i(TAG, "MediaCodec configured ${width}x${height} kind=$codecKind")
             } catch (e: Exception) {
-                Log.w(TAG, "codec configure: ${e.message}")
+                Log.w(TAG, "codec configure/start: ${e.javaClass.simpleName}: ${e.message}")
                 configureFailures++
                 codecState = "codec-failed(${e.javaClass.simpleName})x$configureFailures"
                 stats.decoderState = codecState
@@ -521,16 +522,17 @@ class UdpPlayer(
     ): MediaCodec {
         val spsNo = stripStartCode(sps0)
         val ppsNo = stripStartCode(pps0)
-        if (codecKind != "sw") {
+        if (codecKind != "sw" && !forceSoftware) {
             val variants = listOf(
                 Triple("hw", sps0 to pps0, true),
                 Triple("hw-plain", sps0 to pps0, false),
                 Triple("hw-nostart", spsNo to ppsNo, false),
             )
             for ((kind, csd, hints) in variants) {
-                tryConfigure(width, height, csd.first, csd.second, surf, hints)?.let {
+                val c = tryConfigure(width, height, csd.first, csd.second, surf, hints)
+                if (c != null && startCodec(c, kind)) {
                     codecKind = kind
-                    return it
+                    return c
                 }
             }
         }
@@ -559,7 +561,7 @@ class UdpPlayer(
         }
         if (hints && Build.VERSION.SDK_INT >= 23) {
             format.setInteger(MediaFormat.KEY_PRIORITY, 0)
-            format.setInteger(MediaFormat.KEY_OPERATING_RATE, Short.MAX_VALUE.toInt())
+            format.setInteger(MediaFormat.KEY_OPERATING_RATE, DEFAULT_OPERATING_RATE)
         }
         return format
     }
@@ -587,6 +589,19 @@ class UdpPlayer(
         }
     }
 
+    private fun startCodec(c: MediaCodec, kind: String): Boolean =
+        try {
+            c.start()
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "$kind start failed: ${e.javaClass.simpleName}: ${e.message}")
+            try {
+                c.release()
+            } catch (_: Exception) {
+            }
+            false
+        }
+
     private fun tryConfigureSoftware(
         sps: ByteArray,
         pps: ByteArray,
@@ -597,9 +612,10 @@ class UdpPlayer(
             try {
                 c = MediaCodec.createByCodecName(name)
                 c.configure(avcFormat(width, height, sps, pps, false), surf, null, 0)
+                c.start()
                 return c
             } catch (e: Exception) {
-                Log.w(TAG, "sw configure $name failed: ${e.javaClass.simpleName}")
+                Log.w(TAG, "sw configure/start $name failed: ${e.javaClass.simpleName}: ${e.message}")
                 try {
                     c?.release()
                 } catch (_: Exception) {

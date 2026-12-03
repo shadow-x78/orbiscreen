@@ -2,7 +2,7 @@
 
 # استكشاف الأخطاء وإصلاحها - Orbiscreen
 
-[![الإصدار](https://img.shields.io/badge/version-0.48.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.48.1-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -63,6 +63,7 @@
   - [Android: سحب النوافذ وتحديد النصوص في وضع لوحة اللمس (Touchpad Drag-and-Drop)](#android-سحب-النوافذ-وتحديد-النصوص-في-وضع-لوحة-اللمس-touchpad-drag-and-drop)
   - [Android: التطبيق يتعطل أو تموت العملية عند النقر على Connect](#android-التطبيق-يتعطل-أو-تموت-العملية-عند-النقر-على-connect)
   - [Android: شاشة سوداء بعد Connect](#android-شاشة-سوداء-بعد-connect)
+  - [Android: شاشة سوداء على Exynos أو فشل بدء فك الترميز](#android-شاشة-سوداء-على-exynos-أو-فشل-بدء-فك-الترميز)
   - [Android: قائمة الاكتشاف فارغة رغم وجود مضيفين على نفس شبكة Wi-Fi](#android-قائمة-الاكتشاف-فارغة-رغم-وجود-مضيفين-على-نفس-شبكة-wi-fi)
   - [Android: اللمس مدور / غير محاذ](#android-اللمس-مدور--غير-محاذ)
   - [Android: إجراءات شريط التحكم ترجع 404](#android-إجراءات-شريط-التحكم-ترجع-404)
@@ -920,6 +921,26 @@ Error: evdi kernel module is not installed
 1. تأكد من إمكانية الوصول إلى المضيف عبر `curl http://host:8788/health` من نفس شبكة Wi-Fi.
 2. تأكد من استجابة `/api/info`: `curl http://host:8788/api/info`.
 3. افحص `adb logcat -s OrbiPlayer:*` بحثا عن أسطر `player error:`.
+
+---
+
+<a id="android-black-screen-decoder-start"></a>
+### Android: شاشة سوداء على Exynos أو فشل بدء فك الترميز
+
+**العرض:**
+البث سليم على المضيف، لكن الجهاز اللوحي يبقى أسود. يتكرر في `logcat`:
+```
+MediaCodec: Codec reported err 0xfffffff4/NO_MEMORY ... while in state 5/STARTING
+```
+ويعرض `dumpsys media.resource_manager` عشرات نسخ `c2.exynos.h264.decoder` محتجزة بواسطة التطبيق.
+
+**السبب:**
+بعض مفككات الترميز العتادية تقبل `configure()` مع تلميحات زمن الوصول المنخفض، لكنها ترفض `start()` بخطأ `NO_MEMORY`. الإصدارات الأقدم لم تكن تجرب بديلا إلا عند فشل `configure()`، لذلك توقفت السلسلة قبل `hw-plain` و`hw-nostart` والبرمجي، ولم تكن تحرر المفكك الفاشل.
+
+**الإصلاح:**
+- حدث إلى Orbiscreen 0.48.1 أو أحدث. أصبحت مشغلات USB/LAN وUDP Annex-B تجري `configure()` و`start()` معا لكل بديل، لذلك ينتقل فشل البدء من منخفض الزمن إلى العادي إلى البرمجي، ويحرر كل مفكك فاشل.
+- إذا استمرت الشاشة السوداء، افتح **Settings > Video** وفعل **Force software decoder**، ثم أعد الاتصال. يستخدم هذا `c2.android.avc.decoder` ويتجنب مفكك الترميز الخاص بالشركة.
+- اجمع `adb logcat -s Orbi.Usb:* Orbi.Udp:*` إذا استمرت المشكلة. تسجل المحاولة الآن نوع الاستثناء ورسالته.
 
 ---
 

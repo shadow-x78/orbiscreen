@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.48.0
+%global version 0.48.1
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -153,6 +153,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Thu Dec 03 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.1-1
+- Release 0.48.1: fix Exynos hardware decoder startup
+
 * Thu Dec 03 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.0-1
 - Release 0.48.0: Opt-in Wi-Fi host audio over 96 kbps, with a reserved video budget and automatic A/V sync.
 

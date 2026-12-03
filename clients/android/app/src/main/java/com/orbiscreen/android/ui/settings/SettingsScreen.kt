@@ -418,6 +418,23 @@ fun SettingsScreen(
             }
 
             PreferenceSection(
+                title = stringResource(R.string.settings_video_section),
+                icon = Icons.Rounded.Visibility,
+            ) {
+                var forceSoftware by remember { mutableStateOf(prefs.forceSoftwareDecoder) }
+                SwitchPreferenceRow(
+                    title = stringResource(R.string.settings_software_decoder_title),
+                    subtitle = stringResource(R.string.settings_software_decoder_desc),
+                    checked = forceSoftware,
+                    icon = Icons.Rounded.Speed,
+                    onCheckedChange = {
+                        forceSoftware = it
+                        prefs.forceSoftwareDecoder = it
+                    },
+                )
+            }
+
+            PreferenceSection(
                 title = stringResource(R.string.settings_audio_connection),
                 icon = Icons.Rounded.Usb,
             ) {

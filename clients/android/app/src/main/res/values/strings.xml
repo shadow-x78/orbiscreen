@@ -102,6 +102,9 @@
     <string name="settings_audio_input_title">Host microphone</string>
     <string name="settings_audio_input_desc">Send the microphone on this device to the Linux host over USB. Wi-Fi microphone is not supported. Reconnect after changing this.</string>
     <string name="settings_audio_input_permission">Microphone permission is required.</string>
+    <string name="settings_video_section">Video</string>
+    <string name="settings_software_decoder_title">Force software decoder</string>
+    <string name="settings_software_decoder_desc">Use this when a hardware decoder shows a black screen. Slower and uses more battery. Reconnect after changing.</string>
     <string name="settings_audio_connection">USB Connection</string>
     <string name="settings_language">Language</string>
     <string name="language_system">System Default</string>

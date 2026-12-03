@@ -2,7 +2,7 @@
 
 # Troubleshooting - Orbiscreen
 
-[![Version](https://img.shields.io/badge/version-0.48.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.48.1-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -63,6 +63,7 @@
   - [Android: Dragging windows or selecting files in Touchpad mode](#android-dragging-windows-or-selecting-files-in-touchpad-mode)
   - [Android: app crashes or process dies when tapping Connect](#android-app-crashes-or-process-dies-when-tapping-connect)
   - [Android: black screen after Connect](#android-black-screen-after-connect)
+  - [Android: black screen on Exynos or a decoder that fails to start](#android-black-screen-on-exynos-or-a-decoder-that-fails-to-start)
   - [Android: discovery list is empty even though hosts are on the same Wi-Fi](#android-discovery-list-is-empty-even-though-hosts-are-on-the-same-wi-fi)
   - [Android: touch is rotated / misaligned](#android-touch-is-rotated--misaligned)
   - [Android: control toolbar actions return 404](#android-control-toolbar-actions-return-404)
@@ -1080,6 +1081,33 @@ If the issue persists after upgrade:
 1. Confirm the host is reachable with `curl http://host:8788/health` from the same Wi-Fi.
 2. Confirm `/api/info` responds: `curl http://host:8788/api/info`.
 3. Check `adb logcat -s OrbiPlayer:*` for `player error:` lines.
+
+---
+
+<a id="android-black-screen-decoder-start"></a>
+### Android: black screen on Exynos or a decoder that fails to start
+
+**Symptom:**
+The stream is valid on the host, but the tablet stays black. Logcat repeats
+`MediaCodec: Codec reported err 0xfffffff4/NO_MEMORY ... while in state 5/STARTING`
+and `dumpsys media.resource_manager` shows many `c2.exynos.h264.decoder`
+instances held by the app.
+
+**Cause:**
+Some hardware decoders accept `configure()` with low-latency hints but reject
+`start()` with `NO_MEMORY`. Older builds only tried another codec variant when
+`configure()` failed. A start failure stopped the chain before the plain and
+software variants, and the failed decoder was not released.
+
+**Fix:**
+- Upgrade to Orbiscreen 0.48.1 or later. The USB/LAN and UDP Annex-B players now
+  configure and start each variant together, so a start failure falls through
+  from low-latency to plain to software and releases every failed codec.
+- If a device still shows a black screen, open **Settings > Video** and enable
+  **Force software decoder**, then reconnect. This uses
+  `c2.android.avc.decoder` and avoids the vendor decoder.
+- Collect `adb logcat -s Orbi.Usb:* Orbi.Udp:*` if the issue continues. The
+  codec attempt now logs the exception class and message.
 
 ---
 

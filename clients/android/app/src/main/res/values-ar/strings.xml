@@ -102,6 +102,9 @@
     <string name="settings_audio_input_title">ميكروفون المضيف</string>
     <string name="settings_audio_input_desc">أرسل ميكروفون هذا الجهاز إلى مضيف Linux عبر USB. الميكروفون عبر Wi-Fi غير مدعوم. أعد الاتصال بعد التغيير.</string>
     <string name="settings_audio_input_permission">إذن الميكروفون مطلوب.</string>
+    <string name="settings_video_section">الفيديو</string>
+    <string name="settings_software_decoder_title">إجبار فك الترميز البرمجي</string>
+    <string name="settings_software_decoder_desc">استخدمه عندما يعرض فك الترميز العتادي شاشة سوداء. أبطأ ويستهلك بطارية أكثر. أعد الاتصال بعد التغيير.</string>
     <string name="settings_audio_connection">الاتصال عبر USB</string>
     <string name="settings_language">اللغة</string>
     <string name="language_system">تلقائي النظام</string>

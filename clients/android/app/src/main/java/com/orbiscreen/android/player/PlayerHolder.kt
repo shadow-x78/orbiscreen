@@ -51,6 +51,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 sealed interface StreamEvent {
     data object Idle : StreamEvent
@@ -253,6 +254,7 @@ class PlayerHolder(
         val video = udp?.takeIf { it.usable() }
         if (video != null) {
             val udpPlayer = UdpPlayer(stats)
+            udpPlayer.forceSoftware = prefs.forceSoftwareDecoder
             val started = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 udpPlayer.start(video, token, streamW, streamH)
             }
@@ -289,6 +291,7 @@ class PlayerHolder(
                 }
             }
             val usb = UsbPlayer(stats) { postIdr() }
+            usb.forceSoftware = prefs.forceSoftwareDecoder
             usb.onResolutionFallback = { w, h -> onResolutionFallback?.invoke(w, h) }
             val started = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 val aoa = com.orbiscreen.android.usb.UsbAccessoryManager.isAoaActive
@@ -328,6 +331,7 @@ class PlayerHolder(
 
         run {
             val au = UsbPlayer(stats) { postIdr() }
+            au.forceSoftware = prefs.forceSoftwareDecoder
             au.onResolutionFallback = { w, h -> onResolutionFallback?.invoke(w, h) }
             au.overLan = true
             val started = kotlinx.coroutines.withContext(Dispatchers.IO) {
@@ -904,8 +908,9 @@ private class LowLatencyVideoRenderer(
             mediaFormat.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
         }
         if (Build.VERSION.SDK_INT >= 23) {
+            val fps = format.frameRate.takeIf { it > 0f }?.roundToInt() ?: 60
             mediaFormat.setInteger(MediaFormat.KEY_PRIORITY, 0)
-            mediaFormat.setInteger(MediaFormat.KEY_OPERATING_RATE, Short.MAX_VALUE.toInt())
+            mediaFormat.setInteger(MediaFormat.KEY_OPERATING_RATE, fps)
         }
         mediaFormat.setInteger("low-latency", 1)
         mediaFormat.setInteger("vdec-lowlatency", 1)

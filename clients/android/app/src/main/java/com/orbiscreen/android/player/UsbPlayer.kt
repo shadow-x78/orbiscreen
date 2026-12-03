@@ -46,6 +46,7 @@ class UsbPlayer(
     private val running = AtomicBoolean(false)
     private var configured = false
     private var codecKind = "hw"
+    var forceSoftware = false
     private var configureFailures = 0
     @Volatile var codecState: String = "idle"
         private set
@@ -427,7 +428,6 @@ class UsbPlayer(
             try {
                 releaseCodec()
                 val c = createConfiguredCodec(sps0, pps0, surf)
-                c.start()
                 codec = c
                 startDrainThread(c)
                 configured = true
@@ -436,7 +436,7 @@ class UsbPlayer(
                 stats.decoderState = codecState
                 Log.i(TAG, "MediaCodec configured ${width}x${height} kind=$codecKind")
             } catch (e: Exception) {
-                Log.w(TAG, "codec configure: ${e.message}")
+                Log.w(TAG, "codec configure/start: ${e.javaClass.simpleName}: ${e.message}")
                 configureFailures++
                 codecState = "codec-failed(${e.javaClass.simpleName})x$configureFailures"
                 stats.decoderState = codecState
@@ -506,17 +506,19 @@ class UsbPlayer(
             Triple("hw-nostart", spsNo to ppsNo, false),
         )
 
-        if (codecKind != "sw") {
+        var hardwareConfigured = false
+        if (codecKind != "sw" && !forceSoftware) {
             for ((kind, csd, hints) in variants) {
-                val c = tryConfigure(width, height, csd.first, csd.second, surf, hints)
-                if (c != null) {
+                val c = tryConfigure(width, height, csd.first, csd.second, surf, hints) ?: continue
+                hardwareConfigured = true
+                if (startCodec(c, kind)) {
                     codecKind = kind
                     return c
                 }
             }
         }
 
-        if (codecKind != "sw" && !resolutionFallbackRequested) {
+        if (!hardwareConfigured && codecKind != "sw" && !forceSoftware && !resolutionFallbackRequested) {
             val candidates = listOf(
                 (width * 3 / 4) to (height * 3 / 4),
                 (width * 2 / 3) to (height * 2 / 3),
@@ -566,16 +568,30 @@ class UsbPlayer(
         }
     }
 
+    private fun startCodec(c: MediaCodec, kind: String): Boolean =
+        try {
+            c.start()
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "$kind start failed: ${e.javaClass.simpleName}: ${e.message}")
+            try {
+                c.release()
+            } catch (_: Exception) {
+            }
+            false
+        }
+
     private fun tryConfigureSoftware(sps: ByteArray, pps: ByteArray, surf: Surface): MediaCodec? {
         for (name in arrayOf("c2.android.avc.decoder", "OMX.google.h264.decoder")) {
             var c: MediaCodec? = null
             try {
                 c = MediaCodec.createByCodecName(name)
                 c.configure(avcFormat(width, height, sps, pps, false), surf, null, 0)
+                c.start()
                 codecKind = "sw"
                 return c
             } catch (e: Exception) {
-                Log.w(TAG, "sw configure $name failed: ${e.javaClass.simpleName}")
+                Log.w(TAG, "sw configure/start $name failed: ${e.javaClass.simpleName}: ${e.message}")
                 try {
                     c?.release()
                 } catch (_: Exception) {
@@ -637,7 +653,7 @@ class UsbPlayer(
             }
             if (Build.VERSION.SDK_INT >= 23) {
                 format.setInteger(MediaFormat.KEY_PRIORITY, 0)
-                format.setInteger(MediaFormat.KEY_OPERATING_RATE, Short.MAX_VALUE.toInt())
+                format.setInteger(MediaFormat.KEY_OPERATING_RATE, DEFAULT_OPERATING_RATE)
             }
         }
         return format
@@ -706,6 +722,7 @@ class UsbPlayer(
         const val STALL_CHECK_MS = 1_000L
         const val STALL_TIMEOUT_MS = 3_000L
         const val MAX_INPUT_SIZE = 4 * 1024 * 1024
+        const val DEFAULT_OPERATING_RATE = 60
 
         val streamHttp: OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(3, TimeUnit.SECONDS)

@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.48.1] - 2026-12-03
+
+### Fixed
+- **Exynos hardware decoder startup.** Some decoders accept `configure()` with low-latency hints but reject `start()` with `NO_MEMORY`. USB, LAN, and UDP Annex-B playback now configure and start each codec variant together, so a start failure falls through from low-latency to plain to software instead of leaving a black screen.
+- **Codec leak on start failure.** A failed `start()` now releases the decoder before the next variant is tried, so repeated keyframes no longer accumulate vendor decoder instances.
+- **Realistic decoder operating rate.** Low-latency hints request 60 fps instead of `Short.MAX_VALUE`, and decoder failures log the exception class and message.
+- **Microphone permission recheck.** The microphone stream checks `RECORD_AUDIO` before every capture, matching the Android lint requirement.
+
+### Added
+- **Forced software decoding.** Settings > Video exposes the existing decoder preference. It is honored by the USB, LAN, and UDP Annex-B players as well as the ExoPlayer path, and takes effect on the next connection.
+
+### Changed
+- Version bumped to 0.48.1 across the Cargo workspace, Android (`versionCode` 223), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, F-Droid, Nix, and documentation badges.
+
 ## [v0.48.0] - 2026-12-03
 
 ### Added

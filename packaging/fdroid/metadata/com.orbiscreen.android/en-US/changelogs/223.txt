@@ -1,0 +1,1 @@
+Hardware decoders that configure but fail to start now fall back to plain and software decoding, and failed codecs are released. Settings > Video can force software decoding. Wi-Fi host audio and automatic A/V sync from 0.48.0 are included.
