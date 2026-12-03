@@ -1,0 +1,1 @@
+CI and PPA source verification no longer fail when the PipeWire source plugin is absent. Includes the 0.48.3 GNOME portal refresh-rate fix.

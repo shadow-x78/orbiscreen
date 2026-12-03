@@ -36,6 +36,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.48.4" date="2026-12-03">
+      <description>
+        <p>CI and PPA source verification no longer fail when the PipeWire source plugin is not installed. The pipeline parse test is skipped in that environment.</p>
+        <p>The GNOME portal refresh-rate fix from 0.48.3 is unchanged.</p>
+      </description>
+      <url>https://github.com/shadow-x7/orbiscreen/releases/tag/v0.48.4</url>
+    </release>
     <release version="0.48.3" date="2026-12-03">
       <description>
         <p>GNOME portal capture now passes the configured refresh rate to PipeWire, so Mutter creates the virtual monitor at the requested rate instead of 60 Hz.</p>

@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.48.3
+%global version 0.48.4
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -153,6 +153,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Thu Dec 03 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.4-1
+- Release 0.48.4: keep the portal pipeline test optional on CI
+
 * Thu Dec 03 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.3-1
 - Release 0.48.3: pass the configured refresh rate to GNOME portal capture
 

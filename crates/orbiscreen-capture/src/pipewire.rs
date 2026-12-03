@@ -446,6 +446,10 @@ mod tests {
     #[test]
     fn the_pipeline_parses_with_a_refresh_rate() {
         gstreamer::init().expect("gst init");
+        if gstreamer::ElementFactory::find("pipewiresrc").is_none() {
+            eprintln!("pipewiresrc is not installed; skipping the pipeline parse check");
+            return;
+        }
         let pipeline_str = pipeline_description(&spec_hz(87, None, 1920, 1080, 90));
         let pipeline = gstreamer::parse::launch(&pipeline_str).expect("pipeline parses");
         drop(pipeline);

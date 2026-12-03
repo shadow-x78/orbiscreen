@@ -1,3 +1,11 @@
+orbiscreen (0.48.4~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.48.4 for Ubuntu noble.
+  * keep the portal pipeline test optional on CI
+  * Bump version to 0.48.4 across all packages; Android versionCode 226.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Fri, 04 Dec 2026 01:13:47 +0300
+
 orbiscreen (0.48.3~ubuntunoble1) noble; urgency=medium
 
   * Release 0.48.3 for Ubuntu noble.

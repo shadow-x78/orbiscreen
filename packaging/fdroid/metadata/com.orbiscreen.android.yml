@@ -16,9 +16,9 @@ Binaries:
   https://github.com/shadow-x78/orbiscreen/releases/download/v%v/orbiscreen-android-release-fdroid.apk
 
 Builds:
-  - versionName: 0.48.3
-    versionCode: 225
-    commit: v0.48.3
+  - versionName: 0.48.4
+    versionCode: 226
+    commit: v0.48.4
     subdir: clients/android/app
     gradle:
       - store
@@ -27,5 +27,5 @@ AllowedAPKSigningKeys: e04638c92599c3ba19b0a07ec179147c5a798d6af7bf4b67cdb24d959
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.48.3
-CurrentVersionCode: 225
+CurrentVersion: 0.48.4
+CurrentVersionCode: 226

@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.48.4] - 2026-12-03
+
+### Fixed
+- **CI and PPA source verification.** The portal pipeline parse test now skips when `pipewiresrc` is not installed, so Fedora, CI, and Launchpad runners without the PipeWire plugin no longer fail on a test-only dependency. The 0.48.3 runtime fix is unchanged.
+
+### Changed
+- Version bumped to 0.48.4 across the Cargo workspace, Android (`versionCode` 226), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, F-Droid, Nix, and documentation badges.
+
 ## [v0.48.3] - 2026-12-03
 
 ### Fixed

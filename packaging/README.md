@@ -25,7 +25,7 @@ metadata.
 The manifest targets `org.kde.Platform` 6.11 and builds both the daemon and the
 Qt control panel against the runtime. `cargo-sources.json` vendors every crate
 from `Cargo.lock`, so the build is offline. The Flatpak-aware autostart is in
-v0.48.3, so the manifest needs no patch.
+v0.48.4, so the manifest needs no patch.
 
 Requirements and caveats:
 
@@ -80,7 +80,7 @@ directory, so a broken manifest is caught before submission.
 ## AUR
 
 `../PKGBUILD` and `../.SRCINFO` are the AUR source. The PKGBUILD pins the
-`v0.48.3` GitHub archive checksum, so `makepkg` verifies the download.
+`v0.48.4` GitHub archive checksum, so `makepkg` verifies the download.
 
 Submit:
 
@@ -106,7 +106,7 @@ Submit:
 1. Copy `nix/default.nix` to
    `pkgs/by-name/or/orbiscreen/package.nix` in a Nixpkgs checkout.
 2. Replace the `src` argument with
-   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.48.3"; hash = "..."; };`
+   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.48.4"; hash = "..."; };`
    and keep `cargoLock.lockFile = "${src}/Cargo.lock"`, or set `cargoHash` and
    remove `cargoLock`.
 3. Add a maintainer entry and open a pull request. `nix-build -A orbiscreen`
@@ -117,7 +117,7 @@ The package is `x86_64-linux` and `aarch64-linux` compatible.
 ## F-Droid
 
 `fdroid/com.orbiscreen.android.yml` builds the `store` flavor from the
-`clients/android` subdirectory for `v0.48.3`. The store flavor disables the
+`clients/android` subdirectory for `v0.48.4`. The store flavor disables the
 GitHub update check and removes `REQUEST_INSTALL_PACKAGES`, so F-Droid can
 reproduce and sign it directly; the `github` APK on the release page keeps the
 in-app updater.
