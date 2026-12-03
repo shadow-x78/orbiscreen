@@ -16,7 +16,9 @@ pkgbase = orbiscreen
 	depends = gst-plugins-good
 	depends = gst-plugins-bad
 	depends = gst-plugins-ugly
+	depends = gst-libav
 	depends = gst-plugin-pipewire
+	depends = libpulse
 	depends = libevdev
 	depends = libxkbcommon
 	depends = hicolor-icon-theme
@@ -28,6 +30,6 @@ pkgbase = orbiscreen
 	conflicts = orbiscreen-bin
 	options = !lto
 	source = orbiscreen-0.48.0.tar.gz::https://github.com/shadow-x78/orbiscreen/archive/v0.48.0/orbiscreen-0.48.0.tar.gz
-	sha256sums = 01031e7b39dfc83e8cbcd402b4b82b2d8c441e98621cb03f37337000f2194628
+	sha256sums = 6177438be1cbe5f34af0b66f8218b53d0f9bc28af15e9630611d84a0d6d5a285
 
 pkgname = orbiscreen
