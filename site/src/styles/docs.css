@@ -276,9 +276,7 @@ html[lang='ar'] .doc__title {
 
 .prose a {
   color: var(--accent-brand);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
+  text-decoration: none;
 }
 
 .prose a:hover {
@@ -554,6 +552,5 @@ html[lang='ar'] .doc__title {
 
 .legal-links a {
   color: var(--accent-brand);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }

@@ -7,8 +7,14 @@
 
 <script>
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pageAbort: AbortController | null = null;
+  let pageSignal: AbortSignal | undefined;
+  let revealObserver: IntersectionObserver | null = null;
+  let initializedFor = '';
 
   function setupReveal() {
+    revealObserver?.disconnect();
+    revealObserver = null;
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
     if (nodes.length === 0) return;
 
@@ -44,6 +50,7 @@
       { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
     );
 
+    revealObserver = observer;
     nodes.forEach((node) => {
       if (node.dataset.revealed !== 'true') observer.observe(node);
     });
@@ -89,7 +96,7 @@
     if (!nav) return;
     const update = () => nav.classList.toggle('is-scrolled', window.scrollY > 12);
     update();
-    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('scroll', update, { passive: true, signal: pageSignal });
   }
 
   function setupDrawer() {
@@ -137,7 +144,7 @@
         drawer.classList.add('is-open');
         panel?.focus();
       });
-      document.addEventListener('keydown', onKey);
+      document.addEventListener('keydown', onKey, { signal: pageSignal });
     }
 
     function close() {
@@ -153,17 +160,6 @@
 
     openButton?.addEventListener('click', open);
     closeButtons.forEach((button) => button.addEventListener('click', close));
-  }
-
-  function setupSheen() {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    document.querySelectorAll<HTMLElement>('[data-sheen]').forEach((card) => {
-      card.addEventListener('pointermove', (event) => {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
-        card.style.setProperty('--my', `${event.clientY - rect.top}px`);
-      });
-    });
   }
 
   function setupProgress() {
@@ -221,11 +217,15 @@
       if (url.origin !== window.location.origin) return;
       if (url.pathname === window.location.pathname && url.hash) return;
       start();
-    });
+    }, { signal: pageSignal });
 
-    window.addEventListener('pageshow', reset);
-    window.addEventListener('load', finish);
-    window.addEventListener('pagehide', reset);
+    window.addEventListener('pageshow', reset, { signal: pageSignal });
+    window.addEventListener('load', finish, { once: true, signal: pageSignal });
+    window.addEventListener('pagehide', reset, { signal: pageSignal });
+
+    bar.style.transition = 'none';
+    bar.style.transform = 'scaleX(0)';
+    bar.classList.remove('is-active', 'is-done');
   }
 
   function setupToc() {
@@ -259,19 +259,185 @@
     };
 
     update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true, signal: pageSignal });
+    window.addEventListener('resize', onScroll, { signal: pageSignal });
   }
 
+
+  function setupInstallTabs() {
+    document.querySelectorAll<HTMLElement>('[data-install-tabs]').forEach((root) => {
+      const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const panels = Array.from(root.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+      const row = root.querySelector<HTMLElement>('.tabs');
+      const pill = root.querySelector<HTMLElement>('.tabs__pill');
+      if (tabs.length === 0) return;
+
+      function placePill(active: HTMLElement | undefined) {
+        if (!row || !pill) return;
+        const first = tabs[0];
+        if (!active || !first) return;
+        const wrapped = Math.abs(active.offsetTop - first.offsetTop) > 1;
+        if (wrapped) {
+          pill.hidden = true;
+          row.dataset.pill = 'off';
+          return;
+        }
+        pill.hidden = false;
+        row.dataset.pill = 'ready';
+        pill.style.width = `${active.offsetWidth}px`;
+        pill.style.height = `${active.offsetHeight}px`;
+        pill.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+      }
+
+      let activeId = tabs[0]?.dataset.tab || '';
+
+      function activate(id: string, focus: boolean) {
+        activeId = id;
+        let selected: HTMLButtonElement | undefined;
+        tabs.forEach((tab) => {
+          const on = tab.dataset.tab === id;
+          tab.setAttribute('aria-selected', String(on));
+          tab.tabIndex = on ? 0 : -1;
+          if (on) {
+            selected = tab;
+            if (focus) tab.focus();
+          }
+        });
+        panels.forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== id;
+        });
+        placePill(selected);
+        const url = new URL(window.location.href);
+        url.hash = id;
+        history.replaceState(null, '', url);
+      }
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activate(tab.dataset.tab || '', false), { signal: pageSignal });
+        tab.addEventListener(
+          'keydown',
+          (event) => {
+            if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+            event.preventDefault();
+            const rtl = row ? getComputedStyle(row).direction === 'rtl' : document.documentElement.dir === 'rtl';
+            const step = (event.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1);
+            const next = tabs[(index + step + tabs.length) % tabs.length];
+            activate(next.dataset.tab || '', true);
+          },
+          { signal: pageSignal },
+        );
+      });
+
+      const initial = window.location.hash.replace('#', '');
+      if (initial && tabs.some((tab) => tab.dataset.tab === initial)) {
+        activate(initial, false);
+      } else {
+        activeId = tabs[0]?.dataset.tab || '';
+        placePill(tabs[0]);
+      }
+
+      let frame = 0;
+      const sync = () => {
+        if (frame || !root.isConnected) return;
+        frame = window.requestAnimationFrame(() => {
+          frame = 0;
+          if (!root.isConnected) return;
+          const active =
+            tabs.find((tab) => tab.dataset.tab === activeId) ??
+            tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+          placePill(active);
+        });
+      };
+      window.addEventListener('resize', sync, { signal: pageSignal });
+      window.addEventListener('load', sync, { once: true, signal: pageSignal });
+      document.fonts?.ready.then(sync).catch(() => {});
+      window.requestAnimationFrame(sync);
+    });
+  }
+
+
+  function setupMermaid() {
+    const blocks = Array.from(document.querySelectorAll<HTMLElement>('.prose pre > code.language-mermaid'));
+    if (blocks.length === 0) return;
+
+    const render = () => {
+      import('mermaid').then((module) => {
+        const mermaid = module.default;
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'strict',
+          theme: 'base',
+          themeVariables: {
+            darkMode: true,
+            background: '#0E1116',
+            primaryColor: '#1B222B',
+            primaryTextColor: '#E8EDF5',
+            primaryBorderColor: '#333D4B',
+            secondaryColor: '#151A21',
+            secondaryBorderColor: '#252D38',
+            secondaryTextColor: '#93A0B4',
+            tertiaryColor: '#0A0D11',
+            tertiaryBorderColor: '#252D38',
+            tertiaryTextColor: '#93A0B4',
+            lineColor: '#93A0B4',
+            textColor: '#93A0B4',
+            nodeBorder: '#333D4B',
+            clusterBkg: '#0A0D11',
+            clusterBorder: '#252D38',
+            edgeLabelBackground: '#0E1116',
+            fontFamily: 'Inter Variable, Inter, sans-serif',
+            fontSize: '13px',
+          },
+        });
+
+        blocks.forEach((code, index) => {
+          if (!code.isConnected) return;
+          const pre = code.parentElement;
+          if (!pre) return;
+          const wrapper = document.createElement('div');
+          wrapper.className = 'mermaid-block';
+          mermaid
+            .render(`mermaid-${index}`, code.textContent || '')
+            .then((result) => {
+              if (!pre.isConnected) return;
+              wrapper.innerHTML = result.svg;
+              pre.replaceWith(wrapper);
+            })
+            .catch(() => {
+              pre.classList.add('mermaid-fallback');
+            });
+        });
+      });
+    };
+
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+    if (typeof idle === 'function') {
+      idle(render);
+    } else {
+      window.setTimeout(render, 200);
+    }
+  }
+
+
   function init() {
+    const key = window.location.pathname + window.location.search;
+    if (initializedFor === key) return;
+    initializedFor = key;
+    pageAbort?.abort();
+    pageAbort = new AbortController();
+    pageSignal = pageAbort.signal;
+    document.documentElement.classList.remove('drawer-open');
     setupCopy();
     setupReveal();
     setupNav();
     setupDrawer();
-    setupSheen();
     setupProgress();
     setupToc();
+    setupInstallTabs();
+    setupMermaid();
   }
+
+  document.addEventListener('astro:page-load', init);
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init, { once: true });

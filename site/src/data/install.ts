@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────
 
 import type { Lang } from '../lib/site';
-import { COPR_URL, PLAY_URL, PPA_URL, RELEASES_URL } from '../lib/site';
+import { COPR_URL, FDROID_URL, PPA_URL, RELEASES_URL, SNAP_URL } from '../lib/site';
 
 export interface CodeLine {
   kind: 'comment' | 'cmd';
@@ -75,6 +75,17 @@ const en: InstallMethod[] = [
     action: { label: 'All releases', href: RELEASES_URL },
   },
   {
+    id: 'snap',
+    label: 'Snap',
+    lines: [
+      { kind: 'comment', text: '# Snap Store' },
+      { kind: 'cmd', text: 'sudo snap install orbiscreen' },
+      { kind: 'cmd', text: 'orbiscreen start' },
+    ],
+    note: 'The Snap bundles the host commands and desktop app for Ubuntu and other snapd distributions.',
+    action: { label: 'Open the Snap Store', href: SNAP_URL },
+  },
+  {
     id: 'source',
     label: 'From source',
     lines: [
@@ -93,8 +104,8 @@ const en: InstallMethod[] = [
       { kind: 'comment', text: '# Install orbiscreen-android-release.apk from GitHub Releases' },
       { kind: 'cmd', text: 'orbiscreen doctor   # prints the session token and the client URL' },
     ],
-    note: 'The Android client is a Material 3 Compose app. The browser client needs no install at all.',
-    action: { label: 'Android APK', href: RELEASES_URL },
+    note: 'The client is on F-Droid and GitHub Releases. The browser client needs no install at all.',
+    action: { label: 'F-Droid', href: FDROID_URL },
   },
 ];
 
@@ -154,6 +165,17 @@ const ar: InstallMethod[] = [
     action: { label: 'كل الإصدارات', href: RELEASES_URL },
   },
   {
+    id: 'snap',
+    label: 'سناب',
+    lines: [
+      { kind: 'comment', text: '# متجر Snap' },
+      { kind: 'cmd', text: 'sudo snap install orbiscreen' },
+      { kind: 'cmd', text: 'orbiscreen start' },
+    ],
+    note: 'تحزم سنابة أوامر المضيف وتطبيق سطح المكتب لتوزيعات Ubuntu وغيرها من توزيعات snapd.',
+    action: { label: 'افتح متجر Snap', href: SNAP_URL },
+  },
+  {
     id: 'source',
     label: 'من المصدر',
     lines: [
@@ -172,8 +194,8 @@ const ar: InstallMethod[] = [
       { kind: 'comment', text: '# ثبت orbiscreen-android-release.apk من GitHub Releases' },
       { kind: 'cmd', text: 'orbiscreen doctor   # prints the session token and the client URL' },
     ],
-    note: 'تطبيق Android مبني بـ Material 3 Compose، وعميل المتصفح لا يحتاج تثبيتا إطلاقا.',
-    action: { label: 'Android APK', href: RELEASES_URL },
+    note: 'العميل متوفر على F-Droid وGitHub Releases. وعميل المتصفح لا يحتاج تثبيتا.',
+    action: { label: 'F-Droid', href: FDROID_URL },
   },
 ];
 
@@ -205,6 +227,7 @@ const hostEn: DownloadButton[] = [
   },
   { icon: 'arch', micro: 'Arch / Manjaro', main: 'PKGBUILD', href: `${RELEASES_URL}/latest`, external: true },
   { icon: 'appimage', micro: 'Portable binary', main: 'AppImage', href: RELEASES_URL, external: true },
+  { icon: 'snap', micro: 'Linux host', main: 'Snap Store', href: SNAP_URL, external: true },
   { icon: 'code', micro: 'Cargo / Git', main: 'Build from source', href: 'https://github.com/shadow-x78/orbiscreen', external: true },
 ];
 
@@ -226,19 +249,20 @@ const hostAr: DownloadButton[] = [
   },
   { icon: 'arch', micro: 'آرتش / مانجارو', main: 'PKGBUILD', href: `${RELEASES_URL}/latest`, external: true },
   { icon: 'appimage', micro: 'ملف محمول', main: 'AppImage', href: RELEASES_URL, external: true },
+  { icon: 'snap', micro: 'مضيف Linux', main: 'متجر Snap', href: SNAP_URL, external: true },
   { icon: 'code', micro: 'كارجو / GIT', main: 'البناء من المصدر', href: 'https://github.com/shadow-x78/orbiscreen', external: true },
 ];
 
 const clientEn: DownloadButton[] = [
+  { icon: 'fdroid', micro: 'Free & open', main: 'F-Droid', href: FDROID_URL, external: true },
   { icon: 'android', micro: 'Direct download', main: 'Android APK', href: `${RELEASES_URL}/latest`, external: true },
   { icon: 'globe', micro: 'No install', main: 'Web Client', href: '/features#web-client', external: false },
-  { icon: 'play', micro: 'Play Store', main: 'Google Play', href: PLAY_URL, external: true },
 ];
 
 const clientAr: DownloadButton[] = [
+  { icon: 'fdroid', micro: 'حر ومفتوح', main: 'F-Droid', href: FDROID_URL, external: true },
   { icon: 'android', micro: 'تحميل مباشر', main: 'Android APK', href: `${RELEASES_URL}/latest`, external: true },
   { icon: 'globe', micro: 'دون تثبيت', main: 'Web Client', href: '/ar/features#web-client', external: false },
-  { icon: 'play', micro: 'متجر Play', main: 'Google Play', href: PLAY_URL, external: true },
 ];
 
 export const downloads: Record<Lang, { host: DownloadButton[]; clients: DownloadButton[] }> = {

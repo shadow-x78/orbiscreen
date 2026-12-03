@@ -171,7 +171,7 @@ export const licensePage: Record<Lang, SimplePage> = {
       {
         title: 'الإبلاغ عن مشكلة ترخيص',
         body: [
-          'إذا كان ملف يفتقد إشعارا، أو كان مكون مضمّن تحت رخصة مختلفة عما تقوله هذه الصفحة، فافتح بلاغا بالمسار والرخصة المتوقعة. سيصحح المشرف الملف أو هذه الصفحة.',
+          'إذا كان ملف يفتقد إشعارا، أو كان مكون مضمن تحت رخصة مختلفة عما تقوله هذه الصفحة، فافتح بلاغا بالمسار والرخصة المتوقعة. سيصحح المشرف الملف أو هذه الصفحة.',
         ],
       },
     ],
@@ -301,7 +301,7 @@ export const securityPage: Record<Lang, SimplePage> = {
         list: [
           'يقر المشرف بالبلاغ ويؤكد الإصدارات المتأثرة.',
           'إعادة إنتاج وتأكيد النطاق معك.',
-          'إصلاح خاص وإصدار موقّع واستشارة على GitHub.',
+          'إصلاح خاص وإصدار موقع واستشارة على GitHub.',
           'كشف منسق في موعد تتفقان عليه، والفضل باسم تختاره.',
         ],
       },
@@ -318,7 +318,7 @@ export const securityPage: Record<Lang, SimplePage> = {
           'أبق الخادم على شبكة محلية موثوقة، ولا تعرض منفذ الإشارات إلى الإنترنت.',
           'اقرن العملاء صراحة وألغ اقترانهم عند فقد الجهاز.',
           'فضل رموز الجلسات على الرمز المشترك القديم لعملاء المتصفح.',
-          'شغّل الخادم بمستخدمك؛ ولا تحتاج root إلا لـ EVDI على بعض البيئات.',
+          'شغل الخادم بمستخدمك؛ ولا تحتاج root إلا لـ EVDI على بعض البيئات.',
           'أبق المضيف وعميل Android على أحدث الإصدارات.',
         ],
       },
@@ -385,7 +385,7 @@ export const privacyPage: Record<Lang, SimplePage> = {
       {
         title: 'Android client permissions',
         body: [
-          'The Android client asks for network access for streaming and LAN discovery, and the battery-optimization exemption so a session can stay alive when you grant it. The GitHub build also declares the install-packages permission for an update APK you choose yourself; the Google Play and F-Droid builds remove that permission and the in-app update check. It does not request contacts, location, camera, microphone, storage, or notification access.',
+          'The Android client asks for network access for streaming and LAN discovery, and the battery-optimization exemption so a session can stay alive when you grant it. The GitHub build also declares the install-packages permission for an update APK you choose yourself; the F-Droid build removes that permission and the in-app update check. It does not request contacts, location, camera, microphone, storage, or notification access.',
         ],
       },
       {
@@ -453,7 +453,7 @@ export const privacyPage: Record<Lang, SimplePage> = {
       {
         title: 'أذونات عميل Android',
         body: [
-          'يطلب عميل Android الوصول إلى الشبكة للبث واكتشاف الشبكة المحلية، وإعفاء تحسين البطارية لإبقاء الجلسة حية عند منحه. كما يعلن بناء GitHub إذن تثبيت الحزم لتحديث APK تختاره بنفسك؛ بينما يحذف بناءا Google Play وF-Droid هذا الإذن وفحص التحديث داخل التطبيق. ولا يطلب جهات الاتصال أو الموقع أو الكاميرا أو الميكروفون أو التخزين أو الإشعارات.',
+          'يطلب عميل Android الوصول إلى الشبكة للبث واكتشاف الشبكة المحلية، وإعفاء تحسين البطارية لإبقاء الجلسة حية عند منحه. كما يعلن بناء GitHub إذن تثبيت الحزم لتحديث APK تختاره بنفسك؛ بينما يحذف بناء F-Droid هذا الإذن وفحص التحديث داخل التطبيق. ولا يطلب جهات الاتصال أو الموقع أو الكاميرا أو الميكروفون أو التخزين أو الإشعارات.',
         ],
       },
       {
@@ -461,15 +461,15 @@ export const privacyPage: Record<Lang, SimplePage> = {
         body: ['لا تحتاج إلى الوثوق بهذه الصفحة:'],
         list: [
           'افتح أدوات المطور ثم Network في أي صفحة؛ الطلبات الخارجية الوحيدة هي سكربت تحليلات Cloudflare والحافة نفسها.',
-          'شغّل ss -tunp والخادم خامل؛ لا يغادر اتصال شبكتك المحلية إلا فحص التحديث.',
-          'عيّن ORBISCREEN_NO_UPDATE_CHECK=1 وتأكد أن المضيف لا يرسل طلبا خارجيا.',
+          'شغل ss -tunp والخادم خامل؛ لا يغادر اتصال شبكتك المحلية إلا فحص التحديث.',
+          'عين ORBISCREEN_NO_UPDATE_CHECK=1 وتأكد أن المضيف لا يرسل طلبا خارجيا.',
           'افحص بيان Android للحصول على قائمة الأذونات.',
         ],
       },
       {
         title: 'تغييرات هذه السياسة',
         body: [
-          'تتغير هذه السياسة فقط عندما يغيّر الموقع أو العميل ما يجمعه. ويسجل سجل التغييرات التعديل، وتحتفظ الصفحة بالنص الحالي.',
+          'تتغير هذه السياسة فقط عندما يغير الموقع أو العميل ما يجمعه. ويسجل سجل التغييرات التعديل، وتحتفظ الصفحة بالنص الحالي.',
         ],
       },
       {

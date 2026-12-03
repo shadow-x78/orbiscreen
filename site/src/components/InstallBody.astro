@@ -32,7 +32,6 @@ const trailingArrow = lang === 'ar' ? 'arrow-cta-left' : 'arrow-cta';
 
 <PageHead
   lang={lang}
-  eyebrow={page.eyebrow}
   title={page.title}
   lede={page.lede}
   breadcrumbs={[
@@ -55,7 +54,6 @@ const trailingArrow = lang === 'ar' ? 'arrow-cta-left' : 'arrow-cta';
 <section class="section section--subtle">
   <div class="container">
     <div class="inner-head">
-      <p class="inner-head__label">{lang === 'ar' ? 'مديرو الحزم' : 'Package managers'}</p>
       <h2 class="inner-head__title">{lang === 'ar' ? 'اختر توزيعتك.' : 'Pick your distribution.'}</h2>
     </div>
     <InstallTabs lang={lang} methods={methods} />
@@ -65,8 +63,7 @@ const trailingArrow = lang === 'ar' ? 'arrow-cta-left' : 'arrow-cta';
 <section class="section">
   <div class="container">
     <div class="inner-head">
-      <p class="inner-head__label">{lang === 'ar' ? 'كل الطرق' : 'All methods'}</p>
-      <h2 class="inner-head__title">{lang === 'ar' ? 'ست طرق للتثبيت.' : 'Six ways to install.'}</h2>
+      <h2 class="inner-head__title">{lang === 'ar' ? 'سبع طرق للتثبيت.' : 'Seven ways to install.'}</h2>
     </div>
     <div class="methods-grid">
       {methods.map((method) => {
@@ -103,7 +100,6 @@ const trailingArrow = lang === 'ar' ? 'arrow-cta-left' : 'arrow-cta';
 <section class="section">
   <div class="container">
     <div class="inner-head">
-      <p class="inner-head__label">{lang === 'ar' ? 'التحقق' : 'Verify'}</p>
       <h2 class="inner-head__title">{lang === 'ar' ? 'تحقق من التثبيت' : 'Verify the install'}</h2>
       <p class="inner-head__lead">
         {lang === 'ar'
@@ -114,11 +110,6 @@ const trailingArrow = lang === 'ar' ? 'arrow-cta-left' : 'arrow-cta';
 
     <div class="terminal" dir="ltr" data-reveal>
       <div class="terminal__head">
-        <span class="terminal__dots" aria-hidden="true">
-          <span class="terminal__dot dot--danger"></span>
-          <span class="terminal__dot dot--warning"></span>
-          <span class="terminal__dot dot--success"></span>
-        </span>
         <span class="terminal__path">~/  bash</span>
         <button class="terminal__copy" type="button" data-copy="orbiscreen doctor" data-label-copy={t.actions.copy} data-label-copied={t.actions.copied} data-label-failed={t.actions.copyFailed}>
           <Icon name="copy" size={13} class="copy-icon--copy" />

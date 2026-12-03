@@ -9,14 +9,12 @@ interface Props {
 
 const { lang, page } = Astro.props;
 const items = relatedDocs(page, lang);
-const eyebrow = lang === 'ar' ? 'التوثيق' : 'Documentation';
 const title = lang === 'ar' ? 'تابع القراءة' : 'Read next';
 ---
 
 <section class="related-docs">
   <div class="container">
     <div class="related-docs__head">
-      <p class="eyebrow">{eyebrow}</p>
       <h2 class="related-docs__title">{title}</h2>
     </div>
     <div class="related-docs__grid">

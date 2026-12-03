@@ -20,19 +20,10 @@ const d = landing[lang];
 const methods = installMethods[lang];
 const dl = downloads[lang];
 
-const trustChips = [
-  { label: lang === 'ar' ? 'Wayland وX11' : 'Wayland & X11', dot: 'dot--interactive', mono: false },
-  { label: 'NVENC · VA-API · x264', dot: 'dot--success', mono: true },
-  { label: lang === 'ar' ? 'Android والويب' : 'Android + Web', dot: 'dot--warning', mono: false },
-  { label: 'GPL-3.0', dot: 'dot--brand', mono: false },
-  { label: 'Rust 1.92+', dot: 'dot--danger', mono: true },
-];
-
 const arrowName = lang === 'ar' ? 'arrow-left' : 'arrow-right';
 const trailingArrow = lang === 'ar' ? 'arrow-cta-left' : 'arrow-cta';
-const githubStore = dl.host[0];
-const playStore = dl.clients.find((button) => button.icon === 'play')!;
 const installHref = lang === 'ar' ? '/ar/install' : '/install';
+const stepIcons = ['screens', 'cpu', 'usb', 'display'] as const;
 const contributingHref = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`;
 ---
 
@@ -40,124 +31,35 @@ const contributingHref = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`;
 <section class="hero">
   <div class="container hero__inner">
     <div class="hero__text">
-      <div class="hero__eyebrow hero-enter hero-enter--0">
-        <span class="pill pill--brand pill--mono">
-          <span class="pill__dot dot--brand"></span>{d.hero.pills[0]}
-        </span>
-        <span class="pill pill--surface">
-          <span class="pill__dot dot--success"></span>{d.hero.pills[1]}
-        </span>
-        <span class="pill pill--surface pill--mono">
-          <span class="pill__dot dot--warning"></span>{d.hero.pills[2]}
-        </span>
-      </div>
+      <h1 class="hero__title hero-enter hero-enter--0">{d.hero.title}</h1>
+      <p class="hero__sub hero-enter hero-enter--1">{d.hero.sub}</p>
 
-      <h1 class="hero__title hero-enter hero-enter--1">{d.hero.title}</h1>
-      <p class="hero__sub hero-enter hero-enter--2">{d.hero.sub}</p>
-
-      <div class="hero__cta hero-enter hero-enter--3">
+      <div class="hero__cta hero-enter hero-enter--2">
         <a class="btn btn--primary btn--lg" href={installHref}>
           {d.hero.primary}
           <Icon name={trailingArrow} size={16} class="btn__arrow" />
         </a>
-        <a class="btn btn--secondary btn--lg" href={GITHUB_URL} rel="noopener">{d.hero.secondary}</a>
-      </div>
-
-      <div class="hero__store hero-enter hero-enter--4">
-        <a class="dl-btn" href={playStore.href} rel="noopener" data-loading>
-          <span class="dl-btn__icon"><Icon name="play" size={20} /></span>
-          <span class="dl-btn__stack">
-            <span class="dl-btn__micro">{playStore.micro}</span>
-            <span class="dl-btn__main">{playStore.main}</span>
-          </span>
-        </a>
-        <a class="dl-btn" href={githubStore.href} rel="noopener" data-loading>
-          <span class="dl-btn__icon"><Icon name="github" size={20} /></span>
-          <span class="dl-btn__stack">
-            <span class="dl-btn__micro">{lang === 'ar' ? 'كل الحزم' : 'All packages'}</span>
-            <span class="dl-btn__main">GitHub Releases</span>
-          </span>
+        <a class="btn btn--ghost btn--lg" href={GITHUB_URL} rel="noopener">
+          {d.hero.secondary}
+          <Icon name={trailingArrow} size={14} class="btn__arrow" />
         </a>
       </div>
 
-      <p class="hero__trust hero-enter hero-enter--5">{d.hero.trust}</p>
-    </div>
-
-    <div class="hero__visual hero-enter hero-enter--4" aria-hidden="true">
-      <div class="mockup">
-        <div class="mockup__monitor">
-          <div class="mockup__windowbar">
-            <span class="mockup__dot dot--danger"></span>
-            <span class="mockup__dot dot--warning"></span>
-            <span class="mockup__dot dot--success"></span>
-            <span class="mockup__title">orbiscreen · display 2</span>
-            <span class="mockup__res"><span class="mockup__res-full">1920x1080 · 60Hz</span><span class="mockup__res-short">1080p · 60Hz</span></span>
-          </div>
-          <div class="mockup__desktop">
-            <div class="mockup__pane">
-              <span class="mockup__bar"></span>
-              <span class="mockup__bar"></span>
-              <span class="mockup__bar"></span>
-              <span class="mockup__pane-foot"><span class="mockup__codec">H.264 NVENC</span></span>
-            </div>
-            <div class="mockup__pane mockup__pane--extended">
-              <span class="mockup__bar mockup__bar--accent"></span>
-              <span class="mockup__bar"></span>
-              <span class="mockup__bar"></span>
-              <span class="mockup__pane-foot">
-                <span class="mockup__badge">Extended</span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <span class="mockup__stand"></span>
-        <span class="mockup__base"></span>
-
-        <div class="mockup__tablet">
-          <div class="mockup__screen">
-            <span></span>
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-        </div>
-
-        <span class="mockup__link"></span>
-
-        <span class="mockup__chip" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-          <span class="mockup__chip-dot"></span>
-          {lang === 'ar' ? '2-4 ms · النقل' : '2-4 ms transport'}
-        </span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="trust" aria-label={lang === 'ar' ? 'المنصات المدعومة' : 'Supported platforms'}>
-  <div class="container">
-    <div class="trust__row" data-reveal>
-      {trustChips.map((chip) => (
-        <span class:list={['chip', chip.mono && 'chip--mono']}>
-          <span class:list={['chip__dot', chip.dot]}></span>
-          {chip.label}
-        </span>
-      ))}
+      <p class="hero__trust hero-enter hero-enter--3">{d.hero.trust}</p>
     </div>
   </div>
 </section>
 
 <section class="caps">
   <div class="container">
-    <div class="caps__head">
-      <p class="eyebrow">{d.capabilities.eyebrow}</p>
-      <h2 class="caps__title">{d.capabilities.title}</h2>
-    </div>
+    <h2 class="caps__title">{d.capabilities.title}</h2>
     <div class="bento">
       {d.capabilities.tiles.map((tile, index) => (
-        <article class:list={['tile', index === 0 && 'tile--feature']} data-reveal data-sheen>
-          <span class="tile__icon"><Icon name={tile.icon} size={index === 0 ? 22 : 20} /></span>
-          <h3 class="tile__title">{tile.title}</h3>
+        <article class:list={['tile', index === 0 && 'tile--feature']} data-reveal>
+          <div class="tile__head">
+            <span class="tile__icon"><Icon name={tile.icon} size={20} /></span>
+            <h3 class="tile__title">{tile.title}</h3>
+          </div>
           <p class="tile__body">{tile.body}</p>
         </article>
       ))}
@@ -167,28 +69,27 @@ const contributingHref = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`;
 
 <section class="hiw">
   <div class="container">
-    <div class="hiw__head">
-      <p class="eyebrow">{d.howItWorks.eyebrow}</p>
-      <h2 class="hiw__title">{d.howItWorks.title}</h2>
-    </div>
+    <h2 class="hiw__title">{d.howItWorks.title}</h2>
     <div class="steps">
-      {d.howItWorks.steps.map((step) => (
+      {d.howItWorks.steps.map((step, index) => (
         <article class="step" data-reveal>
-          <span class="step__num">{step.num}</span>
-          <h3 class="step__title">{step.title}</h3>
+          <div class="step__head">
+            <span class="step__icon"><Icon name={stepIcons[index]} size={18} /></span>
+            <span class="step__num">{step.num}</span>
+            <h3 class="step__title">{step.title}</h3>
+          </div>
           <p class="step__body">{step.body}</p>
-          <p class="step__mono" dir="ltr">{step.mono}</p>
+          {step.mono && <p class="step__mono" dir="ltr">{step.mono}</p>}
         </article>
       ))}
     </div>
-    <p class="hiw__footnote">{d.howItWorks.footnote}</p>
+    {d.howItWorks.footnote && <p class="hiw__footnote">{d.howItWorks.footnote}</p>}
   </div>
 </section>
 
 <section class="platform">
   <div class="container platform__grid">
     <div class="platform__intro">
-      <p class="eyebrow">{d.platform.eyebrow}</p>
       <h2 class="platform__title">{d.platform.title}</h2>
       <p class="platform__sub">{d.platform.sub}</p>
     </div>
@@ -224,10 +125,7 @@ const contributingHref = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`;
 
 <section class="perf">
   <div class="container">
-    <div class="perf__head">
-      <p class="eyebrow">{d.performance.eyebrow}</p>
-      <h2 class="perf__title">{d.performance.title}</h2>
-    </div>
+    <h2 class="perf__title">{d.performance.title}</h2>
     <div class="stats">
       {d.performance.stats.map((stat) => (
         <div class="stat" data-reveal>
@@ -241,10 +139,7 @@ const contributingHref = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`;
 
 <section class="install-landing" id="install">
   <div class="container install-landing__inner">
-    <div class="install-landing__head">
-      <p class="eyebrow">{d.install.eyebrow}</p>
-      <h2 class="install-landing__title">{d.install.title}</h2>
-    </div>
+    <h2 class="install-landing__title">{d.install.title}</h2>
 
     <InstallTabs lang={lang} methods={methods} compact />
 
@@ -260,7 +155,7 @@ const contributingHref = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`;
         <h2 class="oss__title">{d.oss.title}</h2>
         <p class="oss__body">{d.oss.body}</p>
         <div class="oss__actions">
-          <a class="btn btn--primary" href={GITHUB_URL} rel="noopener">
+          <a class="btn btn--secondary" href={GITHUB_URL} rel="noopener">
             <Icon name="github" size={18} />
             {d.oss.primary}
           </a>

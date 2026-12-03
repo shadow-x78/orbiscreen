@@ -13,12 +13,11 @@ import { GITHUB_URL, ISSUES_URL, type Lang } from '../lib/site';
 
 interface Props {
   lang: Lang;
-  eyebrow: string;
   title: string;
   lede: string;
 }
 
-const { lang, eyebrow, title, lede } = Astro.props;
+const { lang, title, lede } = Astro.props;
 const t = ui[lang];
 const prefix = lang === 'ar' ? '/ar' : '';
 
@@ -33,7 +32,6 @@ const groupLabels: Record<string, string> = {
 
 const start = lang === 'ar'
   ? {
-      eyebrow: 'ابدأ هنا',
       title: 'اختر مسارك.',
       items: [
         {
@@ -45,7 +43,7 @@ const start = lang === 'ar'
           ],
         },
         {
-          title: 'ثبّت واقرن عميلا',
+          title: 'ثبت واقرن عميلا',
           body: 'اختر حزمة توزيعتك، ثم اتصل بتطبيق Android أو المتصفح.',
           links: [
             { label: 'التثبيت', href: `${prefix}/install` },
@@ -53,7 +51,7 @@ const start = lang === 'ar'
           ],
         },
         {
-          title: 'دبّج البث',
+          title: 'دبج البث',
           body: 'تتبع إطارا من الالتقاط إلى فك الترميز، وافحص مسار الحزم عند ظهور زمن استجابة أو فقد.',
           links: [
             { label: 'نقل UDP', href: `${prefix}/docs/udp-transport` },
@@ -73,7 +71,6 @@ const start = lang === 'ar'
       ],
     }
   : {
-      eyebrow: 'Start here',
       title: 'Choose a path.',
       items: [
         {
@@ -142,7 +139,6 @@ const sections = Object.entries(groupLabels)
 
 <PageHead
   lang={lang}
-  eyebrow={eyebrow}
   title={title}
   lede={lede}
   breadcrumbs={[
@@ -159,7 +155,7 @@ const sections = Object.entries(groupLabels)
         {section.rows.map((row) => (
           <div class="docs-row">
             {row.map((card) => (
-              <a class="doc-card" href={card.href} data-reveal data-sheen>
+              <a class="doc-card" href={card.href} data-reveal>
                 <span class="doc-card__title">{card.title}</span>
                 <span class="doc-card__desc">{card.description}</span>
                 <span class="doc-card__meta">{card.meta}</span>
@@ -171,7 +167,6 @@ const sections = Object.entries(groupLabels)
     ))}
 
     <div class="docs-group">
-      <p class="eyebrow">{start.eyebrow}</p>
       <h2 class="docs-group__title">{start.title}</h2>
       <div class="docs-row">
         {start.items.map((item) => (

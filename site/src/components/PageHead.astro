@@ -15,19 +15,17 @@ interface Crumb {
 
 interface Props {
   lang: Lang;
-  eyebrow?: string;
   title: string;
   lede?: string;
   breadcrumbs?: Crumb[];
 }
 
-const { lang, eyebrow, title, lede, breadcrumbs } = Astro.props;
+const { lang, title, lede, breadcrumbs } = Astro.props;
 ---
 
 <section class="page-head">
   <div class="container page-head__inner">
     {breadcrumbs && <Breadcrumbs lang={lang} items={breadcrumbs} />}
-    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
     <h1 class="h1">{title}</h1>
     {lede && <p class="lede">{lede}</p>}
     <slot />

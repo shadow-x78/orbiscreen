@@ -76,11 +76,6 @@ const prepared = methods.map((method, index) => ({
     >
       <div class="terminal" dir="ltr">
         <div class="terminal__head">
-          <span class="terminal__dots" aria-hidden="true">
-            <span class="terminal__dot dot--danger"></span>
-            <span class="terminal__dot dot--warning"></span>
-            <span class="terminal__dot dot--success"></span>
-          </span>
           <span class="terminal__path">~/  bash</span>
           <button
             class="terminal__copy"
@@ -105,90 +100,4 @@ const prepared = methods.map((method, index) => ({
   ))}
 </div>
 
-<script>
-  function setup(root: HTMLElement) {
-    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-    const panels = Array.from(root.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
-    const row = root.querySelector<HTMLElement>('.tabs');
-    const pill = root.querySelector<HTMLElement>('.tabs__pill');
 
-    function placePill(active: HTMLElement | undefined) {
-      if (!row || !pill) return;
-      const first = tabs[0];
-      if (!active || !first) return;
-      const wrapped = Math.abs(active.offsetTop - first.offsetTop) > 1;
-      if (wrapped) {
-        pill.hidden = true;
-        row.dataset.pill = 'off';
-        return;
-      }
-      pill.hidden = false;
-      row.dataset.pill = 'ready';
-      pill.style.width = `${active.offsetWidth}px`;
-      pill.style.height = `${active.offsetHeight}px`;
-      pill.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
-    }
-
-    let activeId = tabs[0]?.dataset.tab || '';
-
-    function activate(id: string, focus: boolean) {
-      activeId = id;
-      let selected: HTMLButtonElement | undefined;
-      tabs.forEach((tab) => {
-        const on = tab.dataset.tab === id;
-        tab.setAttribute('aria-selected', String(on));
-        tab.tabIndex = on ? 0 : -1;
-        if (on) {
-          selected = tab;
-          if (focus) tab.focus();
-        }
-      });
-      panels.forEach((panel) => {
-        panel.hidden = panel.dataset.panel !== id;
-      });
-      placePill(selected);
-      const url = new URL(window.location.href);
-      url.hash = id;
-      history.replaceState(null, '', url);
-    }
-
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => activate(tab.dataset.tab || '', false));
-      tab.addEventListener('keydown', (event) => {
-        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-        event.preventDefault();
-        const rtl = row ? getComputedStyle(row).direction === 'rtl' : document.documentElement.dir === 'rtl';
-        const step = (event.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1);
-        const next = tabs[(index + step + tabs.length) % tabs.length];
-        activate(next.dataset.tab || '', true);
-      });
-    });
-
-    const initial = window.location.hash.replace('#', '');
-    if (initial && tabs.some((tab) => tab.dataset.tab === initial)) {
-      activate(initial, false);
-    } else {
-      activeId = tabs[0]?.dataset.tab || '';
-      placePill(tabs[0]);
-    }
-
-    let frame = 0;
-    const sync = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        const active =
-          tabs.find((tab) => tab.dataset.tab === activeId) ??
-          tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
-        placePill(active);
-      });
-    };
-    window.addEventListener('resize', sync);
-    window.addEventListener('load', sync, { once: true });
-    document.fonts?.ready.then(sync).catch(() => {});
-    window.requestAnimationFrame(sync);
-
-  }
-
-  document.querySelectorAll<HTMLElement>('[data-install-tabs]').forEach(setup);
-</script>
