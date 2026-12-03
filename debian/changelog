@@ -1,3 +1,11 @@
+orbiscreen (0.48.2~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.48.2 for Ubuntu noble.
+  * fix shared-display web streaming on GNOME and X11
+  * Bump version to 0.48.2 across all packages; Android versionCode 224.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Thu, 03 Dec 2026 23:06:03 +0300
+
 orbiscreen (0.48.1~ubuntunoble1) noble; urgency=medium
 
   * Release 0.48.1 for Ubuntu noble.

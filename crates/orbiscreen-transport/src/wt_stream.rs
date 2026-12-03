@@ -248,6 +248,13 @@ impl StreamAuth {
         }
         let registry = registry?;
         let client = registry.verify(credential)?;
+        if session.is_empty() && !has_displays {
+            return Some(Self::Paired {
+                credential: credential.to_string(),
+                client_id: client.client_id,
+                session_id: String::new(),
+            });
+        }
         if !has_displays || session.is_empty() || !registry.owns_session(&client.client_id, session)
         {
             return None;
@@ -270,7 +277,7 @@ impl StreamAuth {
                 registry
                     .verify(credential)
                     .is_some_and(|client| client.client_id == *client_id)
-                    && registry.owns_session(client_id, session_id)
+                    && (session_id.is_empty() || registry.owns_session(client_id, session_id))
             }),
         }
     }
@@ -704,6 +711,17 @@ mod tests {
         assert!(!auth.valid(None));
         registry.forget_session("owned-session");
         assert!(!auth.valid(Some(&registry)));
+    }
+
+    #[test]
+    fn paired_auth_allows_sessionless_shared_stream() {
+        let (registry, credential, _) = paired_registry();
+        let auth =
+            StreamAuth::authenticate(&credential, "shared", Some(&registry), "", false).unwrap();
+        assert!(auth.valid(Some(&registry)));
+        assert!(auth.accepts_attachment(""));
+        assert!(!auth.accepts_attachment("owned-session"));
+        assert!(!auth.valid(None));
     }
 
     #[test]

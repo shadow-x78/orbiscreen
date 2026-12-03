@@ -576,6 +576,7 @@ let holeWatchdog = null;
 let lastDelayMs = null;
 let infoTick = null;
 let displaySessionId = "";
+let sharedDisplay = false;
 const streamStats = new OrbiStats.StreamStats();
 const pendingPresent = [];
 let statsVisible = false;
@@ -1738,6 +1739,18 @@ function setVideoTransport(name) {
     updateInfoDisplay();
 }
 
+function fallbackToAu(reason) {
+    if (userDisconnected) return;
+    console.warn(`webtransport ${reason}; falling back to /au`);
+    try { if (wtWriter) wtWriter.close(); } catch (_) {}
+    try { if (wtTransport) wtTransport.close(); } catch (_) {}
+    wtWriter = null;
+    wtTransport = null;
+    startAuStream().catch((err) => {
+        scheduleReconnect(err.message || "au");
+    });
+}
+
 async function startAuStream() {
     setVideoTransport("HTTPS " + OrbiProtocol.ENDPOINTS.au);
     const params = new URLSearchParams();
@@ -1815,6 +1828,12 @@ async function startStream(opts = {}) {
     }
     if (!canPlayWebTransport()) {
         const s = playbackSupport();
+        if (s.annexb && s.videoDecoder) {
+            await startAuStream().catch((err) => {
+                scheduleReconnect(err.message || "au");
+            });
+            return;
+        }
         const missing = [
             !s.webTransport && "WebTransport",
             !s.annexb && "protocol helpers",
@@ -1837,7 +1856,10 @@ async function startStream(opts = {}) {
     const path = cfg.wt_path || "/orbiscreen";
     const hashB64 = cfg.cert_sha256;
     if (!port || !hashB64) {
-        setOverlayState("error", "Playback Error", "Host did not advertise WebTransport");
+        console.warn("host did not advertise WebTransport; using HTTPS AU stream");
+        await startAuStream().catch((err) => {
+            scheduleReconnect(err.message || "au");
+        });
         return;
     }
 
@@ -1909,6 +1931,10 @@ async function startStream(opts = {}) {
                         } else if (msg.type === "bye") {
                             if (wtTransport === transport && !userDisconnected) {
                                 console.info("host closed the stream");
+                                if (!displaySessionId) {
+                                    fallbackToAu("host said goodbye");
+                                    return;
+                                }
                                 scheduleReconnect("host said goodbye");
                             }
                         }
@@ -1917,6 +1943,10 @@ async function startStream(opts = {}) {
             } catch (err) {
                 if (wtTransport === transport) {
                     console.error("webtransport read:", err);
+                    if (!displaySessionId) {
+                        fallbackToAu("dropped without a display session");
+                        return;
+                    }
                     displaySessionId = "";
                     scheduleReconnect(err.message || "transport");
                 }
@@ -1962,6 +1992,10 @@ async function startStream(opts = {}) {
     } catch (err) {
         console.error("webtransport connect:", err);
         if (!authToken && tokenRow) tokenRow.classList.remove("hidden");
+        if (!displaySessionId) {
+            fallbackToAu("connect failed");
+            return;
+        }
         scheduleReconnect(err.message || "connect");
         return;
     }
@@ -1975,14 +2009,7 @@ async function startStream(opts = {}) {
         }
         if (!auFallback && !streamActive && Date.now() - wtStartedAt > 3500) {
             auFallback = true;
-            console.warn("webtransport produced no picture; falling back to /au");
-            try { if (wtWriter) wtWriter.close(); } catch (_) {}
-            try { if (wtTransport) wtTransport.close(); } catch (_) {}
-            wtWriter = null;
-            wtTransport = null;
-            startAuStream().catch((err) => {
-                scheduleReconnect(err.message || "au");
-            });
+            fallbackToAu("produced no picture");
             return;
         }
         if (!streamActive) return;
@@ -2047,13 +2074,21 @@ async function openDisplaySession() {
         if (response.status === 401 || response.status === 403) {
             authToken = "";
             displaySessionId = "";
+            sharedDisplay = false;
             showPairing("Credential rejected or revoked. Request host approval again.");
+            return;
+        }
+        if (response.status === 501) {
+            console.info("host uses a shared display; continuing without a display session");
+            displaySessionId = "";
+            sharedDisplay = true;
             return;
         }
         if (!response.ok) return;
         const data = await response.json();
         if (data && data.id) {
             displaySessionId = data.id;
+            sharedDisplay = false;
             if (Number.isFinite(data.width) && Number.isFinite(data.height)) {
                 displayWidth = data.width;
                 displayHeight = data.height;
@@ -2118,11 +2153,15 @@ async function start() {
     }
     pairingPanel.classList.add("hidden");
     displaySessionId = "";
+    sharedDisplay = false;
     await openDisplaySession();
     if (!authToken) return;
-    if (!displaySessionId) {
+    if (!displaySessionId && !sharedDisplay) {
         setOverlayState("error", "Session unavailable", "Could not open a display session. Reconnect to retry.");
         return;
+    }
+    if (!displaySessionId) {
+        console.warn("no per-client display session; using the shared stream");
     }
     updateInfoDisplay();
     startStream();

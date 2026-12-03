@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.48.2] - 2026-12-03
+
+### Fixed
+- **Web client on shared-display hosts.** `POST /api/session` returning 501 no longer stops the browser client. GNOME, X11, and other shared-display backends now continue with the shared stream.
+- **Session-less WebTransport.** A paired browser with no per-client display session can open WebTransport on shared-display hosts instead of being rejected at the hello.
+- **Fallback after WebTransport drops.** When the transport fails after connecting, the web client now switches to the HTTPS `/au` stream immediately instead of reconnecting in a loop.
+- **WebTransport unavailable.** Browsers without WebTransport, or hosts that do not advertise it, use `/au` instead of showing a playback error.
+
+### Changed
+- Version bumped to 0.48.2 across the Cargo workspace, Android (`versionCode` 224), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, F-Droid, Nix, and documentation badges.
+
 ## [v0.48.1] - 2026-12-03
 
 ### Fixed

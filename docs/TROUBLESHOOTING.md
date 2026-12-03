@@ -2,7 +2,7 @@
 
 # Troubleshooting - Orbiscreen
 
-[![Version](https://img.shields.io/badge/version-0.48.1-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.48.2-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -73,6 +73,7 @@
 - [Streaming: Stream error causes infinite reconnect flicker instead of detecting disconnect](#streaming-stream-error-causes-infinite-reconnect-flicker-instead-of-detecting-disconnect)
 - [Multi-Monitor / X11: Mouse cursor escapes virtual display to other physical screens](#multi-monitor--x11-mouse-cursor-escapes-virtual-display-to-other-physical-screens)
 - [Client shows the wrong screen (primary desktop instead of virtual display)](#client-shows-the-wrong-screen-primary-desktop-instead-of-virtual-display)
+- [Web client shows "Session unavailable" on GNOME or X11](#web-client-shows-session-unavailable-on-gnome-or-x11)
 - [Web client loads but shows no picture](#web-client-loads-but-shows-no-picture)
 - [No encoder available - stream starts but errors out (x264 missing)](#no-encoder-available---stream-starts-but-errors-out-x264-missing)
 - [401 Unauthorized from `/stream`, `/input` or `/api/control` (token)](#401-unauthorized-from-stream-input-or-apicontrol-token)
@@ -1100,7 +1101,7 @@ Some hardware decoders accept `configure()` with low-latency hints but reject
 software variants, and the failed decoder was not released.
 
 **Fix:**
-- Upgrade to Orbiscreen 0.48.1 or later. The USB/LAN and UDP Annex-B players now
+- Upgrade to Orbiscreen 0.48.2 or later. The USB/LAN and UDP Annex-B players now
   configure and start each variant together, so a start failure falls through
   from low-latency to plain to software and releases every failed codec.
 - If a device still shows a black screen, open **Settings > Video** and enable
@@ -1253,6 +1254,32 @@ The `evdi` kernel module is not loaded, so Orbiscreen falls back to primary-desk
 ---
 
 <a id="web-no-picture"></a>
+## Web client shows "Session unavailable" on GNOME or X11
+
+**Symptom:**
+The browser pairs successfully, then stops with "Session unavailable" and
+`POST /api/session` returns 501 with `per-client displays are not available`.
+The native Android app still streams the shared display.
+
+**Cause:**
+Shared-display backends do not create a per-client display session. The web
+client treated the 501 as fatal. A second failure existed in the WebTransport
+path: a paired browser with an empty session was rejected by the host, and
+when the transport dropped the page reconnected instead of using `/au`.
+
+**Fix:**
+- Upgrade to Orbiscreen 0.48.2 or later. The web client continues without a
+  display session, the host accepts a session-less WebTransport stream on
+  shared-display backends, and a dropped WebTransport falls back to `/au`
+  immediately.
+- The client also uses `/au` when WebTransport is unavailable or not
+  advertised.
+- If it still fails, check the browser console and
+  `journalctl --user -u orbiscreen` for `au attach failed` or
+  `unauthorized attachment`.
+
+---
+
 ## Web client loads but shows no picture
 
 **Symptom:**

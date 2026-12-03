@@ -1,0 +1,1 @@
+The web client now works on GNOME/X11 shared-display hosts. Session-less WebTransport is accepted, and a dropped transport falls back to the HTTPS /au stream. Includes the 0.48.1 Android decoder fixes.
