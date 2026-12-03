@@ -36,7 +36,7 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.47.0" date="2026-12-01">
+    <release version="0.47.0" date="2026-12-03">
       <description>
         <p>Host audio output and phone microphone over USB, with per-device ownership and automatic failover.</p>
         <p>Virtual audio devices are created on demand and removed when the last client disconnects or the daemon stops.</p>

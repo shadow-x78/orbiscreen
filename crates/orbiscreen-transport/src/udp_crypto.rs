@@ -12,7 +12,7 @@ pub const SEAL_OVERHEAD: usize = SEAL_HEADER_LEN + TAG_LEN;
 pub const DIR_CLIENT: u8 = 0;
 pub const DIR_HOST: u8 = 1;
 const REPLAY_WINDOW: u64 = 256;
-pub const UDP_KEY_TTL: Duration = Duration::from_secs(600);
+pub const UDP_KEY_TTL: Duration = Duration::from_secs(3600);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UdpSealKey {

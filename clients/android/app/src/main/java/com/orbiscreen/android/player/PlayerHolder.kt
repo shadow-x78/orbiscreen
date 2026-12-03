@@ -256,8 +256,12 @@ class PlayerHolder(
                 _player.value = null
                 scope.launch {
                     udpPlayer.event.collect { ev ->
-                        if (ev is StreamEvent.Disconnected && ev.reason.contains("Host closed session")) {
-                            onUdpSessionClosed()
+                        if (ev is StreamEvent.Disconnected) {
+                            when {
+                                ev.reason.contains("Host closed session") -> onUdpSessionClosed()
+                                ev.reason.contains("UDP host timed out") -> handleFailure(-1, ev.reason)
+                                else -> _event.value = ev
+                            }
                         } else {
                             _event.value = ev
                         }
@@ -738,9 +742,13 @@ class PlayerHolder(
             } else {
                 target.session
             }
-            var udp = target.udp?.takeIf { it.sessionId == session?.id }
-            if (udp == null && session != null) {
-                udp = udpKeyIssuer?.invoke(session) ?: udp
+            var udp = if (session != null) {
+                udpKeyIssuer?.invoke(session)
+            } else {
+                null
+            }
+            if (udp == null) {
+                udp = target.udp?.takeIf { it.sessionId == session?.id }
             }
             buildInternal(
                 target.host,

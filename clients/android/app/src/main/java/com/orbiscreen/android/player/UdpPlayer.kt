@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "Orbi.Udp"
-private const val HOST_TIMEOUT_MS = 4_000L
+private const val HOST_TIMEOUT_MS = 12_000L
 
 private val idrHttp: OkHttpClient = OkHttpClient.Builder()
     .connectTimeout(2, TimeUnit.SECONDS)

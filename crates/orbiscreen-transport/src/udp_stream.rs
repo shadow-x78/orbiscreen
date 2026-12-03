@@ -20,7 +20,7 @@ pub const BASE_DATAGRAM: usize = 1200;
 pub const DEFAULT_MAX_DATAGRAM: usize = 1472;
 pub const DEFAULT_MAX_CLIENTS: usize = 8;
 pub const MAX_PAYLOAD: usize = BASE_DATAGRAM - VIDEO_HEADER_LEN;
-const CLIENT_TTL: Duration = Duration::from_secs(5);
+const CLIENT_TTL: Duration = Duration::from_secs(15);
 const PROBE_TIMEOUT: Duration = Duration::from_millis(250);
 const MAX_PROBE_ATTEMPTS: u8 = 3;
 const PROBE_STEP: usize = 16;
@@ -1091,18 +1091,35 @@ async fn handle_incoming(buf: &[u8], addr: SocketAddr, ctx: &IncomingCtx<'_>) {
                 return;
             }
             let joining = !map.contains_key(&addr);
+            let rekey = !joining && map.get(&addr).and_then(|client| client.key_id) != Some(key_id);
+            if rekey {
+                if let Some(old) = map.get_mut(&addr) {
+                    if let Some(task) = old.video_task.take() {
+                        task.abort();
+                    }
+                }
+                let old_session = map.get_mut(&addr).and_then(|client| client.session.take());
+                if let (Some(ctl), Some(id)) = (ctx.displays, old_session) {
+                    ctl.detach(&id).await;
+                }
+            }
             let client = map.entry(addr).or_insert_with(|| new_client(ctx.limits));
             client.last_seen = Instant::now();
             client.prune_pending = None;
-            if joining {
+            let reattach = joining || rekey;
+            if reattach {
                 client.key_id = Some(key_id);
-                ctx.stats.client_started();
-                info!(
-                    %addr,
-                    start = client.pmtu.confirmed(),
-                    payload = client.pmtu.video_payload(),
-                    "UDP client joined"
-                );
+                if joining {
+                    ctx.stats.client_started();
+                    info!(
+                        %addr,
+                        start = client.pmtu.confirmed(),
+                        payload = client.pmtu.video_payload(),
+                        "UDP client joined"
+                    );
+                } else {
+                    info!(%addr, "UDP client rekeyed");
+                }
                 if let Some(ctl) = ctx.displays {
                     match ctl.attach(session.clone(), None).await {
                         Ok(att) => {
@@ -1130,7 +1147,7 @@ async fn handle_incoming(buf: &[u8], addr: SocketAddr, ctx: &IncomingCtx<'_>) {
             if let Some(ack) = ctx.keys.seal_host(&send_id, &encode_hello_ack()) {
                 let _ = send_datagram(ctx.sock, &ack, addr, ctx.limits).await;
             }
-            if joining {
+            if reattach {
                 if client.pmtu.current_probe().is_some() {
                     send_probe(ctx.sock, addr, client, ctx.limits, ctx.keys).await;
                 }
