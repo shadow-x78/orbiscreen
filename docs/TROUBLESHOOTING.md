@@ -2,7 +2,7 @@
 
 # Troubleshooting - Orbiscreen
 
-[![Version](https://img.shields.io/badge/version-0.48.2-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.48.3-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -32,6 +32,7 @@
 - [UDP video stutters while HTTP video is fine](#udp-video-stutters-while-http-video-is-fine)
 - [Cannot pair: the request arrives with no way to accept it](#cannot-pair-the-request-arrives-with-no-way-to-accept-it)
 - [GNOME / Wayland (Mutter) shows no picture](#gnome--wayland-mutter-shows-no-picture)
+- [GNOME portal capture stays at 60 Hz](#gnome-portal-capture-stays-at-60-hz)
 - [sway / Hyprland reports a capture backend that never starts](#sway--hyprland-reports-a-capture-backend-that-never-starts)
 - [COSMIC (cosmic-comp) does not offer a capture backend](#cosmic-cosmic-comp-does-not-offer-a-capture-backend)
 - [X11: the cursor escapes the virtual display](#x11-the-cursor-escapes-the-virtual-display)
@@ -462,6 +463,33 @@ wayland display of its own:
 echo "$WAYLAND_DISPLAY" "$XDG_SESSION_TYPE"
 ```
 See the GNOME section of `docs/DE_SUPPORT.md` for the portal flow.
+
+---
+
+<a id="gnome-portal-refresh"></a>
+## GNOME portal capture stays at 60 Hz
+
+**Symptom:**
+`orbiscreen display set 2560x1600@90` and the daemon log shows 90 Hz, but
+Mutter's virtual monitor is created at 60 Hz and capture stays near 60 fps.
+`pw-dump` shows the Orbiscreen input node with no maximum framerate, and
+Mutter negotiates `maxFramerate 60/1`.
+
+**Cause:**
+The portal PipeWire pipeline did not pass the configured refresh rate into
+caps negotiation. Without a `max-framerate` constraint, Mutter kept its
+default of 60 Hz.
+
+**Fix:**
+- Upgrade to Orbiscreen 0.48.3 or later. The portal pipeline now negotiates
+  `video/x-raw,max-framerate=<hz>/1` before `videoconvert`, without pinning
+  the format and breaking DMA-BUF capture.
+- Restart the daemon and reconnect the client after changing the display mode.
+- Confirm the mode and the negotiated stream:
+```bash
+orbiscreen doctor
+pw-dump | grep -A5 'Stream/Input/Video'
+```
 
 ---
 
@@ -1101,7 +1129,7 @@ Some hardware decoders accept `configure()` with low-latency hints but reject
 software variants, and the failed decoder was not released.
 
 **Fix:**
-- Upgrade to Orbiscreen 0.48.2 or later. The USB/LAN and UDP Annex-B players now
+- Upgrade to Orbiscreen 0.48.3 or later. The USB/LAN and UDP Annex-B players now
   configure and start each variant together, so a start failure falls through
   from low-latency to plain to software and releases every failed codec.
 - If a device still shows a black screen, open **Settings > Video** and enable
@@ -1268,7 +1296,7 @@ path: a paired browser with an empty session was rejected by the host, and
 when the transport dropped the page reconnected instead of using `/au`.
 
 **Fix:**
-- Upgrade to Orbiscreen 0.48.2 or later. The web client continues without a
+- Upgrade to Orbiscreen 0.48.3 or later. The web client continues without a
   display session, the host accepts a session-less WebTransport stream on
   shared-display backends, and a dropped WebTransport falls back to `/au`
   immediately.

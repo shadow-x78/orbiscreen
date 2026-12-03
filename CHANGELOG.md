@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.48.3] - 2026-12-03
+
+### Fixed
+- **GNOME portal refresh rate.** The PipeWire capture pipeline now passes `video/x-raw,max-framerate=<hz>/1` to `pipewiresrc` before `videoconvert`, so Mutter creates the virtual monitor at the configured refresh rate instead of defaulting to 60 Hz.
+- **DMA-BUF capture remains available.** The new constraint only limits the frame rate. It does not pin the pixel format before `videoconvert`, so the portal stream can still negotiate DMA-BUF buffers.
+- **KWin virtual output capture.** The KWin path also passes its configured refresh rate into the same PipeWire pipeline.
+
+### Changed
+- Version bumped to 0.48.3 across the Cargo workspace, Android (`versionCode` 225), Qt GUI, PKGBUILD, Debian, COPR, Flatpak, F-Droid, Nix, and documentation badges.
+
 ## [v0.48.2] - 2026-12-03
 
 ### Fixed

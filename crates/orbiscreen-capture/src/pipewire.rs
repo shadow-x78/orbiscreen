@@ -18,6 +18,7 @@ pub(crate) struct PipewireSpec {
     pub node_id: u32,
     pub width: u32,
     pub height: u32,
+    pub refresh_rate_hz: u32,
     pub activity: Option<Arc<AtomicU64>>,
 }
 
@@ -124,8 +125,13 @@ fn pipeline_description(spec: &PipewireSpec) -> String {
         ),
         None => format!("pipewiresrc path={} do-timestamp=true", spec.node_id),
     };
+    let framerate = if spec.refresh_rate_hz > 0 {
+        format!(" ! video/x-raw,max-framerate={}/1", spec.refresh_rate_hz)
+    } else {
+        String::new()
+    };
     format!(
-        "{source} \
+        "{source}{framerate} \
          ! videoconvert n-threads=4 \
          ! videoscale \
          ! video/x-raw,format=BGRA,width={},height={} \
@@ -385,11 +391,22 @@ mod tests {
     use super::*;
 
     fn spec(node_id: u32, fd: Option<i32>, width: u32, height: u32) -> PipewireSpec {
+        spec_hz(node_id, fd, width, height, 60)
+    }
+
+    fn spec_hz(
+        node_id: u32,
+        fd: Option<i32>,
+        width: u32,
+        height: u32,
+        refresh_rate_hz: u32,
+    ) -> PipewireSpec {
         PipewireSpec {
             node_id,
             fd,
             width,
             height,
+            refresh_rate_hz,
             activity: None,
         }
     }
@@ -402,14 +419,36 @@ mod tests {
             .next()
             .unwrap_or_default();
         assert!(
-            !before_convert.contains("video/x-raw"),
-            "a capsfilter before videoconvert pins the format and stops a DMA-BUF \
+            !before_convert.contains("format="),
+            "a capsfilter that pins the format before videoconvert stops a DMA-BUF \
              portal stream from fixing caps; the sink may stay in PAUSED"
         );
         assert!(
             !pipeline_str.contains("always-copy"),
             "always-copy is deprecated and does not widen caps"
         );
+    }
+
+    #[test]
+    fn the_pipeline_passes_the_refresh_rate_to_pipewire() {
+        let pipeline_str = pipeline_description(&spec_hz(87, None, 1920, 1080, 90));
+        let before_convert = pipeline_str
+            .split("videoconvert")
+            .next()
+            .unwrap_or_default();
+        assert!(
+            before_convert.contains("max-framerate=90/1"),
+            "Mutter creates its virtual monitor from the negotiated max framerate"
+        );
+        assert!(!before_convert.contains("format="));
+    }
+
+    #[test]
+    fn the_pipeline_parses_with_a_refresh_rate() {
+        gstreamer::init().expect("gst init");
+        let pipeline_str = pipeline_description(&spec_hz(87, None, 1920, 1080, 90));
+        let pipeline = gstreamer::parse::launch(&pipeline_str).expect("pipeline parses");
+        drop(pipeline);
     }
 
     #[test]

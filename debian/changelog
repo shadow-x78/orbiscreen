@@ -1,3 +1,11 @@
+orbiscreen (0.48.3~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.48.3 for Ubuntu noble.
+  * pass the configured refresh rate to GNOME portal capture
+  * Bump version to 0.48.3 across all packages; Android versionCode 225.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Fri, 04 Dec 2026 00:13:05 +0300
+
 orbiscreen (0.48.2~ubuntunoble1) noble; urgency=medium
 
   * Release 0.48.2 for Ubuntu noble.

@@ -2,7 +2,7 @@
 
 # استكشاف الأخطاء وإصلاحها - Orbiscreen
 
-[![الإصدار](https://img.shields.io/badge/version-0.48.2-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.48.3-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -32,6 +32,7 @@
 - [فيديو UDP يتقطع بينما فيديو HTTP سليم](#فيديو-udp-يتقطع-بينما-فيديو-http-سليم)
 - [لا يمكن الاقتران لأن الطلب يصل دون وسيلة لقبوله](#لا-يمكن-الاقتران-لأن-الطلب-يصل-دون-وسيلة-لقبوله)
 - [GNOME / Wayland (Mutter) لا يعرض أي صورة](#gnome--wayland-mutter-لا-يعرض-أي-صورة)
+- [التقاط بوابة GNOME يبقى عند 60 Hz](#التقاط-بوابة-gnome-يبقى-عند-60-hz)
 - [sway / Hyprland يبلغ عن محرك التقاط لا يبدأ أبدا](#sway--hyprland-يبلغ-عن-محرك-التقاط-لا-يبدأ-أبدا)
 - [COSMIC (cosmic-comp) لا يوفر محرك التقاط](#cosmic-cosmic-comp-لا-يوفر-محرك-التقاط)
 - [X11: يهرب المؤشر من الشاشة الافتراضية](#x11-يهرب-المؤشر-من-الشاشة-الافتراضية)
@@ -394,6 +395,32 @@ export ORBISCREEN_UDP_MAX_CLIENTS=8
 echo "$WAYLAND_DISPLAY" "$XDG_SESSION_TYPE"
 ```
 انظر قسم GNOME في `docs/DE_SUPPORT.md` لمسار البوابة.
+
+---
+
+<a id="gnome-portal-refresh"></a>
+## التقاط بوابة GNOME يبقى عند 60 Hz
+
+**العرض:**
+`orbiscreen display set 2560x1600@90` ويعرض سجل الخدمة 90 Hz، لكن شاشة
+Mutter الافتراضية تنشأ عند 60 Hz ويبقى الالتقاط قرب 60 إطارا في الثانية.
+يعرض `pw-dump` عقدة إدخال Orbiscreen بلا حد أقصى لمعدل الإطارات، وتتفاوض
+Mutter على `maxFramerate 60/1`.
+
+**السبب:**
+لم يكن مسار PipeWire للبوابة يمرر معدل التحديث المضبوط إلى تفاوض caps. بدون
+قيد `max-framerate`، احتفظت Mutter بالقيمة الافتراضية 60 Hz.
+
+**الإصلاح:**
+- حدث إلى Orbiscreen 0.48.3 أو أحدث. يتفاوض مسار البوابة الآن على
+  `video/x-raw,max-framerate=<hz>/1` قبل `videoconvert`، دون تثبيت الصيغة
+  وإيقاف التقاط DMA-BUF.
+- أعد تشغيل الخدمة وأعد اتصال العميل بعد تغيير وضع العرض.
+- تحقق من الوضع والبث المتفاوض عليه:
+```bash
+orbiscreen doctor
+pw-dump | grep -A5 'Stream/Input/Video'
+```
 
 ---
 
@@ -939,7 +966,7 @@ MediaCodec: Codec reported err 0xfffffff4/NO_MEMORY ... while in state 5/STARTIN
 بعض مفككات الترميز العتادية تقبل `configure()` مع تلميحات زمن الوصول المنخفض، لكنها ترفض `start()` بخطأ `NO_MEMORY`. الإصدارات الأقدم لم تكن تجرب بديلا إلا عند فشل `configure()`، لذلك توقفت السلسلة قبل `hw-plain` و`hw-nostart` والبرمجي، ولم تكن تحرر المفكك الفاشل.
 
 **الإصلاح:**
-- حدث إلى Orbiscreen 0.48.2 أو أحدث. أصبحت مشغلات USB/LAN وUDP Annex-B تجري `configure()` و`start()` معا لكل بديل، لذلك ينتقل فشل البدء من منخفض الزمن إلى العادي إلى البرمجي، ويحرر كل مفكك فاشل.
+- حدث إلى Orbiscreen 0.48.3 أو أحدث. أصبحت مشغلات USB/LAN وUDP Annex-B تجري `configure()` و`start()` معا لكل بديل، لذلك ينتقل فشل البدء من منخفض الزمن إلى العادي إلى البرمجي، ويحرر كل مفكك فاشل.
 - إذا استمرت الشاشة السوداء، افتح **Settings > Video** وفعل **Force software decoder**، ثم أعد الاتصال. يستخدم هذا `c2.android.avc.decoder` ويتجنب مفكك الترميز الخاص بالشركة.
 - اجمع `adb logcat -s Orbi.Usb:* Orbi.Udp:*` إذا استمرت المشكلة. تسجل المحاولة الآن نوع الاستثناء ورسالته.
 
@@ -1101,7 +1128,7 @@ USB يستخدم Android Open Accessory وليس `adb reverse`. تأكد من:
 الاتصال بدل استخدام `/au`.
 
 **الإصلاح:**
-- حدث إلى Orbiscreen 0.48.2 أو أحدث. يستمر عميل الويب دون جلسة عرض، ويقبل
+- حدث إلى Orbiscreen 0.48.3 أو أحدث. يستمر عميل الويب دون جلسة عرض، ويقبل
   المضيف بث WebTransport بلا جلسة على واجهات الشاشة المشتركة، ويعود تلقائيا
   إلى `/au` عند سقوط WebTransport.
 - يستخدم العميل `/au` أيضا عندما يكون WebTransport غير متاح أو غير معلن.

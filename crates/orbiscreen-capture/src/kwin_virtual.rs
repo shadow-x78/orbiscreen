@@ -817,6 +817,7 @@ impl KwinVirtualCapture {
             node_id,
             width: spec.width,
             height: spec.height,
+            refresh_rate_hz: spec.refresh_hz,
             activity: Some(Arc::clone(&activity)),
         })
         .map_err(KwinVirtualError::Wayland)?;

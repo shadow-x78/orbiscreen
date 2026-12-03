@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.48.2
+%global version 0.48.3
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -153,6 +153,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Thu Dec 03 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.3-1
+- Release 0.48.3: pass the configured refresh rate to GNOME portal capture
+
 * Thu Dec 03 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.2-1
 - Release 0.48.2: fix shared-display web streaming on GNOME and X11
 

@@ -17,6 +17,7 @@ use orbiscreen_core::frame::CapturedFrame;
 pub struct WaylandCaptureSpec {
     pub width: u32,
     pub height: u32,
+    pub refresh_rate_hz: u32,
 }
 
 #[derive(Debug, Error)]
@@ -121,7 +122,7 @@ pub struct WaylandCapture {
 }
 
 impl WaylandCapture {
-    #[instrument(skip_all, fields(width = spec.width, height = spec.height))]
+    #[instrument(skip_all, fields(width = spec.width, height = spec.height, refresh_hz = spec.refresh_rate_hz))]
     pub async fn open(spec: WaylandCaptureSpec) -> Result<Self, WaylandCaptureError> {
         let screencast = Screencast::new()
             .await
@@ -169,6 +170,7 @@ impl WaylandCapture {
             node_id,
             width: spec.width,
             height: spec.height,
+            refresh_rate_hz: spec.refresh_rate_hz,
             activity: None,
         })
         .map_err(WaylandCaptureError::Dbus)?;
@@ -229,6 +231,7 @@ mod tests {
         let spec = WaylandCaptureSpec {
             width: 1920,
             height: 1080,
+            refresh_rate_hz: 60,
         };
         assert_eq!(spec.width * spec.height, 1920 * 1080);
     }
