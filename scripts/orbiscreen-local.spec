@@ -17,8 +17,8 @@ Summary:        Turn Android devices into high-performance secondary monitors fo
 License:        GPL-3.0-or-later
 URL:            https://github.com/shadow-x78/orbiscreen
 
-Requires:       gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free curl libevdev libxkbcommon qt6-qtbase qt6-qtwayland
-Recommends:     gstreamer1-plugins-ugly-free
+Requires:       gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-libav curl libevdev libxkbcommon qt6-qtbase qt6-qtwayland
+Recommends:     gstreamer1-plugins-ugly
 
 %description
 Orbiscreen turns Android tablets and phones into high-performance
