@@ -149,4 +149,28 @@ out.extend(_flush(block))
 open("Cargo.lock", "w", encoding="utf-8").write("".join(out))
 PYLOCK
 
+source_tmp="$(mktemp -d)"
+trap 'rm -rf "$source_tmp"' EXIT
+scripts/package-source.sh "$version" "$source_tmp" >/dev/null
+source_sum="$(sha256sum "${source_tmp}/orbiscreen-${version}.tar.gz" | awk '{print $1}')"
+python3 - "$version" "$source_sum" <<'PY'
+import re, sys
+version, checksum = sys.argv[1:3]
+source_line = 'source=("${pkgname}-${pkgver}.tar.gz::${_repo}/releases/download/v${pkgver}/${pkgname}-${pkgver}.tar.gz")'
+text = open("PKGBUILD", encoding="utf-8").read()
+text = re.sub(r"^source=.*$", lambda _: source_line, text, count=1, flags=re.M)
+text = re.sub(r"^sha256sums=\('[0-9a-f]{64}'\)$", lambda _: f"sha256sums=('{checksum}')", text, count=1, flags=re.M)
+open("PKGBUILD", "w", encoding="utf-8").write(text)
+text = open(".SRCINFO", encoding="utf-8").read()
+text = re.sub(
+    r"^\tsource = .*$",
+    lambda _: f"\tsource = orbiscreen-{version}.tar.gz::https://github.com/shadow-x78/orbiscreen/releases/download/v{version}/orbiscreen-{version}.tar.gz",
+    text,
+    count=1,
+    flags=re.M,
+)
+text = re.sub(r"^\tsha256sums = .*$", lambda _: f"\tsha256sums = {checksum}", text, count=1, flags=re.M)
+open(".SRCINFO", "w", encoding="utf-8").write(text)
+PY
+
 echo "set-version: ${previous} -> ${version} (Android versionCode ${previous_code} -> ${code})"

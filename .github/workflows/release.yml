@@ -297,6 +297,18 @@ jobs:
           sha256sum orbiscreen-x86_64.AppImage > orbiscreen-x86_64.AppImage.sha256
           sha256sum orbiscreen-android-release.apk > orbiscreen-android-release.apk.sha256
 
+      - name: Build AUR source archive
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          scripts/package-source.sh "$VERSION" .
+          expected="$(sed -n "s/^sha256sums=('\([0-9a-f]\{64\}\)')$/\1/p" PKGBUILD)"
+          actual="$(sha256sum "orbiscreen-${VERSION}.tar.gz" | awk '{print $1}')"
+          if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+            echo "::error::AUR source archive checksum does not match PKGBUILD ($expected != $actual)"
+            exit 1
+          fi
+          sha256sum "orbiscreen-${VERSION}.tar.gz" > "orbiscreen-${VERSION}.tar.gz.sha256"
+
       - name: Extract Release Notes
         id: extract_notes
         run: |
@@ -317,6 +329,7 @@ jobs:
         with:
           subject-path: |
             orbiscreen-linux-x86_64.tar.gz
+            orbiscreen-[0-9]*.tar.gz
             orbiscreen_amd64.deb
             orbiscreen_x86_64.rpm
             orbiscreen-*.AppImage
@@ -329,6 +342,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
+          VERSION="${GITHUB_REF_NAME#v}"
 
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             echo "Creating GitHub Release for $TAG..."
@@ -346,6 +360,8 @@ jobs:
           RELEASE_ASSETS=(
             "orbiscreen-linux-x86_64.tar.gz"
             "orbiscreen-linux-x86_64.tar.gz.sha256"
+            "orbiscreen-${VERSION}.tar.gz"
+            "orbiscreen-${VERSION}.tar.gz.sha256"
             "orbiscreen_amd64.deb"
             "orbiscreen_amd64.deb.sha256"
             "orbiscreen_x86_64.rpm"
