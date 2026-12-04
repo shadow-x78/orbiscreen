@@ -300,6 +300,10 @@ jobs:
       - name: Build AUR source archive
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          if ! grep -q '/releases/download/' PKGBUILD; then
+            echo "PKGBUILD uses a legacy source URL; skipping deterministic AUR archive"
+            exit 0
+          fi
           scripts/package-source.sh "$VERSION" .
           expected="$(sed -n "s/^sha256sums=('\([0-9a-f]\{64\}\)')$/\1/p" PKGBUILD)"
           actual="$(sha256sum "orbiscreen-${VERSION}.tar.gz" | awk '{print $1}')"
@@ -329,7 +333,6 @@ jobs:
         with:
           subject-path: |
             orbiscreen-linux-x86_64.tar.gz
-            orbiscreen-[0-9]*.tar.gz
             orbiscreen_amd64.deb
             orbiscreen_x86_64.rpm
             orbiscreen-*.AppImage
@@ -360,8 +363,6 @@ jobs:
           RELEASE_ASSETS=(
             "orbiscreen-linux-x86_64.tar.gz"
             "orbiscreen-linux-x86_64.tar.gz.sha256"
-            "orbiscreen-${VERSION}.tar.gz"
-            "orbiscreen-${VERSION}.tar.gz.sha256"
             "orbiscreen_amd64.deb"
             "orbiscreen_amd64.deb.sha256"
             "orbiscreen_x86_64.rpm"
@@ -372,6 +373,10 @@ jobs:
             "orbiscreen-android-release.apk.sha256"
             "orbiscreen-android-release-fdroid.apk"
           )
+
+          if [ -f "orbiscreen-${VERSION}.tar.gz" ]; then
+            RELEASE_ASSETS+=("orbiscreen-${VERSION}.tar.gz" "orbiscreen-${VERSION}.tar.gz.sha256")
+          fi
 
           for asset in "${RELEASE_ASSETS[@]}"; do
             echo "Uploading $asset..."
