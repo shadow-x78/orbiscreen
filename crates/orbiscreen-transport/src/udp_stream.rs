@@ -1372,7 +1372,8 @@ mod tests {
             &key,
             &crate::udp_crypto::nonce(crate::udp_crypto::DIR_CLIENT, 1),
             &encode_bye(Some("other-session")),
-        );
+        )
+        .expect("seal");
         handle_incoming(&bye, addr, &ctx).await;
         assert!(
             matches!(commands_rx.try_recv().unwrap(), crate::DisplayCommand::Detach { id } if id == "attached-session")
@@ -1413,7 +1414,8 @@ mod tests {
             &key,
             &crate::udp_crypto::nonce(crate::udp_crypto::DIR_CLIENT, 1),
             &encode_hello_session("shared", Some("sess")),
-        );
+        )
+        .expect("seal");
         handle_incoming(&shared, addr, &ctx).await;
         assert!(clients.lock().await.is_empty());
 
@@ -1421,7 +1423,8 @@ mod tests {
             &key,
             &crate::udp_crypto::nonce(crate::udp_crypto::DIR_CLIENT, 2),
             &encode_hello_session(&crate::udp_crypto::key_id_hex(&key.id), Some("other")),
-        );
+        )
+        .expect("seal");
         handle_incoming(&wrong_session, addr, &ctx).await;
         assert!(clients.lock().await.is_empty());
 
@@ -1429,7 +1432,8 @@ mod tests {
             &key,
             &crate::udp_crypto::nonce(crate::udp_crypto::DIR_CLIENT, 3),
             &encode_hello_session(&crate::udp_crypto::key_id_hex(&key.id), Some("sess")),
-        );
+        )
+        .expect("seal");
         handle_incoming(&hello, addr, &ctx).await;
         assert_eq!(clients.lock().await.len(), 1);
         let mut buf = vec![0u8; 256];

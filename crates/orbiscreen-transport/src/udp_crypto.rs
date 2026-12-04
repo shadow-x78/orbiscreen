@@ -70,22 +70,20 @@ pub fn hello_token_matches(token: &str, key_id: &[u8; 16]) -> bool {
     diff == 0
 }
 
-pub fn seal(key: &UdpSealKey, nonce_bytes: &[u8; NONCE_LEN], plaintext: &[u8]) -> Vec<u8> {
+pub fn seal(key: &UdpSealKey, nonce_bytes: &[u8; NONCE_LEN], plaintext: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(SEAL_HEADER_LEN + plaintext.len() + TAG_LEN);
     out.extend_from_slice(SEAL_MAGIC);
     out.extend_from_slice(&key.id);
     out.extend_from_slice(nonce_bytes);
     let header = out.clone();
     let mut body = plaintext.to_vec();
-    let sealing = LessSafeKey::new(
-        UnboundKey::new(&AES_256_GCM, &key.secret).expect("AES-256 key is 32 bytes"),
-    );
-    let nonce = Nonce::try_assume_unique_for_key(nonce_bytes).expect("nonce is 12 bytes");
+    let sealing = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &key.secret).ok()?);
+    let nonce = Nonce::try_assume_unique_for_key(nonce_bytes).ok()?;
     sealing
         .seal_in_place_append_tag(nonce, Aad::from(header), &mut body)
-        .expect("AES-GCM seal");
+        .ok()?;
     out.extend_from_slice(&body);
-    out
+    Some(out)
 }
 
 pub fn datagram_key_id(datagram: &[u8]) -> Option<[u8; KEY_ID_LEN]> {
@@ -133,7 +131,7 @@ pub fn seal_to_len(
     }
     let mut padded = plaintext.to_vec();
     padded.resize(plain_len, 0);
-    let wire = seal(key, nonce_bytes, &padded);
+    let wire = seal(key, nonce_bytes, &padded)?;
     (wire.len() == wire_len).then_some(wire)
 }
 
@@ -374,7 +372,7 @@ impl UdpKeyRing {
 
     pub fn seal_host(&self, id: &[u8; 16], plaintext: &[u8]) -> Option<Vec<u8>> {
         let (key, nonce_bytes) = self.next_host(id)?;
-        Some(seal(&key, &nonce_bytes, plaintext))
+        seal(&key, &nonce_bytes, plaintext)
     }
 
     pub fn seal_host_to_len(
@@ -430,7 +428,7 @@ mod tests {
     fn matches_independent_aes_gcm_vector() {
         let key = vector_key();
         let plain = decode_hex(VECTOR_PLAIN);
-        let wire = seal(&key, &nonce(DIR_CLIENT, 1), &plain);
+        let wire = seal(&key, &nonce(DIR_CLIENT, 1), &plain).expect("seal");
         assert_eq!(wire, decode_hex(VECTOR_WIRE));
         assert_eq!(open(&key.secret, &wire).as_deref(), Some(plain.as_slice()));
     }
@@ -439,7 +437,7 @@ mod tests {
     fn tampered_ciphertext_wrong_key_and_cleartext_are_rejected() {
         let key = vector_key();
         let plain = decode_hex(VECTOR_PLAIN);
-        let wire = seal(&key, &nonce(DIR_CLIENT, 1), &plain);
+        let wire = seal(&key, &nonce(DIR_CLIENT, 1), &plain).expect("seal");
         assert_eq!(open(&key.secret, &wire).as_deref(), Some(plain.as_slice()));
         let mut flipped = wire.clone();
         let last = flipped.len() - 1;

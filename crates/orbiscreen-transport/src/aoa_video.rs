@@ -97,12 +97,11 @@ pub fn encode_video_open_ack(host_ns: u64) -> Vec<u8> {
         FRAME_FLAG_VIDEO | FRAME_FLAG_OPEN,
         &host_ns.to_le_bytes(),
     )
-    .expect("ack is 8 bytes")
+    .unwrap_or_default()
 }
 
 pub fn encode_video_close() -> Vec<u8> {
-    encode_aoa_frame(VIDEO_STREAM_ID, FRAME_FLAG_VIDEO | FRAME_FLAG_CLOSE, &[])
-        .expect("empty close")
+    encode_aoa_frame(VIDEO_STREAM_ID, FRAME_FLAG_VIDEO | FRAME_FLAG_CLOSE, &[]).unwrap_or_default()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
