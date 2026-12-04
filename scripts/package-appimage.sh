@@ -74,9 +74,9 @@ is_host_library() {
         # Ubuntu pcre2-8 produces "no version information available" warnings.
         libpcre2-8.so*)
             return 0 ;;
-        libgnutls.so*|libgcrypt.so*|libtasn1.so*|libp11-kit.so*|libgssapi*.so*|libkrb5*.so*|libk5crypto*.so*|libkrb5support*.so*|libcom_err*.so*|libkeyutils*.so*)
+        libgnutls.so*|libgcrypt.so*|libtasn1.so*|libp11-kit.so*|libgssapi*.so*|libkrb5*.so*|libk5crypto*.so*|libcom_err*.so*|libkeyutils*.so*)
             return 0 ;;
-        libGL*.so*|libEGL*.so*|libOpenGL*.so*|libGLX*.so*|libGLdispatch*.so*|libgbm.so*|libdrm.so*|libwayland*.so*|libxkbcommon.so*)
+        libGL*.so*|libEGL*.so*|libOpenGL*.so*|libgbm.so*|libdrm.so*|libwayland*.so*|libxkbcommon.so*)
             return 0 ;;
         libfontconfig.so*|libfreetype.so*|libharfbuzz.so*|libpng*.so*|libtiff*.so*|libwebp*.so*|libcairo.so*|libpango*.so*|libgdk*.so*|libgtk*.so*)
             return 0 ;;

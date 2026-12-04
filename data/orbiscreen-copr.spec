@@ -34,7 +34,7 @@ BuildRequires:  qt6-qtbase-devel
 BuildRequires:  qt6-qtwayland-devel
 BuildRequires:  git-core
 
-Requires:       gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-libav pulseaudio-utils pipewire-gstreamer
+Requires:       gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-libav pulseaudio-utils pipewire-gstreamer curl
 Requires:       libevdev libxkbcommon qt6-qtbase qt6-qtwayland
 Recommends:     gstreamer1-plugins-ugly
 

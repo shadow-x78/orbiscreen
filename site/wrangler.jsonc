@@ -1,4 +1,10 @@
+// ─────────────────────────────────────────────
+// Orbiscreen - Cloudflare Worker Configuration (site root)
+// https://github.com/shadow-x78/orbiscreen
+// ─────────────────────────────────────────────
+
 {
+  // ── Worker Entry ──
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "orbiscreen-site-v2",
   // A copy of ../wrangler.jsonc for a Cloudflare project whose root directory
@@ -6,6 +12,7 @@
   // root config; only main and assets.directory are relative to this file.
   "main": "../worker/index.mjs",
   "compatibility_date": "2026-11-21",
+  // ── Build ──
   // If the dashboard build command is empty, Wrangler builds the site before
   // collecting assets. When the dashboard already ran npm run build, dist
   // exists and this is a no-op.
@@ -13,6 +20,7 @@
     "command": "test -d dist || npm run build",
     "cwd": "."
   },
+  // ── Hosting ──
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
@@ -26,6 +34,7 @@
     { "pattern": "orbiscreen.com/*", "zone_name": "orbiscreen.com" },
     { "pattern": "www.orbiscreen.com/*", "zone_name": "orbiscreen.com" }
   ],
+  // ── Observability ──
   "observability": {
     "enabled": true
   }
