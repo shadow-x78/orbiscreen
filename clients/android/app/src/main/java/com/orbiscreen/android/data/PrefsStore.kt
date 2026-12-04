@@ -135,6 +135,11 @@ class PrefsStore(context: Context) {
     var audioInputEnabled: Boolean
         get() = prefs.getBoolean(KEY_AUDIO_INPUT, false)
         set(value) { prefs.edit { putBoolean(KEY_AUDIO_INPUT, value) } }
+
+    var directBuildNoticeShown: Boolean
+        get() = prefs.getBoolean(KEY_DIRECT_BUILD_NOTICE, false)
+        set(value) { prefs.edit { putBoolean(KEY_DIRECT_BUILD_NOTICE, value) } }
+
     fun clearRecent() {
         prefs.edit {
             remove(KEY_RECENT_HOST); remove(KEY_RECENT_PORT); remove(KEY_RECENT_TS)
@@ -161,5 +166,6 @@ class PrefsStore(context: Context) {
         private const val KEY_AUDIO_OUTPUT = "audio_output"
         private const val KEY_AUDIO_OVER_WIFI = "audio_over_wifi"
         private const val KEY_AUDIO_INPUT = "audio_input"
+        private const val KEY_DIRECT_BUILD_NOTICE = "direct_build_notice_shown"
     }
 }

@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────
 
 import type { Lang } from '../lib/site';
-import { COPR_URL, FDROID_URL, PPA_URL, RELEASES_URL } from '../lib/site';
+import { COPR_URL, PPA_URL, RELEASES_URL } from '../lib/site';
 
 export interface CodeLine {
   kind: 'comment' | 'cmd';
@@ -93,8 +93,11 @@ const en: InstallMethod[] = [
       { kind: 'comment', text: '# Install orbiscreen-android-release.apk from GitHub Releases' },
       { kind: 'cmd', text: 'orbiscreen doctor   # prints the session token and the client URL' },
     ],
-    note: 'The client is on F-Droid and GitHub Releases. The browser client needs no install at all.',
-    action: { label: 'F-Droid', href: FDROID_URL },
+    note: 'The GitHub APK is the recommended direct build with in-app updates. F-Droid is under review; if you installed its APK earlier, install the GitHub APK over it without uninstalling. The browser client needs no install at all.',
+    action: {
+      label: 'GitHub APK',
+      href: `${RELEASES_URL}/latest/download/orbiscreen-android-release.apk`,
+    },
   },
 ];
 
@@ -172,8 +175,11 @@ const ar: InstallMethod[] = [
       { kind: 'comment', text: '# ثبت orbiscreen-android-release.apk من GitHub Releases' },
       { kind: 'cmd', text: 'orbiscreen doctor   # prints the session token and the client URL' },
     ],
-    note: 'العميل متوفر على F-Droid وGitHub Releases. وعميل المتصفح لا يحتاج تثبيتا.',
-    action: { label: 'F-Droid', href: FDROID_URL },
+    note: 'APK من GitHub هو البناء المباشر الموصى به مع تحديثات داخل التطبيق. F-Droid قيد المراجعة؛ وإذا كنت قد ثبّت نسخته سابقا، فثبّت APK من GitHub فوقها دون إزالة. وعميل المتصفح لا يحتاج تثبيتا.',
+    action: {
+      label: 'GitHub APK',
+      href: `${RELEASES_URL}/latest/download/orbiscreen-android-release.apk`,
+    },
   },
 ];
 
@@ -230,14 +236,24 @@ const hostAr: DownloadButton[] = [
 ];
 
 const clientEn: DownloadButton[] = [
-  { icon: 'fdroid', micro: 'Free & open', main: 'F-Droid', href: FDROID_URL, external: true },
-  { icon: 'android', micro: 'Direct download', main: 'Android APK', href: `${RELEASES_URL}/latest`, external: true },
+  {
+    icon: 'android',
+    micro: 'Recommended',
+    main: 'Android APK',
+    href: `${RELEASES_URL}/latest/download/orbiscreen-android-release.apk`,
+    external: true,
+  },
   { icon: 'globe', micro: 'No install', main: 'Web Client', href: '/features#web-client', external: false },
 ];
 
 const clientAr: DownloadButton[] = [
-  { icon: 'fdroid', micro: 'حر ومفتوح', main: 'F-Droid', href: FDROID_URL, external: true },
-  { icon: 'android', micro: 'تحميل مباشر', main: 'Android APK', href: `${RELEASES_URL}/latest`, external: true },
+  {
+    icon: 'android',
+    micro: 'موصى به',
+    main: 'Android APK',
+    href: `${RELEASES_URL}/latest/download/orbiscreen-android-release.apk`,
+    external: true,
+  },
   { icon: 'globe', micro: 'دون تثبيت', main: 'Web Client', href: '/ar/features#web-client', external: false },
 ];
 

@@ -122,4 +122,7 @@
     <string name="battery_optimization_title">تحسين استهلاك البطارية</string>
     <string name="battery_optimization_unrestricted">غير مقيد · لن يتم إيقاف التطبيق أو تجميده في الخلفية</string>
     <string name="battery_optimization_restricted">مقيد · انقر لتعطيل قيود البطارية لضمان استقرار البث وعدم انقطاعه</string>
+    <string name="direct_build_notice_title">بناء GitHub المباشر</string>
+    <string name="direct_build_notice_body">تصل التحديثات داخل التطبيق. إذا كنت قد ثبّت نسخة F-Droid سابقا، فأنت الآن على البناء المباشر دون الحاجة إلى إزالة التطبيق.</string>
+    <string name="direct_build_notice_dismiss">حسنا</string>
 </resources>

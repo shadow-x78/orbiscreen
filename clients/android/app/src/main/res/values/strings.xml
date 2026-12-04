@@ -122,4 +122,7 @@
     <string name="battery_optimization_title">Battery Optimization</string>
     <string name="battery_optimization_unrestricted">Unrestricted · App won\'t be stopped in background</string>
     <string name="battery_optimization_restricted">Optimized · Tap to disable battery restrictions</string>
+    <string name="direct_build_notice_title">Direct GitHub build</string>
+    <string name="direct_build_notice_body">Updates are delivered inside the app. If you installed the F-Droid APK earlier, you are now on the direct build; no uninstall was needed.</string>
+    <string name="direct_build_notice_dismiss">Got it</string>
 </resources>

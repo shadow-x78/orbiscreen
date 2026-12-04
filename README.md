@@ -8,7 +8,7 @@
 
 Secondary monitor for Linux, powered by an Android tablet or phone.
 
-[![Version](https://img.shields.io/badge/version-0.48.4-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.48.5-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
@@ -135,9 +135,9 @@ git clone https://github.com/shadow-x78/orbiscreen.git ~/Orbiscreen
 cd ~/Orbiscreen && ./scripts/install.sh
 ```
 
-**Android:** install `orbiscreen-android-release.apk` from [GitHub Releases](https://github.com/shadow-x78/orbiscreen/releases).
+**Android:** install `orbiscreen-android-release.apk` from [GitHub Releases](https://github.com/shadow-x78/orbiscreen/releases). This is the recommended direct build with in-app updates; F-Droid is still under review. If you installed the F-Droid APK earlier, install the GitHub APK over it: no uninstall is needed and your data is preserved.
 
-**Other packages:** Flatpak, Nixpkgs, F-Droid, Google Play, and AppImageHub submissions are prepared in [`packaging/`](packaging/README.md); the existing PPA, COPR, AUR, and release builds are automated.
+**Other packages:** Flatpak, Nixpkgs, Google Play, and AppImageHub submissions are prepared in [`packaging/`](packaging/README.md); F-Droid is under review, and the existing PPA, COPR, AUR, and release builds are automated.
 
 <a id="usage"></a>
 ## Usage

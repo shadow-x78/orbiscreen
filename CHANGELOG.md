@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.48.5] - 2026-12-04
+
+### Android migration
+
+- The direct GitHub APK is the recommended Android build while F-Droid is still under review.
+- If you installed `orbiscreen-android-release-fdroid.apk` from a previous release, install `orbiscreen-android-release.apk` from this release over it. Do not uninstall: both builds share the same application ID and signing certificate, so your data and paired hosts are preserved and the app switches to the self-updating GitHub flavor.
+- The `orbiscreen-android-release-fdroid.apk` asset exists only for F-Droid verification; do not install it unless you use F-Droid.
+- The GitHub flavor uses versionCode 1000227 so a future F-Droid store build cannot overwrite it; the store flavor remains at 227.
+
+### Changed
+- Android: migrate F-Droid APK users to the direct GitHub build with an in-place update
+- Version bumped to 0.48.5 across the Cargo workspace, Android (`versionCode` 227), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.48.4] - 2026-12-03
 
 ### Fixed

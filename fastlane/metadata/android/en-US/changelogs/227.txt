@@ -1,0 +1,1 @@
+If you installed the F-Droid APK from a previous release, install the GitHub APK from the latest release over it. No uninstall is needed and your data is preserved. The GitHub build enables in-app updates while F-Droid is under review.

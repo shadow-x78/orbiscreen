@@ -9,11 +9,10 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.48.4
+%global version 0.48.5
 
 Version:        %{version}
-# Packaging-only rebuild of 0.48.4 for the dependency fix; reset to 1 with the next version bump.
-Release:        2%{?dist}
+Release:        1%{?dist}
 Summary:        Turn Android devices into high-performance secondary monitors for Linux
 
 License:        GPL-3.0-or-later
@@ -155,6 +154,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Fri Dec 04 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.5-1
+- Release 0.48.5: Android: migrate F-Droid APK users to the direct GitHub build with an in-place update
+
 * Fri Dec 04 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.4-2
 - Fix the GStreamer libav runtime dependency so the COPR package installs:
   require gstreamer1-plugin-libav instead of the nonexistent gstreamer1-plugins-libav,

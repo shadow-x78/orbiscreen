@@ -2,7 +2,7 @@
 
 # Multi-Distro Packaging Guide - Orbiscreen
 
-[![Version](https://img.shields.io/badge/version-0.48.4-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.48.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -31,11 +31,11 @@
 
 When cutting a release, the version must be updated across all packages:
 
-- `Cargo.toml`: `[workspace.package].version = "0.48.4"`
-- `clients/android/app/build.gradle.kts`: `versionName = "0.48.4"`, `versionCode = 226`
-- `PKGBUILD`: `pkgver=0.48.4`
-- `debian/changelog`: new entry for `0.48.4-1`
-- `data/orbiscreen-copr.spec`: `Version: 0.48.4`
+- `Cargo.toml`: `[workspace.package].version = "0.48.5"`
+- `clients/android/app/build.gradle.kts`: `versionName = "0.48.5"`, `versionCode = 227`
+- `PKGBUILD`: `pkgver=0.48.5`
+- `debian/changelog`: new entry for `0.48.5-1`
+- `data/orbiscreen-copr.spec`: `Version: 0.48.5`
 
 Patch versions run 0 through 9. After `x.y.9` the next release is `x.(y+1).0`;
 `scripts/set-version.sh` and `scripts/check-versions.sh` reject `x.y.10` and above.
@@ -55,7 +55,7 @@ does not detect drift between the packaging files.
 <a id="packaging-matrix"></a>
 ## Packaging Matrix
 
-The release matrix is: `0.48.4` (workspace), `versionCode = 226` (Android). The Android release keystore is no longer shipped in the repo (see SECURITY.md); supply `ORBISCREEN_KEYSTORE_PATH`/`ORBISCREEN_STORE_PASSWORD`/`ORBISCREEN_KEY_ALIAS`/`ORBISCREEN_KEY_PASSWORD` when building a release APK.
+The release matrix is: `0.48.5` (workspace), `versionCode = 227` (Android). The Android release keystore is no longer shipped in the repo (see SECURITY.md); supply `ORBISCREEN_KEYSTORE_PATH`/`ORBISCREEN_STORE_PASSWORD`/`ORBISCREEN_KEY_ALIAS`/`ORBISCREEN_KEY_PASSWORD` when building a release APK.
 
 Orbiscreen provides build configurations and package definitions for all major Linux distributions and Android:
 
@@ -251,20 +251,32 @@ ORBISCREEN_KEYSTORE_PATH=/path/to/keystore.jks \
 ORBISCREEN_STORE_PASSWORD=**** \
 ORBISCREEN_KEY_ALIAS=orbiscreen \
 ORBISCREEN_KEY_PASSWORD=**** \
-./gradlew assembleRelease
+./gradlew assembleGithubRelease
+./gradlew assembleStoreRelease
 ```
 
 ### Output
-- `app/build/outputs/apk/release/app-release.apk` (signed, V2/V3)
-- Version code: `226` (0.48.4), edited by hand. Android requires a strictly increasing
+- `app/build/outputs/apk/github/release/app-github-release.apk` (direct, self-updating)
+- `app/build/outputs/apk/store/release/app-store-release.apk` (Play/F-Droid)
+- Version code: `227` (0.48.5), edited by hand. Android requires a strictly increasing
   integer, so it cannot track a semantic version; bump it by one per release.
   `scripts/check-versions.sh` verifies that it still matches the value quoted in this
   document, but it cannot tell you whether the release needs to advance it.
 
+### Flavors and migration
+- `github` is the direct, self-updating build. Its effective version code is
+  `1,000,000 + base`, so a later F-Droid store build cannot overwrite it.
+- `store` is the Play/F-Droid build at the base version code. The release workflow
+  also attaches it as `orbiscreen-android-release-fdroid.apk` for F-Droid
+  reproducibility checks; it is not the recommended direct download.
+- F-Droid is under review. Users who installed its APK can install the GitHub APK
+  over it: both use the same applicationId and signing key, so no uninstall is
+  needed and data is preserved.
+
 ### Verification
 ```bash
-apksigner verify --print-certs app-release.apk
-aapt dump badging app-release.apk | grep version
+apksigner verify --print-certs app/build/outputs/apk/github/release/app-github-release.apk
+aapt dump badging app/build/outputs/apk/github/release/app-github-release.apk | grep version
 ```
 
 ---

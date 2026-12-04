@@ -15,7 +15,7 @@ metadata.
 | AUR | `orbiscreen` | Arch GitLab | PKGBUILD and `.SRCINFO` ready; AUR RPC has no package yet |
 | Flathub | `com.orbiscreen.host` | GitHub | Manifest builds clean and passes the linter |
 | Nixpkgs | `orbiscreen` | GitHub | Prepared in `nix/` |
-| F-Droid | `com.orbiscreen.android` | GitLab | Prepared in `fdroid/` |
+| F-Droid | `com.orbiscreen.android` | GitLab | Under review; direct GitHub APK recommended |
 | Google Play | `com.orbiscreen.android` (store flavor) | Play Console | Listing in `play/` |
 | AppImageHub | AppImage | GitHub | Entry in `appimagehub/` |
 | openSUSE OBS | `orbiscreen` | openSUSE | Notes in `opensuse/` |
@@ -25,7 +25,7 @@ metadata.
 The manifest targets `org.kde.Platform` 6.11 and builds both the daemon and the
 Qt control panel against the runtime. `cargo-sources.json` vendors every crate
 from `Cargo.lock`, so the build is offline. The Flatpak-aware autostart is in
-v0.48.4, so the manifest needs no patch.
+v0.48.5, so the manifest needs no patch.
 
 Requirements and caveats:
 
@@ -80,7 +80,7 @@ directory, so a broken manifest is caught before submission.
 ## AUR
 
 `../PKGBUILD` and `../.SRCINFO` are the AUR source. The PKGBUILD pins the
-`v0.48.4` GitHub archive checksum, so `makepkg` verifies the download.
+`v0.48.5` GitHub archive checksum, so `makepkg` verifies the download.
 
 Submit:
 
@@ -106,7 +106,7 @@ Submit:
 1. Copy `nix/default.nix` to
    `pkgs/by-name/or/orbiscreen/package.nix` in a Nixpkgs checkout.
 2. Replace the `src` argument with
-   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.48.4"; hash = "..."; };`
+   `src = fetchFromGitHub { owner = "shadow-x78"; repo = "orbiscreen"; tag = "v0.48.5"; hash = "..."; };`
    and keep `cargoLock.lockFile = "${src}/Cargo.lock"`, or set `cargoHash` and
    remove `cargoLock`.
 3. Add a maintainer entry and open a pull request. `nix-build -A orbiscreen`
@@ -117,10 +117,18 @@ The package is `x86_64-linux` and `aarch64-linux` compatible.
 ## F-Droid
 
 `fdroid/com.orbiscreen.android.yml` builds the `store` flavor from the
-`clients/android` subdirectory for `v0.48.4`. The store flavor disables the
-GitHub update check and removes `REQUEST_INSTALL_PACKAGES`, so F-Droid can
-reproduce and sign it directly; the `github` APK on the release page keeps the
-in-app updater.
+`clients/android` subdirectory for `v0.48.5`. The release workflow also builds
+that flavor as `orbiscreen-android-release-fdroid.apk`, so the `Binaries:` URL
+resolves for reproducibility checks. F-Droid publishes the upstream-signed APK
+when the rebuild matches; the `AllowedAPKSigningKeys` fingerprint is the
+project release key.
+
+F-Droid is under review. The GitHub APK is the recommended direct build while
+the listing is pending. Users who installed the F-Droid APK can install
+`orbiscreen-android-release.apk` from the same or a newer release over it:
+both flavors use the same applicationId and signing key, so no uninstall is
+needed and data is preserved. The GitHub flavor uses `versionCode =
+1,000,000 + base` so a later F-Droid store build cannot overwrite it.
 
 Submit:
 
@@ -129,7 +137,7 @@ Submit:
    `metadata/com.orbiscreen.android/en-US/` tree (summary, description,
    changelog, 192 px icon, feature graphic, and phone screenshots).
 3. Open a merge request. The F-Droid buildserver builds
-   `assembleStoreRelease` and signs the APK with the F-Droid key.
+   `assembleStoreRelease` and verifies it against the release APK.
 
 The app has no analytics, ads, or proprietary dependencies. Only the GitHub
 build contacts the project’s GitHub releases API for update checks; the store
@@ -157,7 +165,7 @@ Upload `app/build/outputs/bundle/storeRelease/app-store-release.aab` in the Play
 Console, add the privacy policy URL `https://orbiscreen.com/privacy`, and
 upload the feature graphic and phone screenshots. The store flavor has no
 self-update UI, no `REQUEST_INSTALL_PACKAGES` permission, and no battery
-optimization exemption. It targets API 36 with `versionCode` 220. The
+optimization exemption. It targets API 36 with `versionCode` 227. The
 release workflow attaches the signed AAB as the `orbiscreen-android-play`
 artifact and the GitHub release carries the `github` APK.
 

@@ -17,8 +17,8 @@ android {
         applicationId = "com.orbiscreen.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 226
-        versionName = "0.48.4"
+        versionCode = 227
+        versionName = "0.48.5"
     }
 
     signingConfigs {
@@ -90,6 +90,7 @@ android {
         create("github") {
             dimension = "store"
             buildConfigField("boolean", "SELF_UPDATE", "true")
+            versionCode = 1_000_000 + (android.defaultConfig.versionCode ?: 0)
         }
         create("store") {
             dimension = "store"

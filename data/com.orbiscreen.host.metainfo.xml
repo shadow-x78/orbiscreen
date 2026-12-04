@@ -35,6 +35,14 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.48.5" date="2026-12-04">
+      <description>
+        <p>Android: the direct GitHub APK is the recommended build while F-Droid is under review.</p>
+        <p>Users who installed the F-Droid APK can install the GitHub APK over it; both share the same application ID and signing key, so no uninstall is needed and data is preserved.</p>
+        <p>The GitHub flavor now uses a higher version code so a later F-Droid store build cannot overwrite it.</p>
+      </description>
+      <url>https://github.com/shadow-x7/orbiscreen/releases/tag/v0.48.5</url>
+    </release>
     <release version="0.48.4" date="2026-12-03">
       <description>
         <p>CI and PPA source verification no longer fail when the PipeWire source plugin is not installed. The pipeline parse test is skipped in that environment.</p>

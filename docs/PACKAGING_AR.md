@@ -2,7 +2,7 @@
 
 # دليل التغليف متعدد التوزيعات - Orbiscreen
 
-[![الإصدار](https://img.shields.io/badge/version-0.48.4-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.48.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -12,7 +12,7 @@
 <a id="packaging-matrix"></a>
 ## مصفوفة حزم التوزيعات
 
-مصفوفة الإصدار: `0.48.4` (مساحة العمل)، `versionCode = 226` (Android). ملاحظة: keystore إصدار Android لم تعد مضمنة في المستودع: راجع SECURITY.md؛ وفر `ORBISCREEN_KEYSTORE_PATH`/`ORBISCREEN_STORE_PASSWORD`/`ORBISCREEN_KEY_ALIAS`/`ORBISCREEN_KEY_PASSWORD` عند بناء APK الإصدار.
+مصفوفة الإصدار: `0.48.5` (مساحة العمل)، `versionCode = 227` (Android). ملاحظة: keystore إصدار Android لم تعد مضمنة في المستودع: راجع SECURITY.md؛ وفر `ORBISCREEN_KEYSTORE_PATH`/`ORBISCREEN_STORE_PASSWORD`/`ORBISCREEN_KEY_ALIAS`/`ORBISCREEN_KEY_PASSWORD` عند بناء APK الإصدار.
 
 `versionCode` قيمة تعدل يدويا ويزيدها واحد مع كل إصدار (وهي عدد صحيح تصاعدي لا يمكن أن يتبع إصدارا دلاليا). `scripts/check-versions.sh` يتحقق من أن كل مواضع الإصدار الـ25 متطابقة مع مساحة عمل Cargo، ويعمل أيضا ضمن CI.
 
@@ -195,17 +195,24 @@ ORBISCREEN_KEYSTORE_PATH=/path/to/keystore.jks \
 ORBISCREEN_STORE_PASSWORD=**** \
 ORBISCREEN_KEY_ALIAS=orbiscreen \
 ORBISCREEN_KEY_PASSWORD=**** \
-./gradlew assembleRelease
+./gradlew assembleGithubRelease
+./gradlew assembleStoreRelease
 ```
 
 ### المخرجات
-- `app/build/outputs/apk/release/app-release.apk` (موقع، V2/V3)
-- إصدار الكود: `226` (0.48.4)، يعدل يدويا. يتطلب Android عددا صحيحا متزايدا، لذا لا يمكن أن يتبع إصدارا دلاليا؛ زده واحدا مع كل إصدار.
+- `app/build/outputs/apk/github/release/app-github-release.apk` (مباشر، ذاتي التحديث)
+- `app/build/outputs/apk/store/release/app-store-release.apk` (Play/F-Droid)
+- إصدار الكود: `227` (0.48.5)، يعدل يدويا. يتطلب Android عددا صحيحا متزايدا، لذا لا يمكن أن يتبع إصدارا دلاليا؛ زده واحدا مع كل إصدار.
+
+### الأنماط والترحيل
+- `github` هو البناء المباشر ذاتي التحديث. إصدار الكود الفعلي هو `1,000,000 + base`، لذا لا يمكن لبناء F-Droid لاحق أن يستبدله.
+- `store` هو بناء Play/F-Droid بإصدار الكود الأساسي. سير عمل الإصدار يرفقه أيضا باسم `orbiscreen-android-release-fdroid.apk` لفحص إعادة إنتاج F-Droid؛ وليس التحميل المباشر الموصى به.
+- F-Droid قيد المراجعة. يمكن لمن ثبّت نسخته تثبيت APK من GitHub فوقها: كلاهما يستخدم نفس applicationId ومفتاح التوقيع، لذا لا حاجة إلى إزالة التطبيق وتبقى البيانات محفوظة.
 
 ### التحقق
 ```bash
-apksigner verify --print-certs app-release.apk
-aapt dump badging app-release.apk | grep version
+apksigner verify --print-certs app/build/outputs/apk/github/release/app-github-release.apk
+aapt dump badging app/build/outputs/apk/github/release/app-github-release.apk | grep version
 ```
 
 ---

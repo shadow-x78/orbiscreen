@@ -1,3 +1,11 @@
+orbiscreen (0.48.5~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.48.5 for Ubuntu noble.
+  * Android: migrate F-Droid APK users to the direct GitHub build with an in-place update
+  * Bump version to 0.48.5 across all packages; Android versionCode 227.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Fri, 04 Dec 2026 19:32:52 +0300
+
 orbiscreen (0.48.4~ubuntunoble1) noble; urgency=medium
 
   * Release 0.48.4 for Ubuntu noble.

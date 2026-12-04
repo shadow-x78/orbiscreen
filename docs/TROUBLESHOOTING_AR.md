@@ -2,7 +2,7 @@
 
 # استكشاف الأخطاء وإصلاحها - Orbiscreen
 
-[![الإصدار](https://img.shields.io/badge/version-0.48.4-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.48.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -412,7 +412,7 @@ Mutter على `maxFramerate 60/1`.
 قيد `max-framerate`، احتفظت Mutter بالقيمة الافتراضية 60 Hz.
 
 **الإصلاح:**
-- حدث إلى Orbiscreen 0.48.4 أو أحدث. يتفاوض مسار البوابة الآن على
+- حدث إلى Orbiscreen 0.48.5 أو أحدث. يتفاوض مسار البوابة الآن على
   `video/x-raw,max-framerate=<hz>/1` قبل `videoconvert`، دون تثبيت الصيغة
   وإيقاف التقاط DMA-BUF.
 - أعد تشغيل الخدمة وأعد اتصال العميل بعد تغيير وضع العرض.
@@ -966,7 +966,7 @@ MediaCodec: Codec reported err 0xfffffff4/NO_MEMORY ... while in state 5/STARTIN
 بعض مفككات الترميز العتادية تقبل `configure()` مع تلميحات زمن الوصول المنخفض، لكنها ترفض `start()` بخطأ `NO_MEMORY`. الإصدارات الأقدم لم تكن تجرب بديلا إلا عند فشل `configure()`، لذلك توقفت السلسلة قبل `hw-plain` و`hw-nostart` والبرمجي، ولم تكن تحرر المفكك الفاشل.
 
 **الإصلاح:**
-- حدث إلى Orbiscreen 0.48.4 أو أحدث. أصبحت مشغلات USB/LAN وUDP Annex-B تجري `configure()` و`start()` معا لكل بديل، لذلك ينتقل فشل البدء من منخفض الزمن إلى العادي إلى البرمجي، ويحرر كل مفكك فاشل.
+- حدث إلى Orbiscreen 0.48.5 أو أحدث. أصبحت مشغلات USB/LAN وUDP Annex-B تجري `configure()` و`start()` معا لكل بديل، لذلك ينتقل فشل البدء من منخفض الزمن إلى العادي إلى البرمجي، ويحرر كل مفكك فاشل.
 - إذا استمرت الشاشة السوداء، افتح **Settings > Video** وفعل **Force software decoder**، ثم أعد الاتصال. يستخدم هذا `c2.android.avc.decoder` ويتجنب مفكك الترميز الخاص بالشركة.
 - اجمع `adb logcat -s Orbi.Usb:* Orbi.Udp:*` إذا استمرت المشكلة. تسجل المحاولة الآن نوع الاستثناء ورسالته.
 
@@ -1128,7 +1128,7 @@ USB يستخدم Android Open Accessory وليس `adb reverse`. تأكد من:
 الاتصال بدل استخدام `/au`.
 
 **الإصلاح:**
-- حدث إلى Orbiscreen 0.48.4 أو أحدث. يستمر عميل الويب دون جلسة عرض، ويقبل
+- حدث إلى Orbiscreen 0.48.5 أو أحدث. يستمر عميل الويب دون جلسة عرض، ويقبل
   المضيف بث WebTransport بلا جلسة على واجهات الشاشة المشتركة، ويعود تلقائيا
   إلى `/au` عند سقوط WebTransport.
 - يستخدم العميل `/au` أيضا عندما يكون WebTransport غير متاح أو غير معلن.
