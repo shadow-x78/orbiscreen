@@ -12,7 +12,8 @@ Name:           orbiscreen
 %global version 0.48.4
 
 Version:        %{version}
-Release:        1%{?dist}
+# Packaging-only rebuild of 0.48.4 for the dependency fix; reset to 1 with the next version bump.
+Release:        2%{?dist}
 Summary:        Turn Android devices into high-performance secondary monitors for Linux
 
 License:        GPL-3.0-or-later
@@ -34,8 +35,9 @@ BuildRequires:  qt6-qtbase-devel
 BuildRequires:  qt6-qtwayland-devel
 BuildRequires:  git-core
 
-Requires:       gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free gstreamer1-plugins-libav pulseaudio-utils pipewire-gstreamer
+Requires:       gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-libav pulseaudio-utils pipewire-gstreamer
 Requires:       libevdev libxkbcommon qt6-qtbase qt6-qtwayland
+Recommends:     gstreamer1-plugins-ugly
 
 %description
 Orbiscreen turns Android tablets and phones into high-performance
@@ -153,6 +155,11 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Fri Dec 04 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.4-2
+- Fix the GStreamer libav runtime dependency so the COPR package installs:
+  require gstreamer1-plugin-libav instead of the nonexistent gstreamer1-plugins-libav,
+  and recommend gstreamer1-plugins-ugly for the x264enc software fallback.
+
 * Thu Dec 03 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.4-1
 - Release 0.48.4: keep the portal pipeline test optional on CI
 

@@ -140,7 +140,8 @@ sudo dnf install orbiscreen
 ### ملف Spec
 `data/orbiscreen-copr.spec` يحتوي على تعريف بناء COPR مع:
 - BuildRequires: `cargo`, `rust >= 1.92`, `gstreamer1-devel`, `gstreamer1-plugins-base-devel`, `wayland-devel`, `libdrm-devel`, `kwayland-devel`, `kde-cli-tools`, `libinput-devel`, `libudev-devel`, `systemd-devel`, `openssl-devel`
-- Requires: `gstreamer1`, `gstreamer1-plugins-base`, `gstreamer1-plugins-good`, `gstreamer1-plugins-bad-free`, `gstreamer1-libav`, `kwayland`, `kwin`, `libinput`, `systemd`, `openssl-libs`, `qt6-qtbase`, `qt6-qtwayland` (GUI)
+- Requires: `gstreamer1`, `gstreamer1-plugins-base`, `gstreamer1-plugins-good`, `gstreamer1-plugins-bad-free`, `gstreamer1-plugin-libav`, `kwayland`, `kwin`, `libinput`, `systemd`, `openssl-libs`, `qt6-qtbase`, `qt6-qtwayland` (GUI)
+- Recommends: `gstreamer1-plugins-ugly` (من RPM Fusion، يوفر `x264enc` كمرمز برمجي احتياطي)
 
 ---
 
