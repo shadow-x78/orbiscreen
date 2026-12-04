@@ -29,7 +29,7 @@ if (( patch > 9 )); then
 fi
 
 previous="$(grep -m1 -oE '^version = "[^"]+"' Cargo.toml | sed 's/.*"\(.*\)"/\1/')"
-previous_code="$(grep -oE 'versionCode = [0-9]+' clients/android/app/build.gradle.kts | grep -oE '[0-9]+')"
+previous_code="$(grep -m1 -oE 'versionCode = [0-9]+$' clients/android/app/build.gradle.kts | grep -oE '[0-9]+')"
 
 if [ "$previous" = "$version" ]; then
     echo "set-version: already at $version"
