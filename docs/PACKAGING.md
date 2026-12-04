@@ -2,7 +2,7 @@
 
 # Multi-Distro Packaging Guide - Orbiscreen
 
-[![Version](https://img.shields.io/badge/version-0.48.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.48.6-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -31,11 +31,11 @@
 
 When cutting a release, the version must be updated across all packages:
 
-- `Cargo.toml`: `[workspace.package].version = "0.48.5"`
-- `clients/android/app/build.gradle.kts`: `versionName = "0.48.5"`, `versionCode = 227`
-- `PKGBUILD`: `pkgver=0.48.5`
-- `debian/changelog`: new entry for `0.48.5-1`
-- `data/orbiscreen-copr.spec`: `Version: 0.48.5`
+- `Cargo.toml`: `[workspace.package].version = "0.48.6"`
+- `clients/android/app/build.gradle.kts`: `versionName = "0.48.6"`, `versionCode = 228`
+- `PKGBUILD`: `pkgver=0.48.6`
+- `debian/changelog`: new entry for `0.48.6-1`
+- `data/orbiscreen-copr.spec`: `Version: 0.48.6`
 
 Patch versions run 0 through 9. After `x.y.9` the next release is `x.(y+1).0`;
 `scripts/set-version.sh` and `scripts/check-versions.sh` reject `x.y.10` and above.
@@ -55,7 +55,7 @@ does not detect drift between the packaging files.
 <a id="packaging-matrix"></a>
 ## Packaging Matrix
 
-The release matrix is: `0.48.5` (workspace), `versionCode = 227` (Android). The Android release keystore is no longer shipped in the repo (see SECURITY.md); supply `ORBISCREEN_KEYSTORE_PATH`/`ORBISCREEN_STORE_PASSWORD`/`ORBISCREEN_KEY_ALIAS`/`ORBISCREEN_KEY_PASSWORD` when building a release APK.
+The release matrix is: `0.48.6` (workspace), `versionCode = 228` (Android). The Android release keystore is no longer shipped in the repo (see SECURITY.md); supply `ORBISCREEN_KEYSTORE_PATH`/`ORBISCREEN_STORE_PASSWORD`/`ORBISCREEN_KEY_ALIAS`/`ORBISCREEN_KEY_PASSWORD` when building a release APK.
 
 Orbiscreen provides build configurations and package definitions for all major Linux distributions and Android:
 
@@ -258,7 +258,7 @@ ORBISCREEN_KEY_PASSWORD=**** \
 ### Output
 - `app/build/outputs/apk/github/release/app-github-release.apk` (direct, self-updating)
 - `app/build/outputs/apk/store/release/app-store-release.apk` (Play/F-Droid)
-- Version code: `227` (0.48.5), edited by hand. Android requires a strictly increasing
+- Version code: `228` (0.48.6), edited by hand. Android requires a strictly increasing
   integer, so it cannot track a semantic version; bump it by one per release.
   `scripts/check-versions.sh` verifies that it still matches the value quoted in this
   document, but it cannot tell you whether the release needs to advance it.

@@ -35,6 +35,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.48.6" date="2026-12-04">
+      <description>
+        <p>Security and reliability cleanup: updated DOMPurify and pin-project-lite, removed production panics from the UDP/AOA transport, and declared curl in the RPM and Debian packages.</p>
+        <p>No user-facing protocol change; existing hosts and pairings keep working.</p>
+      </description>
+      <url>https://github.com/shadow-x7/orbiscreen/releases/tag/v0.48.6</url>
+    </release>
     <release version="0.48.5" date="2026-12-04">
       <description>
         <p>Android: the direct GitHub APK is the recommended build while F-Droid is under review.</p>

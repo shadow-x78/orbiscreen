@@ -2,7 +2,7 @@
 
 # Troubleshooting - Orbiscreen
 
-[![Version](https://img.shields.io/badge/version-0.48.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.48.6-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -481,7 +481,7 @@ caps negotiation. Without a `max-framerate` constraint, Mutter kept its
 default of 60 Hz.
 
 **Fix:**
-- Upgrade to Orbiscreen 0.48.5 or later. The portal pipeline now negotiates
+- Upgrade to Orbiscreen 0.48.6 or later. The portal pipeline now negotiates
   `video/x-raw,max-framerate=<hz>/1` before `videoconvert`, without pinning
   the format and breaking DMA-BUF capture.
 - Restart the daemon and reconnect the client after changing the display mode.
@@ -1129,7 +1129,7 @@ Some hardware decoders accept `configure()` with low-latency hints but reject
 software variants, and the failed decoder was not released.
 
 **Fix:**
-- Upgrade to Orbiscreen 0.48.5 or later. The USB/LAN and UDP Annex-B players now
+- Upgrade to Orbiscreen 0.48.6 or later. The USB/LAN and UDP Annex-B players now
   configure and start each variant together, so a start failure falls through
   from low-latency to plain to software and releases every failed codec.
 - If a device still shows a black screen, open **Settings > Video** and enable
@@ -1296,7 +1296,7 @@ path: a paired browser with an empty session was rejected by the host, and
 when the transport dropped the page reconnected instead of using `/au`.
 
 **Fix:**
-- Upgrade to Orbiscreen 0.48.5 or later. The web client continues without a
+- Upgrade to Orbiscreen 0.48.6 or later. The web client continues without a
   display session, the host accepts a session-less WebTransport stream on
   shared-display backends, and a dropped WebTransport falls back to `/au`
   immediately.

@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.48.5
+%global version 0.48.6
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -154,6 +154,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Fri Dec 04 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.6-1
+- Release 0.48.6: security: complete the audit cleanup and harden transport and packaging
+
 * Fri Dec 04 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.5-1
 - Release 0.48.5: Android: migrate F-Droid APK users to the direct GitHub build with an in-place update
 

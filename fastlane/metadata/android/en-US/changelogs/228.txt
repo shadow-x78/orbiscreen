@@ -1,0 +1,1 @@
+Security and reliability update. Existing hosts and pairings keep working; no setup changes are required.

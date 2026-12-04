@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.48.6] - 2026-12-04
+
+### Security and reliability
+
+- Updated DOMPurify to 3.5.1 through Mermaid, clearing GHSA-hrxw-jjj6-2g2j; the site dependency audit now reports zero vulnerabilities.
+- Updated the yanked `pin-project-lite` crate to 0.2.19; the remaining `derivative` advisory is accepted and documented in `deny.toml`.
+- UDP transport sealing now returns failure instead of panicking; the remaining transport `expect` calls are test-only.
+- Declared `curl` as a runtime dependency in the Fedora/COPR, local RPM, and Debian packages.
+- Aligned the local RPM with `gstreamer1-plugin-libav` and the `gstreamer1-plugins-ugly` software encoder fallback.
+- Removed two unused site URL exports.
+
+### Changed
+- security: complete the audit cleanup and harden transport and packaging
+- Version bumped to 0.48.6 across the Cargo workspace, Android (`versionCode` 228), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.48.5] - 2026-12-04
 
 ### Android migration
