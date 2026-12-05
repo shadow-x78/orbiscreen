@@ -270,12 +270,6 @@ jobs:
             exit 1
           fi
           cp app/build/outputs/apk/github/release/app-github-release.apk ../../orbiscreen-android-release.apk
-          ./gradlew assembleStoreRelease
-          if [ -f app/build/outputs/apk/store/release/app-store-release-unsigned.apk ]; then
-            echo "::error::Store APK came out unsigned - signing secrets are incomplete"
-            exit 1
-          fi
-          cp app/build/outputs/apk/store/release/app-store-release.apk ../../orbiscreen-android-release-fdroid.apk
           ./gradlew bundleStoreRelease
           cp app/build/outputs/bundle/storeRelease/app-store-release.aab ../../orbiscreen-android-play.aab
 
@@ -337,7 +331,6 @@ jobs:
             orbiscreen_x86_64.rpm
             orbiscreen-*.AppImage
             orbiscreen-android-release.apk
-            orbiscreen-android-release-fdroid.apk
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -371,7 +364,6 @@ jobs:
             "orbiscreen-x86_64.AppImage.sha256"
             "orbiscreen-android-release.apk"
             "orbiscreen-android-release.apk.sha256"
-            "orbiscreen-android-release-fdroid.apk"
           )
 
           if [ -f "orbiscreen-${VERSION}.tar.gz" ]; then

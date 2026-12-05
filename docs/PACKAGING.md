@@ -266,9 +266,9 @@ ORBISCREEN_KEY_PASSWORD=**** \
 ### Flavors and migration
 - `github` is the direct, self-updating build. Its effective version code is
   `1,000,000 + base`, so a later F-Droid store build cannot overwrite it.
-- `store` is the Play/F-Droid build at the base version code. The release workflow
-  also attaches it as `orbiscreen-android-release-fdroid.apk` for F-Droid
-  reproducibility checks; it is not the recommended direct download.
+- `store` is the Play/F-Droid build at the base version code. The F-Droid
+  submission and the release APK it verifies are tracked in the fdroiddata merge
+  request; GitHub releases do not attach a F-Droid APK.
 - F-Droid is under review. Users who installed its APK can install the GitHub APK
   over it: both use the same applicationId and signing key, so no uninstall is
   needed and data is preserved.
