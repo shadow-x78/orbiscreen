@@ -46,8 +46,8 @@ modules:
           install -m644 "clients/web/$f" "/app/share/orbiscreen/client/$f"
         done
         install -m644 clients/web/fonts/*.ttf /app/share/orbiscreen/client/fonts/
-      - install -Dm644 com.orbiscreen.host.desktop /app/share/applications/com.orbiscreen.host.desktop
-      - install -Dm644 com.orbiscreen.host.metainfo.xml /app/share/metainfo/com.orbiscreen.host.metainfo.xml
+      - install -Dm644 packaging/flatpak/com.orbiscreen.host.desktop /app/share/applications/com.orbiscreen.host.desktop
+      - install -Dm644 packaging/flatpak/com.orbiscreen.host.metainfo.xml /app/share/metainfo/com.orbiscreen.host.metainfo.xml
       - install -Dm644 data/orbiscreen.svg /app/share/icons/hicolor/scalable/apps/com.orbiscreen.host.svg
       - |
         for size in 16 22 24 32 48 64 128 256 512; do
@@ -58,8 +58,5 @@ modules:
       - type: git
         url: https://github.com/shadow-x78/orbiscreen.git
         tag: v0.48.6
+        commit: 12b86ee507d0b728f4de5119486ac2b215d0ea37
       - cargo-sources.json
-      - type: file
-        path: com.orbiscreen.host.desktop
-      - type: file
-        path: com.orbiscreen.host.metainfo.xml

@@ -40,7 +40,7 @@
         <p>Security and reliability cleanup: updated DOMPurify and pin-project-lite, removed production panics from the UDP/AOA transport, and declared curl in the RPM and Debian packages.</p>
         <p>No user-facing protocol change; existing hosts and pairings keep working.</p>
       </description>
-      <url>https://github.com/shadow-x7/orbiscreen/releases/tag/v0.48.6</url>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.48.6</url>
     </release>
     <release version="0.48.5" date="2026-12-04">
       <description>
@@ -48,35 +48,35 @@
         <p>Users who installed the F-Droid APK can install the GitHub APK over it; both share the same application ID and signing key, so no uninstall is needed and data is preserved.</p>
         <p>The GitHub flavor now uses a higher version code so a later F-Droid store build cannot overwrite it.</p>
       </description>
-      <url>https://github.com/shadow-x7/orbiscreen/releases/tag/v0.48.5</url>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.48.5</url>
     </release>
     <release version="0.48.4" date="2026-12-03">
       <description>
         <p>CI and PPA source verification no longer fail when the PipeWire source plugin is not installed. The pipeline parse test is skipped in that environment.</p>
         <p>The GNOME portal refresh-rate fix from 0.48.3 is unchanged.</p>
       </description>
-      <url>https://github.com/shadow-x7/orbiscreen/releases/tag/v0.48.4</url>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.48.4</url>
     </release>
     <release version="0.48.3" date="2026-12-03">
       <description>
         <p>GNOME portal capture now passes the configured refresh rate to PipeWire, so Mutter creates the virtual monitor at the requested rate instead of 60 Hz.</p>
         <p>The new max-framerate constraint does not pin the pixel format, so DMA-BUF capture keeps working. The KWin virtual output path uses the same hint.</p>
       </description>
-      <url>https://github.com/shadow-x7/orbiscreen/releases/tag/v0.48.3</url>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.48.3</url>
     </release>
     <release version="0.48.2" date="2026-12-03">
       <description>
         <p>The web client now works on shared-display backends when per-client display sessions are unavailable.</p>
         <p>Paired browsers can open a session-less WebTransport stream on those hosts, and a dropped transport falls back to the HTTPS /au stream.</p>
       </description>
-      <url>https://github.com/shadow-x7/orbiscreen/releases/tag/v0.48.2</url>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.48.2</url>
     </release>
     <release version="0.48.1" date="2026-12-03">
       <description>
         <p>Android decoders that configure but fail to start now fall through to the next decoder variant and then to software, and failed codecs are released.</p>
         <p>The low-latency hint requests 60 fps instead of an unlimited operating rate. Settings &gt; Video can force software decoding.</p>
       </description>
-      <url>https://github.com/shadow-x7/orbiscreen/releases/tag/v0.48.1</url>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.48.1</url>
     </release>
     <release version="0.48.0" date="2026-12-03">
       <description>
