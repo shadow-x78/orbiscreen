@@ -105,7 +105,7 @@ jobs:
   gui:
     name: Build Qt desktop GUI
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Install Qt and CMake
@@ -117,7 +117,9 @@ jobs:
       - name: Build
         run: cmake --build build-gui -j"$(nproc)"
       - name: Test
-        run: ctest --test-dir build-gui --output-on-failure
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build-gui --output-on-failure --timeout 120
 
   licenses:
     name: Verify dependency licenses
