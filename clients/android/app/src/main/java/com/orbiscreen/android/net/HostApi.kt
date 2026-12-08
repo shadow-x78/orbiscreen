@@ -190,6 +190,7 @@ class HostApi {
     }
 
     suspend fun info(host: String, port: Int): HostInfo? = withContext(Dispatchers.IO) {
+        if (!HostSpec.isLoopback(host)) return@withContext null
         withTimeoutOrNull(1500) {
             try {
                 val req = Request.Builder().url(HostSpec.of(host, port).httpUrl(Protocol.PATH_INFO)).build()
@@ -216,6 +217,7 @@ class HostApi {
         token: String,
         identity: ClientIdentity,
     ): SessionInfo? = withContext(Dispatchers.IO) {
+        if (!HostSpec.isLoopback(host)) return@withContext null
         withTimeoutOrNull(12_000) {
             try {
                 val body = JSONObject()
@@ -254,6 +256,7 @@ class HostApi {
 
     suspend fun issueUdpKey(host: String, port: Int, token: String, sessionId: String): UdpKey? =
         withContext(Dispatchers.IO) {
+            if (!HostSpec.isLoopback(host)) return@withContext null
             try {
                 val body = JSONObject().put("session", sessionId).toString()
                 val req = Request.Builder()
@@ -286,6 +289,7 @@ class HostApi {
 
     suspend fun closeSession(host: String, port: Int, token: String, id: String) {
         withContext(Dispatchers.IO) {
+            if (!HostSpec.isLoopback(host)) return@withContext
             try {
                 val url = HostSpec.of(host, port).httpUrlBuilder(Protocol.PATH_SESSION)
                     .addQueryParameter("id", id)
