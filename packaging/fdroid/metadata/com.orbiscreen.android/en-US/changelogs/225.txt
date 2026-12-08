@@ -1,1 +1,0 @@
-GNOME portal capture now passes the configured refresh rate to PipeWire, so Mutter creates the virtual monitor at the requested rate instead of 60 Hz. DMA-BUF capture remains available. Includes the 0.48.2 web client fixes.

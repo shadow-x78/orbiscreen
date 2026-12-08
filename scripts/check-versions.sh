@@ -64,8 +64,6 @@ check "clients/android/app/build.gradle.kts" 'versionName = "[0-9.]+"' 's/.*"\([
 check "packaging/nix/default.nix" 'version = "[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
 check "data/com.orbiscreen.host.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
 check "packaging/flatpak/com.orbiscreen.host.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
-check "packaging/fdroid/metadata/com.orbiscreen.android.yml" 'CurrentVersion: [0-9.]+' 's/CurrentVersion: //p'
-check "packaging/fdroid/metadata/com.orbiscreen.android.yml" "versionName: '?[0-9.]+'?" "s/versionName: '\?\([0-9.]*\)'\?/\1/p"
 check "packaging/flatpak/com.orbiscreen.host.yml" 'tag: v[0-9.]+' 's/tag: v//p'
 
 # Cargo.lock carries the version of every workspace member.
@@ -78,17 +76,6 @@ fi
 if [ -z "$expected_code" ]; then
     echo "check-versions: versionCode not found in build.gradle.kts" >&2
     failures=$((failures + 1))
-fi
-
-if [ -n "$expected_code" ] && [ -f packaging/fdroid/metadata/com.orbiscreen.android.yml ]; then
-    for key in versionCode CurrentVersionCode; do
-        found="$(grep -m1 -oE "${key}: [0-9]+" packaging/fdroid/metadata/com.orbiscreen.android.yml | grep -oE '[0-9]+' || true)"
-        if [ "$found" != "$expected_code" ]; then
-            printf 'check-versions: %-46s %s is %s (Android uses %s)\n' \
-                "packaging/fdroid/metadata/com.orbiscreen.android.yml" "$key" "${found:-missing}" "$expected_code" >&2
-            failures=$((failures + 1))
-        fi
-    done
 fi
 
 # Badges and the release matrix are documentation; a stale one is a real bug report.

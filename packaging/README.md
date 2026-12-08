@@ -116,12 +116,10 @@ The package is `x86_64-linux` and `aarch64-linux` compatible.
 
 ## F-Droid
 
-`fdroid/com.orbiscreen.android.yml` is the reference metadata for the `store`
-flavor and the open submission at
+The only F-Droid submission is the open fdroiddata merge request at
 `https://gitlab.com/fdroid/fdroiddata/-/merge_requests/59751`. GitHub releases no
 longer attach a F-Droid APK; that merge request pins the one release APK it
-verifies. F-Droid publishes the upstream-signed APK when the rebuild matches;
-the `AllowedAPKSigningKeys` fingerprint is the project release key.
+verifies. This repository does not keep a local F-Droid metadata mirror.
 
 F-Droid is under review. The GitHub APK is the recommended direct build while
 the listing is pending. Users who installed the F-Droid APK can install
@@ -133,9 +131,8 @@ needed and data is preserved. The GitHub flavor uses `versionCode =
 Submit:
 
 1. Fork `https://gitlab.com/fdroid/fdroiddata`.
-2. Add `metadata/com.orbiscreen.android.yml` and the
-   `metadata/com.orbiscreen.android/en-US/` tree (summary, description,
-   changelog, 192 px icon, feature graphic, and phone screenshots).
+2. Use the metadata already present in the merge request; do not add a local
+   mirror here.
 3. Open a merge request. The F-Droid buildserver builds
    `assembleStoreRelease` and verifies it against the APK pinned in the merge
    request.
