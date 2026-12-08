@@ -6,7 +6,7 @@
 # Maintainer: shadow-x78 <shadow-x7@red-shadows-rs.com>
 
 pkgname=orbiscreen
-pkgver=0.48.6
+pkgver=0.48.7
 pkgrel=1
 pkgdesc="Turn Android devices into high-performance secondary monitors for Linux (Wayland & X11)"
 arch=('x86_64')
@@ -35,8 +35,8 @@ optdepends=(
 )
 provides=('orbiscreen')
 conflicts=('orbiscreen-bin')
-source=("${pkgname}-${pkgver}.tar.gz::${_repo}/archive/v${pkgver}/${pkgname}-${pkgver}.tar.gz")
-sha256sums=('f074126379b926b2623c0f728e5926d39ba64e4198ef2243597db60b1ea8c9d3')
+source=("${pkgname}-${pkgver}.tar.gz::${_repo}/releases/download/v${pkgver}/${pkgname}-${pkgver}.tar.gz")
+sha256sums=('445075b7959e9c8976f3af1f127e6deebd5fc9647eb43b248627ccffffe6302c')
 
 options=('!lto')
 

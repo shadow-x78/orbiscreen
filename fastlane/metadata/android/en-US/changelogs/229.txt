@@ -1,0 +1,1 @@
+Security and reliability update: serde_json 1.0.157, loopback-only Android cleartext, stricter site CSP, opt-in browser query tokens, and restored KWin 60/90/120 Hz refresh. Existing hosts and pairings keep working.

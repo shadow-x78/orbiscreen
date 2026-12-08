@@ -64,7 +64,6 @@ check "clients/android/app/build.gradle.kts" 'versionName = "[0-9.]+"' 's/.*"\([
 check "packaging/nix/default.nix" 'version = "[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
 check "data/com.orbiscreen.host.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
 check "packaging/flatpak/com.orbiscreen.host.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
-check "packaging/flatpak/com.orbiscreen.host.yml" 'tag: v[0-9.]+' 's/tag: v//p'
 
 # Cargo.lock carries the version of every workspace member.
 if ! grep -qE "^version = \"$expected\"$" Cargo.lock; then

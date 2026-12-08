@@ -1,3 +1,11 @@
+orbiscreen (0.48.7~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.48.7 for Ubuntu noble.
+  * security: refresh serde_json, restore KWin refresh, and harden Android and CSP
+  * Bump version to 0.48.7 across all packages; Android versionCode 229.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Tue, 08 Dec 2026 17:29:40 +0300
+
 orbiscreen (0.48.6~ubuntunoble1) noble; urgency=medium
 
   * Release 0.48.6 for Ubuntu noble.

@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.48.7] - 2026-12-08
+
+### Security
+
+- Updated `serde_json` to 1.0.157, closing RUSTSEC-2026-0649, RUSTSEC-2026-0650, and RUSTSEC-2026-0659; `cargo audit` now reports zero vulnerabilities.
+- Restricted Android cleartext traffic to loopback; LAN session and control traffic remains on the pinned HTTPS proxy.
+- The site worker now serves the generated hash-based CSP instead of `script-src 'unsafe-inline'`.
+- The browser `?token=` query parameter is now opt-in via `ORBISCREEN_ALLOW_QUERY_TOKEN=1`.
+
+### Fixed
+
+- KWin virtual displays use a full-surface damage pump and a retried custom mode, restoring 60/90/120 Hz streaming after the one-pixel pump dropped to about 15 fps.
+- Fixed the web client pairing page layout by removing a stray closing tag and an unused oversized cast icon.
+- Flatpak: regenerated `cargo-sources.json` for `pin-project-lite` 0.2.19 and pinned the v0.48.6 source commit.
+
+### Changed
+
+- Removed the stale local `packaging/fdroid` mirror; the open fdroiddata merge request is the only F-Droid source. GitHub releases no longer attach a F-Droid APK.
+- Version bumped to 0.48.7 across the Cargo workspace, Android (`versionCode` 229), Qt GUI, PKGBUILD, Debian, COPR, Nix, Flatpak metadata, and documentation badges.
+- The Flatpak manifest remains on the v0.48.6 tag pending a manual update; Flathub manifest edits are left to the submitter.
+
 ## [v0.48.6] - 2026-12-04
 
 ### Security and reliability
