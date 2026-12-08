@@ -56,7 +56,7 @@ pub async fn ensure_output_enabled(
     let position = format!("output.{connector}.position.{next_x},0");
     let mode = output_mode_arg(connector, width, height, refresh_hz);
     for attempt in 1..=5 {
-        if attempt == 1 && refresh_hz != 60 {
+        if refresh_hz != 60 {
             let custom = custom_mode_arg(connector, width, height, refresh_hz);
             let _ = tokio::process::Command::new("kscreen-doctor")
                 .arg(&custom)
