@@ -613,7 +613,10 @@ async fn open_session(
     tokio::spawn({
         let name = connector.clone();
         async move {
-            orbiscreen_capture::kwin_virtual::ensure_output_enabled(&name).await;
+            orbiscreen_capture::kwin_virtual::ensure_output_enabled(
+                &name, actual_w, actual_h, refresh_hz,
+            )
+            .await;
         }
     });
 

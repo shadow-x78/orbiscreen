@@ -2920,8 +2920,14 @@ async fn run_start(
     let captured_output_name = source.virtual_output_name().await;
     if let Some(name) = captured_output_name.clone() {
         info!(output = %name, "routing tablet input to KWin output");
+        let output_w = actual_dims.0;
+        let output_h = actual_dims.1;
+        let output_hz = spec.refresh_rate_hz;
         tokio::spawn(async move {
-            orbiscreen_capture::kwin_virtual::ensure_output_enabled(&name).await;
+            orbiscreen_capture::kwin_virtual::ensure_output_enabled(
+                &name, output_w, output_h, output_hz,
+            )
+            .await;
         });
     } else if virtual_output.is_kwin() {
         warn!("no virtual output to pin tablet input to; touch will land on the laptop screens");

@@ -76,7 +76,7 @@ impl CaptureStats {
         let skipped = self.skipped.swap(0, Ordering::Relaxed);
         let dropped = self.dropped.swap(0, Ordering::Relaxed);
         *window = std::time::Instant::now();
-        tracing::info!(
+        tracing::debug!(
             captured,
             skipped,
             dropped,
@@ -441,6 +441,12 @@ mod tests {
             "Mutter creates its virtual monitor from the negotiated max framerate"
         );
         assert!(!before_convert.contains("format="));
+    }
+
+    #[test]
+    fn zero_refresh_omits_the_framerate_cap() {
+        let pipeline_str = pipeline_description(&spec_hz(87, None, 1920, 1080, 0));
+        assert!(!pipeline_str.contains("max-framerate"));
     }
 
     #[test]

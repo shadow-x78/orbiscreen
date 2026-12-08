@@ -268,7 +268,7 @@ fn run(
     );
 
     surface.attach(Some(&buffer_a), 0, 0);
-    surface.damage_buffer(0, 0, 1, 1);
+    surface.damage_buffer(0, 0, width, height);
     surface.commit();
 
     let mut flip = false;
@@ -301,7 +301,7 @@ fn run(
         }
         let next = if flip { &buffer_a } else { &buffer_b };
         surface.attach(Some(next), 0, 0);
-        surface.damage_buffer(0, 0, 1, 1);
+        surface.damage_buffer(0, 0, width, height);
         surface.commit();
         flip = !flip;
     }

@@ -32,24 +32,56 @@ pub use orbiscreen_core::output::{
     client_protocol_names as protocol_names_for, sanitize_client_name, VIRTUAL_OUTPUT_CONNECTOR,
 };
 
-pub async fn ensure_output_enabled(connector: &str) -> bool {
+fn output_mode_arg(connector: &str, width: u32, height: u32, refresh_hz: u32) -> String {
+    format!("output.{connector}.mode.{width}x{height}@{refresh_hz}")
+}
+
+fn custom_mode_arg(connector: &str, width: u32, height: u32, refresh_hz: u32) -> String {
+    format!(
+        "output.{connector}.addCustomMode.{width}.{height}.{}.reduced",
+        refresh_hz.saturating_mul(1000)
+    )
+}
+
+pub async fn ensure_output_enabled(
+    connector: &str,
+    width: u32,
+    height: u32,
+    refresh_hz: u32,
+) -> bool {
     tokio::time::sleep(Duration::from_millis(150)).await;
     let next_x = next_available_output_x(connector);
     let enable = format!("output.{connector}.enable");
     let scale = format!("output.{connector}.scale.1");
     let position = format!("output.{connector}.position.{next_x},0");
+    let mode = output_mode_arg(connector, width, height, refresh_hz);
     for attempt in 1..=5 {
+        if attempt == 1 && refresh_hz != 60 {
+            let custom = custom_mode_arg(connector, width, height, refresh_hz);
+            let _ = tokio::process::Command::new("kscreen-doctor")
+                .arg(&custom)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .await;
+        }
         let status = tokio::process::Command::new("kscreen-doctor")
             .arg(&enable)
             .arg(&scale)
             .arg(&position)
+            .arg(&mode)
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .status()
             .await;
         if let Ok(status) = status {
             if status.success() {
-                tracing::info!(connector, next_x, "enabled and scaled KWin output");
+                tracing::info!(
+                    connector,
+                    next_x,
+                    refresh_hz,
+                    "enabled, scaled and set the KWin output mode"
+                );
                 return true;
             }
         }
@@ -57,7 +89,11 @@ pub async fn ensure_output_enabled(connector: &str) -> bool {
             tokio::time::sleep(Duration::from_millis(300)).await;
         }
     }
-    tracing::warn!(connector, "KWin output did not accept enable/position");
+    tracing::warn!(
+        connector,
+        refresh_hz,
+        "KWin output did not accept enable/position/mode"
+    );
     false
 }
 
@@ -817,7 +853,7 @@ impl KwinVirtualCapture {
             node_id,
             width: spec.width,
             height: spec.height,
-            refresh_rate_hz: spec.refresh_hz,
+            refresh_rate_hz: 0,
             activity: Some(Arc::clone(&activity)),
         })
         .map_err(KwinVirtualError::Wayland)?;
@@ -956,6 +992,22 @@ mod tests {
     fn unnamed_spec_keeps_the_configured_refresh_rate() {
         assert_eq!(KwinVirtualSpec::unnamed(1920, 1080, 30).refresh_hz, 30);
         assert_eq!(KwinVirtualSpec::unnamed(1920, 1080, 0).refresh_hz, 1);
+    }
+
+    #[test]
+    fn output_mode_arg_matches_kscreen_doctor() {
+        assert_eq!(
+            output_mode_arg("Virtual-ORBI-1234", 1920, 1200, 120),
+            "output.Virtual-ORBI-1234.mode.1920x1200@120"
+        );
+    }
+
+    #[test]
+    fn custom_mode_arg_uses_millihertz_and_reduced_blanking() {
+        assert_eq!(
+            custom_mode_arg("Virtual-ORBI-1234", 1920, 1200, 90),
+            "output.Virtual-ORBI-1234.addCustomMode.1920.1200.90000.reduced"
+        );
     }
 
     #[test]
