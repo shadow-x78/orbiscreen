@@ -1367,6 +1367,7 @@ These routes require the per-session access token generated when the daemon star
    ```
    http://<host-ip>:8788/?token=<SECRET_TOKEN>
    ```
+   The query form is disabled by default; set `ORBISCREEN_ALLOW_QUERY_TOKEN=1` on the host to enable it.
 2. Retrieve the session token from the host machine:
    ```bash
    orbiscreen doctor
@@ -1377,7 +1378,7 @@ These routes require the per-session access token generated when the daemon star
 4. Pass the token via Authorization header or query parameter in custom scripts:
    ```bash
    curl -H "Authorization: Bearer $TOKEN" http://host:8788/stream --output - | head -c 1000
-   # or: curl "http://host:8788/stream?token=***"
+   # or: curl "http://host:8788/stream?token=***"  # requires ORBISCREEN_ALLOW_QUERY_TOKEN=1
    ```
 
 ---

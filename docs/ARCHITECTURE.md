@@ -226,10 +226,10 @@ Each stage owns its data; frames are copied between stages (no zero-copy, this k
 Every session generates a random 32-byte base64url token at startup:
 
 - **Client Bootstrap:** `/client/config.json` serves the session token and display geometry for automatic bootstrap by bundled web and LAN clients.
-- **Remote Client Auth:** Remote browsers connect using URL hash tokens (`http://<host>:8788/#token=<SECRET>`) or query parameters (`?token=<SECRET>`), preventing token leaks in server access logs.
+- **Remote Client Auth:** Remote browsers connect using URL hash tokens (`http://<host>:8788/#token=<SECRET>`) by default. The `?token=` query parameter is opt-in via `ORBISCREEN_ALLOW_QUERY_TOKEN=1` because a credential in the URL can leak into logs, browser history, and Referer headers.
 - **Android Client:** Receives the token securely via mDNS TXT records (`token=...`) or manual entry.
 - **Filesystem Security:** The daemon persists the session token in `~/.config/orbiscreen/token`, the WebTransport certificate pair in `wt-cert.pem` / `wt-key.pem` (14 days, the WebTransport cap for hash-pinned certificates; renewed at start when it is about to expire), and the HTTPS listener's certificate pair in `https-cert.pem` / `https-key.pem` (10 years), all with `0o600` file permissions and `0o700` parent directory permissions. Both certificates are reused across restarts. The HTTPS one is what paired Android clients pin by SHA-256 fingerprint, so it must not change when the WebTransport one is renewed; the daemon logs its fingerprint at startup.
-- **Endpoint Protection:** Required on `POST /input`, `GET /stream` and `POST /api/control` via `Authorization: Bearer <token>` header or a `?token=` query parameter (compared constant-time).
+- **Endpoint Protection:** Required on `POST /input`, `GET /stream` and `POST /api/control` via `Authorization: Bearer <token>` header or the opt-in `?token=` query parameter (compared constant-time).
 - `/health` and `/api/info` remain open so discovery and health checks work without credentials.
 
 ---

@@ -43,7 +43,7 @@ Android and web clients talk to the daemon over HTTP, not D-Bus. Current routing
 | `GET /` | public | Redirect to the bundled web client |
 | `GET /client/*` | public | Bundled web client static files (WebTransport + WebCodecs `VideoDecoder`) |
 
-**Token model:** every daemon start generates a fresh random token (32 bytes, base64url). Protected routes require it via `Authorization: Bearer <token>` or `?token=<token>`. Clients obtain it from the mDNS TXT record or from `/client/config.json`. Because the token is readable by anyone who can reach the port, this is abuse protection, not strong authentication - see `SECURITY.md`.
+**Token model:** every daemon start generates a fresh random token (32 bytes, base64url). Protected routes require it via `Authorization: Bearer <token>` or `?token=<token>`. The `?token=` query form is disabled by default; set `ORBISCREEN_ALLOW_QUERY_TOKEN=1` to enable it. Clients obtain it from the mDNS TXT record or from `/client/config.json`. Because the token is readable by anyone who can reach the port, this is abuse protection, not strong authentication - see `SECURITY.md`.
 
 D-Bus remains the canonical interface for native Linux clients (CLI scripts, `orbiscreen stop`). Both surfaces share the same source of truth in `orbiscreen-transport` (`Stats`).
 

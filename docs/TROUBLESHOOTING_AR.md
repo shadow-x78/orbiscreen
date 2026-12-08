@@ -1221,6 +1221,7 @@ gst-inspect-1.0 x264enc
    ```
    http://<host-ip>:8788/?token=<SECRET_TOKEN>
    ```
+   معامل الاستعلام معطل افتراضيا؛ عيّن `ORBISCREEN_ALLOW_QUERY_TOKEN=1` على المضيف لتفعيله.
 2. استخرج التوكن من جهاز المضيف:
    ```bash
    orbiscreen doctor

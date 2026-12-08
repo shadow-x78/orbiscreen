@@ -693,13 +693,9 @@ fn query_token(uri_query: Option<&str>) -> Option<&str> {
 }
 
 fn query_token_allowed() -> bool {
-    use std::sync::OnceLock;
-    static ALLOWED: OnceLock<bool> = OnceLock::new();
-    *ALLOWED.get_or_init(|| {
-        !std::env::var("ORBISCREEN_ALLOW_QUERY_TOKEN")
-            .map(|v| matches!(v.trim(), "0" | "false" | "no"))
-            .unwrap_or(false)
-    })
+    std::env::var("ORBISCREEN_ALLOW_QUERY_TOKEN")
+        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+        .unwrap_or(false)
 }
 
 fn warn_query_token_once() {
@@ -2852,8 +2848,13 @@ mod tests {
         }
     }
 
+    fn allow_query_token_for_tests() {
+        std::env::set_var("ORBISCREEN_ALLOW_QUERY_TOKEN", "1");
+    }
+
     #[test]
     fn token_authentication_accepts_only_matching_credentials() {
+        allow_query_token_for_tests();
         for (authorization, query, accepted) in [
             (Some("bEaReR test-credential"), "", true),
             (Some("Bearer wrong"), "", false),
@@ -2874,6 +2875,7 @@ mod tests {
 
     #[test]
     fn a_query_string_token_is_accepted_for_browser_clients() {
+        allow_query_token_for_tests();
         assert_eq!(
             query_token(Some("token=test-credential")),
             Some("test-credential")
