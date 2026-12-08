@@ -20,6 +20,18 @@ function isDocumentPath(pathname) {
   return last === '' || !last.includes('.');
 }
 
+let cspPromise;
+
+function cspFor(env, url) {
+  if (!cspPromise) {
+    const cspUrl = new URL('/_csp.txt', url);
+    cspPromise = env.ASSETS.fetch(new Request(cspUrl.toString(), { method: 'GET' }))
+      .then((response) => (response.ok ? response.text() : ''))
+      .catch(() => '');
+  }
+  return cspPromise;
+}
+
 function withMarkdownHeaders(response, mirrorUrl, status, body) {
   const headers = new Headers(response.headers);
   headers.set('content-type', 'text/markdown; charset=utf-8');
@@ -82,15 +94,10 @@ export default {
     const headers = new Headers(response.headers);
     headers.set('vary', 'accept');
     headers.append('link', `<${mirrorUrl.toString()}>; rel="alternate"; type="text/markdown"`);
-    
-    headers.set('content-security-policy',
-      "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; " +
-      "form-action 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; " +
-      "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; " +
-      "connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; " +
-      "upgrade-insecure-requests"
-    );
-    
+
+    const csp = await cspFor(env, url);
+    if (csp) headers.set('content-security-policy', csp);
+
     return new Response(response.body, { status: response.status, headers });
   },
 };
