@@ -80,6 +80,8 @@ jobs:
     needs: verify
     runs-on: ubuntu-22.04
     timeout-minutes: 60
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
     permissions:
       contents: write
       id-token: write
@@ -167,7 +169,7 @@ jobs:
           RPM_GPG_NAME: ${{ secrets.RPM_GPG_NAME }}
         run: |
           chmod +x scripts/package-deb.sh
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${RELEASE_TAG#v}"
           ./scripts/package-deb.sh "$VERSION"
           mv "orbiscreen_${VERSION}_amd64.deb" orbiscreen_amd64.deb
 
@@ -186,7 +188,7 @@ jobs:
           RPM_GPG_NAME: ${{ secrets.RPM_GPG_NAME }}
         run: |
           chmod +x scripts/package-rpm.sh
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${RELEASE_TAG#v}"
           ./scripts/package-rpm.sh "$VERSION"
           mv "orbiscreen-${VERSION}-1.x86_64.rpm" orbiscreen_x86_64.rpm
 
@@ -203,13 +205,13 @@ jobs:
       - name: Package AppImage
         run: |
           chmod +x scripts/package-appimage.sh
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${RELEASE_TAG#v}"
           ./scripts/package-appimage.sh "$VERSION"
           cp "dist/orbiscreen-${VERSION}-x86_64.AppImage" orbiscreen-x86_64.AppImage
 
       - name: Smoke-test the AppImage bundle
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${RELEASE_TAG#v}"
           APPIMAGE="dist/orbiscreen-${VERSION}-x86_64.AppImage"
           "$APPIMAGE" --appimage-extract >/dev/null
           test -x squashfs-root/usr/libexec/gstreamer-1.0/gst-plugin-scanner
@@ -302,7 +304,7 @@ jobs:
           VERSION="${{ github.event.inputs.tag }}"
           VERSION="${VERSION#v}"
           if [ -z "$VERSION" ]; then
-            VERSION="${GITHUB_REF_NAME#v}"
+            VERSION="${RELEASE_TAG#v}"
           fi
           if ! grep -q '/releases/download/' PKGBUILD; then
             echo "PKGBUILD uses a legacy source URL; skipping deterministic AUR archive"
@@ -323,7 +325,7 @@ jobs:
           VERSION="${{ github.event.inputs.tag }}"
           VERSION="${VERSION#v}"
           if [ -z "$VERSION" ]; then
-            VERSION="${GITHUB_REF_NAME#v}"
+            VERSION="${RELEASE_TAG#v}"
           fi
           awk -v ver="v$VERSION" '
             flag && /^## \[/ { flag = 0 }
@@ -354,7 +356,7 @@ jobs:
         run: |
           TAG="${{ github.event.inputs.tag }}"
           if [ -z "$TAG" ]; then
-            TAG="${GITHUB_REF_NAME}"
+            TAG="${RELEASE_TAG}"
           fi
           VERSION="${TAG#v}"
 
