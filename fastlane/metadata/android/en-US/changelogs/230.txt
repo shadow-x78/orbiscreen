@@ -1,0 +1,1 @@
+KDE Wayland mirror mode now offers physical HDMI/DisplayPort monitors instead of a virtual screen. auto keeps virtual-first; mirror/portal stream an existing display.

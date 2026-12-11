@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.48.8] - 2026-12-11
+
+### Fixed
+
+- KDE Wayland mirror mode now requests `SourceType::MONITOR` instead of `SourceType::VIRTUAL`; the KDE share dialog lists physical HDMI/DisplayPort outputs, and mirroring no longer creates a virtual output or reloads the display configuration.
+- `portal` follows the same monitor path; `auto` keeps the virtual-first GNOME/KWin behavior with the monitor fallback.
+
+### Changed
+
+- Version bumped to 0.48.8 across the Cargo workspace, Android (`versionCode` 230), Qt GUI, PKGBUILD, Debian, COPR, Nix, Flatpak metadata, and documentation badges.
+- The Flatpak manifest remains on v0.48.7 pending the manual tag/commit update; Flathub manifest edits are left to the submitter.
+
 ## [v0.48.7] - 2026-12-08
 
 ### Security

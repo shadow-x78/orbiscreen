@@ -6,8 +6,8 @@ COPR workflow produces, and the Qt 6/GStreamer development packages.
 
 1. Create an OBS project, for example `home:shadow-x78:orbiscreen`.
 2. Add a `_service` file that downloads
-   `https://github.com/shadow-x78/orbiscreen/archive/v0.48.7.tar.gz` (or use
-   `obs_scm`) and the `orbiscreen-vendor-0.48.7.tar.zst` produced by the COPR
+   `https://github.com/shadow-x78/orbiscreen/archive/v0.48.8.tar.gz` (or use
+   `obs_scm`) and the `orbiscreen-vendor-0.48.8.tar.zst` produced by the COPR
    workflow.
 3. Copy the spec and change the openSUSE package names:
    - `gcc-c++` -> `gcc-c++`

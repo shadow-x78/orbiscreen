@@ -1,3 +1,11 @@
+orbiscreen (0.48.8~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.48.8 for Ubuntu noble.
+  * fix: request a physical monitor in KDE portal mirror mode
+  * Bump version to 0.48.8 across all packages; Android versionCode 230.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Fri, 11 Dec 2026 14:44:49 +0300
+
 orbiscreen (0.48.7~ubuntunoble1) noble; urgency=medium
 
   * Release 0.48.7 for Ubuntu noble.

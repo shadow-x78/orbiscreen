@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.48.7
+%global version 0.48.8
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -154,6 +154,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Fri Dec 11 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.8-1
+- Release 0.48.8: fix: request a physical monitor in KDE portal mirror mode
+
 * Tue Dec 08 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.7-1
 - Release 0.48.7: security: refresh serde_json, restore KWin refresh, and harden Android and CSP
 

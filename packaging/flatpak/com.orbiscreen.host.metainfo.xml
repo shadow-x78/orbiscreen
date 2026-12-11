@@ -36,7 +36,14 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.48.7" date="2026-12-08">
+    <release version="0.48.8" date="2026-12-11">
+      <description>
+        <p>KDE Wayland mirror mode now asks the portal for a physical monitor instead of a virtual screen, so HDMI and DisplayPort outputs appear in the share dialog and streaming no longer creates a virtual output or reloads the display configuration.</p>
+        <p>The auto path keeps the virtual-first behavior for GNOME and KWin with the monitor fallback; portal follows mirror.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.48.8</url>
+    </release>
+        <release version="0.48.7" date="2026-12-08">
       <description>
         <p>Security, Android, and display reliability: serde_json 1.0.157 closes three advisories, Android cleartext is loopback-only, the site worker serves the generated hash CSP, and the browser query token is opt-in.</p>
         <p>KWin virtual displays use full-surface damage and a retried custom mode for the requested 60/90/120 Hz refresh; the web client pairing page layout is fixed.</p>

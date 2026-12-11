@@ -2,7 +2,7 @@
 
 # Contributing to Orbiscreen
 
-[![Version](https://img.shields.io/badge/version-0.48.7-2563eb?style=flat-square&logo=semver)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.48.8-2563eb?style=flat-square&logo=semver)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -48,7 +48,7 @@ A release is ONE commit containing the pending work plus the version bump:
    - the release-matrix line in `docs/PACKAGING.md`/`docs/PACKAGING_AR.md` and the scope heading in `SECURITY.md`
 2. Rotate the pending `CHANGELOG.md` entry into a `## [vX.Y.Z] - <date>` block dated today (the release notes are extracted from this heading by the workflow).
 3. Pick the bump by CHANGELOG convention: `Added` work = minor (`0.14.0`); `Fixed`/`Changed`/`Cleanup` only = patch (`0.13.3`).
-4. Keep patch versions within 0-9: `0.46.9` is followed by `0.48.7`, never `0.46.10`. `scripts/set-version.sh` and `scripts/check-versions.sh` reject a patch outside that range.
+4. Keep patch versions within 0-9: `0.46.9` is followed by `0.48.8`, never `0.46.10`. `scripts/set-version.sh` and `scripts/check-versions.sh` reject a patch outside that range.
 5. Verify locally, commit everything as one release commit, and tag it (see [Verification Checklist](#verification-checklist)):
 
 ```bash

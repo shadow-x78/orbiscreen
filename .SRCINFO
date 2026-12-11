@@ -1,6 +1,6 @@
 pkgbase = orbiscreen
 	pkgdesc = Turn Android devices into high-performance secondary monitors for Linux (Wayland & X11)
-	pkgver = 0.48.7
+	pkgver = 0.48.8
 	pkgrel = 1
 	url = https://orbiscreen.com
 	arch = x86_64
@@ -29,7 +29,7 @@ pkgbase = orbiscreen
 	provides = orbiscreen
 	conflicts = orbiscreen-bin
 	options = !lto
-	source = orbiscreen-0.48.7.tar.gz::https://github.com/shadow-x78/orbiscreen/releases/download/v0.48.7/orbiscreen-0.48.7.tar.gz
-	sha256sums = 445075b7959e9c8976f3af1f127e6deebd5fc9647eb43b248627ccffffe6302c
+	source = orbiscreen-0.48.8.tar.gz::https://github.com/shadow-x78/orbiscreen/releases/download/v0.48.8/orbiscreen-0.48.8.tar.gz
+	sha256sums = 6700878e1b2d4f3ca2d1d4241df5cf6ecee78f5cf12ed43dd0ae6f450f87fe48
 
 pkgname = orbiscreen
