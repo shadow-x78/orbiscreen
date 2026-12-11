@@ -1796,7 +1796,7 @@ async fn try_capture_step(
             }
             Err(last_err.unwrap_or_else(|| "KWin virtual output failed".into()))
         }
-        CaptureStep::Portal => {
+        CaptureStep::Portal { .. } => {
             let capture = CaptureSession::open_step(
                 step,
                 spec.width,
@@ -2303,7 +2303,7 @@ async fn run_doctor(json: bool) -> ExitCode {
             CaptureStep::KwinVirtual => "KWin Virtual",
             CaptureStep::WlrootsVirtual => "wlroots Virtual",
             CaptureStep::WlrScreencopy => "wlroots Screencopy",
-            CaptureStep::Portal => "Portal",
+            CaptureStep::Portal { .. } => "Portal",
             CaptureStep::Evdi => "EVDI",
             CaptureStep::X11Root => "X11 Root",
         })

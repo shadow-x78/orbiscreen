@@ -154,20 +154,25 @@ impl Capabilities {
                     vec![
                         CaptureStep::WlrootsVirtual,
                         CaptureStep::WlrScreencopy,
-                        CaptureStep::Portal,
+                        CaptureStep::Portal { mirror: false },
                         CaptureStep::Evdi,
                     ]
                 } else {
                     match self.compositor {
-                        Compositor::Kde => vec![CaptureStep::KwinVirtual, CaptureStep::Portal],
-                        Compositor::Cosmic => vec![CaptureStep::Evdi, CaptureStep::Portal],
-                        _ => vec![CaptureStep::Portal],
+                        Compositor::Kde => vec![
+                            CaptureStep::KwinVirtual,
+                            CaptureStep::Portal { mirror: false },
+                        ],
+                        Compositor::Cosmic => {
+                            vec![CaptureStep::Evdi, CaptureStep::Portal { mirror: false }]
+                        }
+                        _ => vec![CaptureStep::Portal { mirror: false }],
                     }
                 }
             }
             SessionType::X11 => vec![CaptureStep::Evdi, CaptureStep::X11Root],
             SessionType::Unknown => match self.current_desktop {
-                Some(_) => vec![CaptureStep::Portal, CaptureStep::X11Root],
+                Some(_) => vec![CaptureStep::Portal { mirror: false }, CaptureStep::X11Root],
                 None => vec![CaptureStep::Evdi, CaptureStep::X11Root],
             },
         }
@@ -179,7 +184,9 @@ impl Capabilities {
             CapturePreference::Evdi => vec![CaptureStep::Evdi],
             CapturePreference::KwinVirtual => vec![CaptureStep::KwinVirtual],
             CapturePreference::Screencopy => vec![CaptureStep::WlrScreencopy],
-            CapturePreference::Portal | CapturePreference::Mirror => vec![CaptureStep::Portal],
+            CapturePreference::Portal | CapturePreference::Mirror => {
+                vec![CaptureStep::Portal { mirror: true }]
+            }
             CapturePreference::WlrootsVirtual => {
                 vec![CaptureStep::WlrootsVirtual, CaptureStep::WlrScreencopy]
             }
@@ -193,7 +200,7 @@ pub enum CaptureStep {
     KwinVirtual,
     WlrootsVirtual,
     WlrScreencopy,
-    Portal,
+    Portal { mirror: bool },
     Evdi,
     X11Root,
 }
@@ -204,7 +211,7 @@ impl CaptureStep {
             Self::KwinVirtual => "kwin-virtual",
             Self::WlrootsVirtual => "wlroots-virtual",
             Self::WlrScreencopy => "wlr-screencopy",
-            Self::Portal => "portal",
+            Self::Portal { .. } => "portal",
             Self::Evdi => "evdi",
             Self::X11Root => "x11-root",
         }
@@ -434,7 +441,10 @@ mod tests {
         ]);
         assert_eq!(
             c.auto_chain(),
-            vec![CaptureStep::KwinVirtual, CaptureStep::Portal]
+            vec![
+                CaptureStep::KwinVirtual,
+                CaptureStep::Portal { mirror: false }
+            ]
         );
     }
 
@@ -444,7 +454,7 @@ mod tests {
             ("XDG_SESSION_TYPE", "wayland"),
             ("XDG_CURRENT_DESKTOP", "GNOME"),
         ]);
-        assert_eq!(c.auto_chain(), vec![CaptureStep::Portal]);
+        assert_eq!(c.auto_chain(), vec![CaptureStep::Portal { mirror: false }]);
     }
 
     #[test]
@@ -453,7 +463,10 @@ mod tests {
             ("XDG_SESSION_TYPE", "wayland"),
             ("XDG_CURRENT_DESKTOP", "COSMIC"),
         ]);
-        assert_eq!(c.auto_chain(), vec![CaptureStep::Evdi, CaptureStep::Portal]);
+        assert_eq!(
+            c.auto_chain(),
+            vec![CaptureStep::Evdi, CaptureStep::Portal { mirror: false }]
+        );
     }
 
     #[test]
@@ -461,7 +474,7 @@ mod tests {
         let expected = vec![
             CaptureStep::WlrootsVirtual,
             CaptureStep::WlrScreencopy,
-            CaptureStep::Portal,
+            CaptureStep::Portal { mirror: false },
             CaptureStep::Evdi,
         ];
         let sway = caps(&[
@@ -491,15 +504,18 @@ mod tests {
     fn explicit_plan_never_falls_back_to_other_steps() {
         let c = caps(&[]);
         assert_eq!(
-            c.plan(CapturePreference::KwinVirtual),
-            vec![CaptureStep::KwinVirtual]
+            c.plan(CapturePreference::Mirror),
+            vec![CaptureStep::Portal { mirror: true }]
         );
         assert_eq!(c.plan(CapturePreference::Evdi), vec![CaptureStep::Evdi]);
         assert_eq!(
             c.plan(CapturePreference::WlrootsVirtual),
             vec![CaptureStep::WlrootsVirtual, CaptureStep::WlrScreencopy]
         );
-        assert_eq!(c.plan(CapturePreference::Mirror), vec![CaptureStep::Portal]);
+        assert_eq!(
+            c.plan(CapturePreference::Mirror),
+            vec![CaptureStep::Portal { mirror: true }]
+        );
     }
 
     #[test]
@@ -507,7 +523,7 @@ mod tests {
         assert_eq!(CaptureStep::KwinVirtual.to_string(), "kwin-virtual");
         assert_eq!(CaptureStep::WlrootsVirtual.to_string(), "wlroots-virtual");
         assert_eq!(CaptureStep::WlrScreencopy.to_string(), "wlr-screencopy");
-        assert_eq!(CaptureStep::Portal.to_string(), "portal");
+        assert_eq!(CaptureStep::Portal { mirror: false }.to_string(), "portal");
         assert_eq!(CaptureStep::Evdi.to_string(), "evdi");
         assert_eq!(CaptureStep::X11Root.to_string(), "x11-root");
     }

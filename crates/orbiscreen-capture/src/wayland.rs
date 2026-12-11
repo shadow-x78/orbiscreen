@@ -18,6 +18,7 @@ pub struct WaylandCaptureSpec {
     pub width: u32,
     pub height: u32,
     pub refresh_rate_hz: u32,
+    pub mirror: bool,
 }
 
 #[derive(Debug, Error)]
@@ -69,20 +70,26 @@ fn monitor_fallback_options() -> SelectSourcesOptions {
 async fn negotiate_screencast(
     screencast: &Screencast,
     restore_token: Option<&str>,
+    mirror: bool,
 ) -> Result<(Session<Screencast>, Streams), WaylandCaptureError> {
     let session = screencast
         .create_session(Default::default())
         .await
         .map_err(|e| WaylandCaptureError::Dbus(e.to_string()))?;
+    let options = if mirror {
+        monitor_fallback_options()
+    } else {
+        virtual_only_options()
+    };
     let selected = match screencast
-        .select_sources(
-            &session,
-            virtual_only_options().set_restore_token(restore_token),
-        )
+        .select_sources(&session, options.set_restore_token(restore_token))
         .await
     {
         Ok(_) => session,
         Err(e) => {
+            if mirror {
+                return Err(WaylandCaptureError::Dbus(e.to_string()));
+            }
             tracing::warn!(
                 "virtual source request failed ({e}); falling back to a fresh monitor session"
             );
@@ -130,7 +137,7 @@ impl WaylandCapture {
         let mut state = portal_state::load_portal_state();
         let saved_token = state.screencast_restore_token.clone();
         let (session, streams) =
-            match negotiate_screencast(&screencast, saved_token.as_deref()).await {
+            match negotiate_screencast(&screencast, saved_token.as_deref(), spec.mirror).await {
                 Ok(pair) => pair,
                 Err(first_error) => {
                     if saved_token.is_some() {
@@ -138,7 +145,7 @@ impl WaylandCapture {
                             "saved screencast restore token was not accepted ({first_error}); \
                              asking for a fresh selection"
                         );
-                        negotiate_screencast(&screencast, None).await?
+                        negotiate_screencast(&screencast, None, spec.mirror).await?
                     } else {
                         return Err(first_error);
                     }
@@ -204,8 +211,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn virtual_only_options_uses_monitor_source() {
-        let _ = virtual_only_options();
+    fn portal_options_select_the_expected_source() {
+        assert_eq!(virtual_only_options().sources(), Some(SourceType::VIRTUAL));
+        assert_eq!(
+            monitor_fallback_options().sources(),
+            Some(SourceType::MONITOR)
+        );
     }
 
     #[test]
@@ -232,6 +243,7 @@ mod tests {
             width: 1920,
             height: 1080,
             refresh_rate_hz: 60,
+            mirror: false,
         };
         assert_eq!(spec.width * spec.height, 1920 * 1080);
     }

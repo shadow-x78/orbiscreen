@@ -225,15 +225,22 @@ impl CaptureSession {
         })
     }
 
-    async fn open_portal(width: u32, height: u32, refresh_hz: u32) -> Result<Self, CaptureError> {
+    async fn open_portal(
+        width: u32,
+        height: u32,
+        refresh_hz: u32,
+        mirror: bool,
+    ) -> Result<Self, CaptureError> {
         tracing::info!(
             refresh_hz,
+            mirror,
             "using the screencast portal; pick the display to stream in the share dialog"
         );
         let capture = wayland::WaylandCapture::open(wayland::WaylandCaptureSpec {
             width,
             height,
             refresh_rate_hz: refresh_hz,
+            mirror,
         })
         .await?;
         let (actual_w, actual_h) = capture.dimensions();
@@ -316,7 +323,9 @@ impl CaptureSession {
             CaptureStep::KwinVirtual => {
                 Self::open_kwin(width, height, output_name.map(str::to_string), refresh_hz).await
             }
-            CaptureStep::Portal => Self::open_portal(width, height, refresh_hz).await,
+            CaptureStep::Portal { mirror } => {
+                Self::open_portal(width, height, refresh_hz, mirror).await
+            }
             CaptureStep::WlrScreencopy => {
                 Self::open_screencopy(output_name.map(str::to_string)).await
             }
