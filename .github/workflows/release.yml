@@ -311,13 +311,13 @@ jobs:
             exit 0
           fi
           scripts/package-source.sh "$VERSION" .
+          sha256sum "orbiscreen-${VERSION}.tar.gz" > "orbiscreen-${VERSION}.tar.gz.sha256"
           expected="$(sed -n "s/^sha256sums=('\([0-9a-f]\{64\}\)')$/\1/p" PKGBUILD)"
           actual="$(sha256sum "orbiscreen-${VERSION}.tar.gz" | awk '{print $1}')"
           if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
             echo "::error::AUR source archive checksum does not match PKGBUILD ($expected != $actual)"
             exit 1
           fi
-          sha256sum "orbiscreen-${VERSION}.tar.gz" > "orbiscreen-${VERSION}.tar.gz.sha256"
 
       - name: Extract Release Notes
         id: extract_notes
@@ -387,7 +387,10 @@ jobs:
           )
 
           if [ -f "orbiscreen-${VERSION}.tar.gz" ]; then
-            RELEASE_ASSETS+=("orbiscreen-${VERSION}.tar.gz" "orbiscreen-${VERSION}.tar.gz.sha256")
+            RELEASE_ASSETS+=("orbiscreen-${VERSION}.tar.gz")
+            if [ -f "orbiscreen-${VERSION}.tar.gz.sha256" ]; then
+              RELEASE_ASSETS+=("orbiscreen-${VERSION}.tar.gz.sha256")
+            fi
           fi
 
           for asset in "${RELEASE_ASSETS[@]}"; do
