@@ -10,6 +10,11 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish (for example v0.48.8)'
+        required: true
+        type: string
 
 env:
   CARGO_TERM_COLOR: always
@@ -292,8 +297,13 @@ jobs:
           sha256sum orbiscreen-android-release.apk > orbiscreen-android-release.apk.sha256
 
       - name: Build AUR source archive
+        continue-on-error: true
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${{ github.event.inputs.tag }}"
+          VERSION="${VERSION#v}"
+          if [ -z "$VERSION" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
           if ! grep -q '/releases/download/' PKGBUILD; then
             echo "PKGBUILD uses a legacy source URL; skipping deterministic AUR archive"
             exit 0
@@ -310,7 +320,11 @@ jobs:
       - name: Extract Release Notes
         id: extract_notes
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${{ github.event.inputs.tag }}"
+          VERSION="${VERSION#v}"
+          if [ -z "$VERSION" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
           awk -v ver="v$VERSION" '
             flag && /^## \[/ { flag = 0 }
             !flag && index($0, "## [" ver "]") == 1 { flag = 1; next }
@@ -323,6 +337,7 @@ jobs:
           cat release_notes.txt
 
       - name: Generate GitHub Build Attestations
+        continue-on-error: true
         uses: actions/attest-build-provenance@ef244123eb79f2f7a7e75d99086184180e6d0018 # v1.4.4
         with:
           subject-path: |
@@ -333,12 +348,15 @@ jobs:
             orbiscreen-android-release.apk
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          VERSION="${GITHUB_REF_NAME#v}"
+          TAG="${{ github.event.inputs.tag }}"
+          if [ -z "$TAG" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
 
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             echo "Creating GitHub Release for $TAG..."
