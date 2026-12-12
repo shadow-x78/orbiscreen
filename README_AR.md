@@ -48,7 +48,7 @@
 
 يحوّل Orbiscreen جهازا لوحيا أو هاتفا من Android إلى شاشة عرض ثانية لسطح مكتب Linux. ينشئ المضيف شاشة افتراضية إما كشاشة على مستوى النواة عبر مشغّل <code dir="ltr">evdi</code> (في COSMIC وGNOME وX11)، أو كمخرج أصيل لمدير النوافذ على KDE Plasma وبيئات wlroots، بدون صلاحيات root وبدون نوافذ مشاركة. تُرمَّز الشاشة بصيغة H.264 وتُبث إلى تطبيق Android أو إلى المتصفح، مع تحكم عكسي باللمس المتعدد والفأرة ولوحة المفاتيح وقلم بحساسية ضغط.
 
-https://github.com/shadow-x78/orbiscreen/releases/download/v0.49.0/orbiscreen-promo-ar.mp4
+https://github.com/user-attachments/assets/6104e828-4eeb-4075-b3bd-c29b721ee2cd
 
 <a id="comparison"></a>
 ## المقارنة
