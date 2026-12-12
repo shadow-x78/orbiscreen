@@ -1,3 +1,11 @@
+orbiscreen (0.49.0~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.49.0 for Ubuntu noble.
+  * fix the AOA latency readout and keep PTS age independent of the host clock
+  * Bump version to 0.49.0 across all packages; Android versionCode 232.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sat, 12 Dec 2026 12:49:58 +0300
+
 orbiscreen (0.48.9~ubuntunoble1) noble; urgency=medium
 
   * Release 0.48.9 for Ubuntu noble.

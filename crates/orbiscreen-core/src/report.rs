@@ -106,7 +106,7 @@ mod tests {
             "display_height": 1440,
             "display_fps": 120,
             "signaling_port": 8788,
-            "version": "0.48.9"
+            "version": "0.49.0"
         }"#;
         let report: StatusReport = serde_json::from_str(raw).expect("status");
         assert!(report.running);

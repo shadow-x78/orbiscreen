@@ -1,0 +1,1 @@
+USB AOA latency now reads correctly: the host sends a 1 Hz clock frame instead of relying on the open handshake. PTS-based LAN latency no longer mixes in the host clock offset.

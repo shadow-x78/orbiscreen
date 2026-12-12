@@ -318,6 +318,7 @@ class UsbPlayer(
     override fun onHostClock(hostNs: Long) {
         val now = System.currentTimeMillis() * 1_000_000L
         val raw = hostNs - now
+        val firstSample = clockSampleCount == 0
         clockSamples[clockSampleIndex] = raw
         clockSampleIndex = (clockSampleIndex + 1) % clockSamples.size
         if (clockSampleCount < clockSamples.size) clockSampleCount++
@@ -327,6 +328,7 @@ class UsbPlayer(
         }
         clockOffsetNs = best
         stats.clockOffsetNs = best
+        if (firstSample) Log.i(TAG, "AOA clock synced offsetNs=$best")
     }
 
     @Synchronized

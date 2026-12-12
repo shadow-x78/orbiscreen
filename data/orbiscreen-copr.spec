@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.48.9
+%global version 0.49.0
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -154,6 +154,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Sat Dec 12 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.0-1
+- Release 0.49.0: fix the AOA latency readout and keep PTS age independent of the host clock
+
 * Sat Dec 12 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.9-1
 - Release 0.48.9: stream a physical monitor at its native framerate in KDE mirror mode
 

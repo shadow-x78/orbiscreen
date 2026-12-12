@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.49.0] - 2026-12-12
+
+### Fixed
+
+- The Android app now reports a correct latency for USB AOA streams. The host sends a 1 Hz clock frame on the priority lane, and the app tracks the best of eight one-way samples instead of using the USB open handshake, whose timestamp could be delayed by session setup and show several seconds of delay on a healthy stream.
+- PTS-derived age in the LAN/ExoPlayer path no longer adds the host clock offset, which kept the displayed delay inflated when the two clocks differed.
+- The video path is unchanged; this release corrects the measurement and the clock domain used by the readout.
+
+### Changed
+
+- Version bumped to 0.49.0 across the Cargo workspace, Android (`versionCode` 232), Qt GUI, PKGBUILD, Debian, COPR, Nix, Flatpak metadata, and documentation badges.
+- The Flatpak manifest remains on v0.48.7 pending the manual tag/commit update; Flathub manifest edits are left to the submitter.
+
 ## [v0.48.9] - 2026-12-12
 
 ### Fixed

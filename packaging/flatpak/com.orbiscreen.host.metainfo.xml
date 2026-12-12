@@ -36,6 +36,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.49.0" date="2026-12-12">
+      <description>
+        <p>The Android app now reports an accurate latency for USB AOA streams: the host sends a 1 Hz clock frame on the priority lane instead of relying on the USB open handshake, which could be delayed by session setup and show several seconds of delay on a healthy stream.</p>
+        <p>PTS-based latency in the LAN/ExoPlayer path no longer adds the host clock offset.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.49.0</url>
+    </release>
     <release version="0.48.9" date="2026-12-12">
       <description>
         <p>Mirror mode now streams a physical KDE Wayland monitor at the monitor's own refresh rate instead of pinning the configured display rate, fixing the PipeWire "no more input formats" failure when an HDMI or DisplayPort output runs at a different rate.</p>
