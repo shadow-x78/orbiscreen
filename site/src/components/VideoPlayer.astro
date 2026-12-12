@@ -1,0 +1,165 @@
+---
+// ─────────────────────────────────────────────
+// Orbiscreen · Custom Video Player
+// ─────────────────────────────────────────────
+
+interface Props {
+  src: string;
+  poster?: string;
+  lang: 'en' | 'ar';
+}
+
+const { src, poster, lang } = Astro.props;
+const playLabel = lang === 'ar' ? 'تشغيل' : 'Play';
+const pauseLabel = lang === 'ar' ? 'إيقاف' : 'Pause';
+const muteLabel = lang === 'ar' ? 'كتم' : 'Mute';
+const fullscreenLabel = lang === 'ar' ? 'ملء الشاشة' : 'Fullscreen';
+---
+
+<div class="video-player" data-player>
+  <video class="video-player__video" data-video preload="metadata" poster={poster} playsinline>
+    <source src={src} type="video/mp4" />
+  </video>
+  
+  <div class="video-player__overlay" data-overlay>
+    <button class="video-player__play-big" data-play-big aria-label={playLabel}>
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"></polygon>
+      </svg>
+    </button>
+  </div>
+  
+  <div class="video-player__controls" data-controls>
+    <button class="video-player__btn" data-play aria-label={playLabel}>
+      <svg class="icon-play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+      </svg>
+      <svg class="icon-pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+        <rect x="6" y="4" width="4" height="16"></rect>
+        <rect x="14" y="4" width="4" height="16"></rect>
+      </svg>
+    </button>
+    
+    <div class="video-player__time">
+      <span data-current>0:00</span>
+      <span>/</span>
+      <span data-duration>0:30</span>
+    </div>
+    
+    <div class="video-player__progress" data-progress-container>
+      <div class="video-player__progress-filled" data-progress></div>
+    </div>
+    
+    <button class="video-player__btn" data-mute aria-label={muteLabel}>
+      <svg class="icon-volume" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      </svg>
+      <svg class="icon-mute" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+    
+    <button class="video-player__btn" data-fullscreen aria-label={fullscreenLabel}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  function initVideoPlayer() {
+    const players = document.querySelectorAll('[data-player]');
+    
+    players.forEach(container => {
+      const video = container.querySelector('[data-video]') as HTMLVideoElement;
+      const overlay = container.querySelector('[data-overlay]');
+      const controls = container.querySelector('[data-controls]');
+      const playBig = container.querySelector('[data-play-big]');
+      const playBtn = container.querySelector('[data-play]');
+      const muteBtn = container.querySelector('[data-mute]');
+      const fullscreenBtn = container.querySelector('[data-fullscreen]');
+      const progressContainer = container.querySelector('[data-progress-container]');
+      const progress = container.querySelector('[data-progress]') as HTMLElement;
+      const currentTime = container.querySelector('[data-current]');
+      const duration = container.querySelector('[data-duration]');
+      
+      const iconPlay = playBtn?.querySelector('.icon-play') as HTMLElement;
+      const iconPause = playBtn?.querySelector('.icon-pause') as HTMLElement;
+      const iconVolume = muteBtn?.querySelector('.icon-volume') as HTMLElement;
+      const iconMute = muteBtn?.querySelector('.icon-mute') as HTMLElement;
+      
+      function formatTime(seconds: number) {
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+      }
+      
+      function togglePlay() {
+        if (video.paused) {
+          video.play();
+          overlay?.classList.add('hidden');
+        } else {
+          video.pause();
+        }
+      }
+      
+      function updatePlayButton() {
+        if (video.paused) {
+          iconPlay.style.display = '';
+          iconPause.style.display = 'none';
+        } else {
+          iconPlay.style.display = 'none';
+          iconPause.style.display = '';
+        }
+      }
+      
+      function updateProgress() {
+        const percent = (video.currentTime / video.duration) * 100;
+        if (progress) progress.style.width = `${percent}%`;
+        if (currentTime) currentTime.textContent = formatTime(video.currentTime);
+      }
+      
+      function seek(e: MouseEvent) {
+        const rect = progressContainer!.getBoundingClientRect();
+        const percent = (e.clientX - rect.left) / rect.width;
+        video.currentTime = percent * video.duration;
+      }
+      
+      video.addEventListener('loadedmetadata', () => {
+        if (duration) duration.textContent = formatTime(video.duration);
+      });
+      
+      video.addEventListener('timeupdate', updateProgress);
+      video.addEventListener('play', updatePlayButton);
+      video.addEventListener('pause', updatePlayButton);
+      
+      playBig?.addEventListener('click', togglePlay);
+      playBtn?.addEventListener('click', togglePlay);
+      video.addEventListener('click', togglePlay);
+      
+      muteBtn?.addEventListener('click', () => {
+        video.muted = !video.muted;
+        iconVolume.style.display = video.muted ? 'none' : '';
+        iconMute.style.display = video.muted ? '' : 'none';
+      });
+      
+      fullscreenBtn?.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          container.requestFullscreen();
+        } else {
+          document.exitFullscreen();
+        }
+      });
+      
+      progressContainer?.addEventListener('click', seek);
+    });
+  }
+  
+  initVideoPlayer();
+  document.addEventListener('astro:page-load', initVideoPlayer);
+</script>

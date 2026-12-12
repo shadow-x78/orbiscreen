@@ -7,6 +7,7 @@ import Icon from './Icon.astro';
 import InstallTabs from './InstallTabs.astro';
 import DownloadButtons from './DownloadButtons.astro';
 import RelatedDocs from './RelatedDocs.astro';
+import VideoPlayer from './VideoPlayer.astro';
 import { landing } from '../data/landing';
 import { installMethods, downloads } from '../data/install';
 import { GITHUB_URL, type Lang } from '../lib/site';
@@ -53,16 +54,11 @@ const contributingHref = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`;
 <section class="promo-section">
   <div class="container">
     <div class="promo-video">
-      <video 
-        class="promo-video__player" 
-        controls 
-        preload="metadata"
+      <VideoPlayer 
+        src={`/orbiscreen-promo-${lang}.mp4`}
         poster={`/og/og-${lang}.png`}
-        playsinline
-      >
-        <source src={`/orbiscreen-promo-${lang}.mp4`} type="video/mp4" />
-        {lang === 'en' ? 'Your browser does not support the video tag.' : 'متصفحك لا يدعم عرض الفيديو.'}
-      </video>
+        lang={lang}
+      />
     </div>
   </div>
 </section>
