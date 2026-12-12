@@ -1,0 +1,36 @@
+/* ─────────────────────────────────────────────
+   Promo Video Section
+   ───────────────────────────────────────────── */
+
+.promo-section {
+  padding: 6rem 0;
+  background: var(--bg);
+}
+
+.promo-video {
+  position: relative;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.promo-video__player {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #000;
+}
+
+@media (max-width: 768px) {
+  .promo-section {
+    padding: 3rem 0;
+  }
+  
+  .promo-video {
+    border-radius: 4px;
+  }
+}
