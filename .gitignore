@@ -89,3 +89,6 @@ __pycache__/
 flatpak-repo/
 *.flatpak
 *.flatpak.sha256
+
+# ── Motion graphics videos ──
+/assets/videos/
