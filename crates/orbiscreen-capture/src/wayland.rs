@@ -67,6 +67,14 @@ fn monitor_fallback_options() -> SelectSourcesOptions {
         .set_persist_mode(PersistMode::ExplicitlyRevoked)
 }
 
+fn source_refresh_cap_hz(requested_hz: u32, mirror: bool) -> u32 {
+    if mirror {
+        0
+    } else {
+        requested_hz
+    }
+}
+
 async fn negotiate_screencast(
     screencast: &Screencast,
     restore_token: Option<&str>,
@@ -177,7 +185,7 @@ impl WaylandCapture {
             node_id,
             width: spec.width,
             height: spec.height,
-            refresh_rate_hz: spec.refresh_rate_hz,
+            refresh_rate_hz: source_refresh_cap_hz(spec.refresh_rate_hz, spec.mirror),
             activity: None,
         })
         .map_err(WaylandCaptureError::Dbus)?;
@@ -235,6 +243,12 @@ mod tests {
     fn wayland_capture_error_displays_useful_message() {
         let error = WaylandCaptureError::PermissionDenied;
         assert!(error.to_string().to_lowercase().contains("denied"));
+    }
+
+    #[test]
+    fn mirroring_accepts_the_monitors_native_framerate() {
+        assert_eq!(source_refresh_cap_hz(90, true), 0);
+        assert_eq!(source_refresh_cap_hz(90, false), 90);
     }
 
     #[test]

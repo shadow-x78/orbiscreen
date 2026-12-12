@@ -484,6 +484,9 @@ default of 60 Hz.
 - Upgrade to Orbiscreen 0.48.8 or later. The portal pipeline now negotiates
   `video/x-raw,max-framerate=<hz>/1` before `videoconvert`, without pinning
   the format and breaking DMA-BUF capture.
+- Mirror mode in 0.48.9 and later does not add that cap: it streams an
+  existing monitor at the monitor's own rate, so a 120 Hz output works even
+  when `[display]` `refresh_rate_hz` is lower.
 - Restart the daemon and reconnect the client after changing the display mode.
 - Confirm the mode and the negotiated stream:
 ```bash
