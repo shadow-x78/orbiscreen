@@ -50,6 +50,21 @@ const contributingHref = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`;
   </div>
 </section>
 
+<section class="promo-video">
+  <div class="container">
+    <video 
+      class="promo-video__player" 
+      controls 
+      preload="metadata"
+      poster={`/og/og-${lang}.png`}
+      style="width: 100%; max-width: 1200px; margin: 0 auto; display: block; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);"
+    >
+      <source src={`/orbiscreen-promo-${lang}.mp4`} type="video/mp4" />
+      {lang === 'en' ? 'Your browser does not support the video tag.' : 'متصفحك لا يدعم عرض الفيديو.'}
+    </video>
+  </div>
+</section>
+
 <section class="caps">
   <div class="container">
     <h2 class="caps__title">{d.capabilities.title}</h2>

@@ -48,6 +48,10 @@ Secondary monitor for Linux, powered by an Android tablet or phone.
 
 Orbiscreen turns a spare Android tablet or phone into a secondary display for a Linux desktop. The host creates a virtual monitor, either as a kernel display through DisplayLink's `evdi` (COSMIC, GNOME, X11) or as a compositor-native output on KDE Plasma and wlroots compositors, with no root and no share dialog. The display is encoded as H.264 and streamed to Android or to a web browser, with reverse control from touch, mouse, keyboard, and a pressure-sensitive stylus.
 
+https://github.com/user-attachments/assets/orbiscreen-promo-en.mp4
+
+> **Watch in your language:** [🇬🇧 English](https://orbiscreen.com/orbiscreen-promo-en.mp4) · [🇸🇦 العربية](https://orbiscreen.com/orbiscreen-promo-ar.mp4)
+
 <a id="comparison"></a>
 ## Comparison
 
@@ -180,24 +184,31 @@ Open the Android app, pick the discovered host, and enter the session token (del
 <a id="architecture"></a>
 ## Architecture
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│                      orbiscreen-daemon                       │
-│  ┌────────────────────┐  ┌────────────────────────────────┐  │
-│  │ orbiscreen-display │  │ orbiscreen-capture             │  │
-│  │ (evdi kernel/DRM)  │  │ (kwin-virtual / wlr / portal)  │  │
-│  └────────────────────┘  └────────────────────────────────┘  │
-│             │                            │                   │
-│             ▼                            ▼                   │
-│  ┌────────────────────────────────────────────────────────┐  │
-│  │ orbiscreen-encode (GStreamer NVENC/VAAPI/x264)         │  │
-│  └────────────────────────────────────────────────────────┘  │
-│                              │                               │
-│                              ▼                               │
-│  ┌────────────────────────────────────────────────────────┐  │
-│  │ orbiscreen-transport: HTTP, UDP, WebTransport, AOA     │  │
-│  └────────────────────────────────────────────────────────┘  │
-└──────────────────────────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph daemon["orbiscreen-daemon"]
+        display["orbiscreen-display<br/>(evdi kernel/DRM)"]
+        capture["orbiscreen-capture<br/>(kwin-virtual / wlr / portal)"]
+        encode["orbiscreen-encode<br/>(GStreamer NVENC/VAAPI/x264)"]
+        transport["orbiscreen-transport<br/>(HTTP · UDP · WebTransport · AOA)"]
+        input["orbiscreen-input<br/>(uinput · XTEST · portal)"]
+        
+        display --> encode
+        capture --> encode
+        encode --> transport
+        transport -.reverse input.-> input
+    end
+    
+    client["Android Client<br/>Web Client"]
+    client <-->|stream| transport
+    
+    style daemon fill:#1e293b,stroke:#3b82f6,stroke-width:2px
+    style display fill:#0f172a,stroke:#8b5cf6,stroke-width:2px
+    style capture fill:#0f172a,stroke:#8b5cf6,stroke-width:2px
+    style encode fill:#0f172a,stroke:#10b981,stroke-width:2px
+    style transport fill:#0f172a,stroke:#f59e0b,stroke-width:2px
+    style input fill:#0f172a,stroke:#ec4899,stroke-width:2px
+    style client fill:#0c4a6e,stroke:#06b6d4,stroke-width:2px
 ```
 
 Reverse input returns through `orbiscreen-input` (uinput, XTEST, wlroots virtual devices, or the RemoteDesktop portal). The full specification is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
