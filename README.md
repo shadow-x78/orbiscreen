@@ -199,14 +199,6 @@ graph TB
     
     client["Android Client<br/>Web Client"]
     client <-->|stream| transport
-    
-    style daemon fill:#1e293b,stroke:#3b82f6,stroke-width:2px
-    style display fill:#0f172a,stroke:#8b5cf6,stroke-width:2px
-    style capture fill:#0f172a,stroke:#8b5cf6,stroke-width:2px
-    style encode fill:#0f172a,stroke:#10b981,stroke-width:2px
-    style transport fill:#0f172a,stroke:#f59e0b,stroke-width:2px
-    style input fill:#0f172a,stroke:#ec4899,stroke-width:2px
-    style client fill:#0c4a6e,stroke:#06b6d4,stroke-width:2px
 ```
 
 Reverse input returns through `orbiscreen-input` (uinput, XTEST, wlroots virtual devices, or the RemoteDesktop portal). The full specification is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
