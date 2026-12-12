@@ -50,8 +50,6 @@ Orbiscreen turns a spare Android tablet or phone into a secondary display for a 
 
 https://github.com/user-attachments/assets/orbiscreen-promo-en.mp4
 
-> **Watch in your language:** [🇬🇧 English](https://orbiscreen.com/orbiscreen-promo-en.mp4) · [🇸🇦 العربية](https://orbiscreen.com/orbiscreen-promo-ar.mp4)
-
 <a id="comparison"></a>
 ## Comparison
 

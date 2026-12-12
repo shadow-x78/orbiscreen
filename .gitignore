@@ -92,3 +92,5 @@ flatpak-repo/
 
 # ── Motion graphics videos ──
 /assets/videos/
+/assets/motion-graphics/*.mp4
+!/assets/motion-graphics/preview.mp4

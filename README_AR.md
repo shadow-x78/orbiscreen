@@ -48,6 +48,8 @@
 
 يحوّل Orbiscreen جهازا لوحيا أو هاتفا من Android إلى شاشة عرض ثانية لسطح مكتب Linux. ينشئ المضيف شاشة افتراضية إما كشاشة على مستوى النواة عبر مشغّل <code dir="ltr">evdi</code> (في COSMIC وGNOME وX11)، أو كمخرج أصيل لمدير النوافذ على KDE Plasma وبيئات wlroots، بدون صلاحيات root وبدون نوافذ مشاركة. تُرمَّز الشاشة بصيغة H.264 وتُبث إلى تطبيق Android أو إلى المتصفح، مع تحكم عكسي باللمس المتعدد والفأرة ولوحة المفاتيح وقلم بحساسية ضغط.
 
+https://github.com/user-attachments/assets/orbiscreen-promo-ar.mp4
+
 <a id="comparison"></a>
 ## المقارنة
 
@@ -221,24 +223,31 @@ preferred_encoder = "auto"   # auto أو nvenc أو vaapi أو x264
 
 <div dir="ltr" align="left">
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│                      orbiscreen-daemon                       │
-│  ┌────────────────────┐  ┌────────────────────────────────┐  │
-│  │ orbiscreen-display │  │ orbiscreen-capture             │  │
-│  │ (evdi kernel/DRM)  │  │ (kwin-virtual / wlr / portal)  │  │
-│  └────────────────────┘  └────────────────────────────────┘  │
-│             │                            │                   │
-│             ▼                            ▼                   │
-│  ┌────────────────────────────────────────────────────────┐  │
-│  │ orbiscreen-encode (GStreamer NVENC/VAAPI/x264)         │  │
-│  └────────────────────────────────────────────────────────┘  │
-│                              │                               │
-│                              ▼                               │
-│  ┌────────────────────────────────────────────────────────┐  │
-│  │ orbiscreen-transport: HTTP, UDP, WebTransport, AOA     │  │
-│  └────────────────────────────────────────────────────────┘  │
-└──────────────────────────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph daemon["orbiscreen-daemon"]
+        display["orbiscreen-display<br/>(evdi kernel/DRM)"]
+        capture["orbiscreen-capture<br/>(kwin-virtual / wlr / portal)"]
+        encode["orbiscreen-encode<br/>(GStreamer NVENC/VAAPI/x264)"]
+        transport["orbiscreen-transport<br/>(HTTP · UDP · WebTransport · AOA)"]
+        input["orbiscreen-input<br/>(uinput · XTEST · portal)"]
+        
+        display --> encode
+        capture --> encode
+        encode --> transport
+        transport -.reverse input.-> input
+    end
+    
+    client["Android Client<br/>Web Client"]
+    client <-->|stream| transport
+    
+    style daemon fill:#1e293b,stroke:#3b82f6,stroke-width:2px
+    style display fill:#0f172a,stroke:#8b5cf6,stroke-width:2px
+    style capture fill:#0f172a,stroke:#8b5cf6,stroke-width:2px
+    style encode fill:#0f172a,stroke:#10b981,stroke-width:2px
+    style transport fill:#0f172a,stroke:#f59e0b,stroke-width:2px
+    style input fill:#0f172a,stroke:#ec4899,stroke-width:2px
+    style client fill:#0c4a6e,stroke:#06b6d4,stroke-width:2px
 ```
 
 </div>
