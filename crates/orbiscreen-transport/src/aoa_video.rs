@@ -7,6 +7,7 @@ pub const FRAME_FLAG_OPEN: u8 = 0x02;
 pub const FRAME_FLAG_CLOSE: u8 = 0x04;
 pub const FRAME_FLAG_RESET: u8 = 0x08;
 pub const FRAME_FLAG_VIDEO: u8 = 0x10;
+pub const FRAME_FLAG_CLOCK: u8 = 0x20;
 
 pub const FRAME_HEADER_LEN: usize = 5;
 pub const MAX_PAYLOAD_LEN: usize = 16384;
@@ -98,6 +99,10 @@ pub fn encode_video_open_ack(host_ns: u64) -> Vec<u8> {
         &host_ns.to_le_bytes(),
     )
     .unwrap_or_default()
+}
+
+pub fn encode_host_clock(host_ns: u64) -> Vec<u8> {
+    encode_aoa_frame(VIDEO_STREAM_ID, FRAME_FLAG_CLOCK, &host_ns.to_le_bytes()).unwrap_or_default()
 }
 
 pub fn encode_video_close() -> Vec<u8> {
@@ -239,6 +244,15 @@ mod tests {
             "the ack reuses the video-open flag"
         );
         assert_eq!(parsed.payload, 123_456_789_012u64.to_le_bytes());
+    }
+
+    #[test]
+    fn the_host_clock_frame_is_separate_from_video() {
+        let frame = encode_host_clock(987_654_321);
+        let (parsed, _) = parse_aoa_frame(&frame).unwrap();
+        assert_eq!(parsed.stream_id, VIDEO_STREAM_ID);
+        assert_eq!(parsed.flags, FRAME_FLAG_CLOCK);
+        assert_eq!(parsed.payload, 987_654_321u64.to_le_bytes());
     }
 
     #[test]

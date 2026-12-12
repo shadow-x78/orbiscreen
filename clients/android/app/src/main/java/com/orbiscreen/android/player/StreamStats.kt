@@ -36,6 +36,7 @@ class StreamStats(
     @Volatile private var delayMs: Int? = null
     @Volatile private var presentedSentNs: Long = 0L
     @Volatile private var presentedAtMs: Long = 0L
+    @Volatile private var presentedSentLocal: Boolean = false
     @Volatile private var livePtsOriginUs: Long = Long.MIN_VALUE
     @Volatile private var liveWallOriginMs: Long = 0L
     @Volatile var clockOffsetNs: Long = 0L
@@ -55,6 +56,7 @@ class StreamStats(
             delayMs = null
             presentedSentNs = 0L
             presentedAtMs = 0L
+            presentedSentLocal = false
             livePtsOriginUs = Long.MIN_VALUE
             liveWallOriginMs = 0L
         }
@@ -95,6 +97,17 @@ class StreamStats(
     fun notePresented(sentNs: Long, nowMs: Long = System.currentTimeMillis()) {
         presentedSentNs = sentNs
         presentedAtMs = nowMs
+        presentedSentLocal = false
+        synchronized(lock) {
+            rotateLocked(nowMs)
+            presented[head]++
+        }
+    }
+
+    private fun notePresentedLocal(nowMs: Long) {
+        presentedSentNs = 0L
+        presentedAtMs = nowMs
+        presentedSentLocal = true
         synchronized(lock) {
             rotateLocked(nowMs)
             presented[head]++
@@ -114,11 +127,11 @@ class StreamStats(
         val age = (wallElapsedMs - ptsElapsedMs).toInt()
         if (age in 0..30_000) {
             noteDelay(age)
-            notePresented((nowMs - age.toLong()) * 1_000_000L, nowMs)
+            notePresentedLocal(nowMs)
         } else {
             livePtsOriginUs = presentationTimeUs
             liveWallOriginMs = nowMs
-            notePresented(0L, nowMs)
+            notePresentedLocal(nowMs)
         }
     }
 
@@ -185,7 +198,7 @@ class StreamStats(
     }
 
     private fun ageLocked(nowMs: Long): Int? {
-        if (presentedSentNs > 0L) {
+        if (presentedSentNs > 0L && !presentedSentLocal) {
             val nowNs = nowMs * 1_000_000L
             val age = ((nowNs + clockOffsetNs - presentedSentNs) / 1_000_000L).toInt()
             if (age in 0..STALE_AGE_MS) return age

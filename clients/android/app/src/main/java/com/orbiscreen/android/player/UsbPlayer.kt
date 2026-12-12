@@ -67,6 +67,9 @@ class UsbPlayer(
     private var width: Int = 1920
     private var height: Int = 1080
     private var clockOffsetNs: Long = 0
+    private val clockSamples = LongArray(8)
+    private var clockSampleCount = 0
+    private var clockSampleIndex = 0
     private val idrRequester = IdrRequester()
     private val sentQueue = ArrayDeque<Long>()
     private val payloads = ArrayBlockingQueue<ByteArray>(256)
@@ -118,8 +121,12 @@ class UsbPlayer(
         val hostNs = openAck.get()
         if (hostNs != Long.MIN_VALUE) {
             val now = System.currentTimeMillis() * 1_000_000L
-            clockOffsetNs = AoaFrames.clockOffsetNs(hostNs, t0, now)
-            stats.clockOffsetNs = clockOffsetNs
+            synchronized(this) {
+                if (clockSampleCount == 0) {
+                    clockOffsetNs = AoaFrames.clockOffsetNs(hostNs, t0, now)
+                    stats.clockOffsetNs = clockOffsetNs
+                }
+            }
         }
         pumpJob = scope.launch { pumpLoop() }
         startStallWatchdog()
@@ -225,6 +232,9 @@ class UsbPlayer(
         payloads.clear()
         openAck.set(Long.MIN_VALUE)
         clockOffsetNs = 0
+        clockSamples.fill(0)
+        clockSampleCount = 0
+        clockSampleIndex = 0
         stats.clockOffsetNs = 0
     }
 
@@ -302,6 +312,21 @@ class UsbPlayer(
         openAck.set(hostNs)
         openLatch?.countDown()
         reconfigureOnNextKeyframe()
+    }
+
+    @Synchronized
+    override fun onHostClock(hostNs: Long) {
+        val now = System.currentTimeMillis() * 1_000_000L
+        val raw = hostNs - now
+        clockSamples[clockSampleIndex] = raw
+        clockSampleIndex = (clockSampleIndex + 1) % clockSamples.size
+        if (clockSampleCount < clockSamples.size) clockSampleCount++
+        var best = Long.MIN_VALUE
+        for (i in 0 until clockSampleCount) {
+            if (clockSamples[i] > best) best = clockSamples[i]
+        }
+        clockOffsetNs = best
+        stats.clockOffsetNs = best
     }
 
     @Synchronized

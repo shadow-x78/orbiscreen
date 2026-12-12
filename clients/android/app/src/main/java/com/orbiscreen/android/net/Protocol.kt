@@ -42,6 +42,7 @@ object Protocol {
     const val AOA_FLAG_CLOSE = 0x04
     const val AOA_FLAG_RESET = 0x08
     const val AOA_FLAG_VIDEO = 0x10
+    const val AOA_FLAG_CLOCK = 0x20
     const val AOA_HEADER_LEN = 5
     const val AOA_MAX_FRAME = 16384
     const val AOA_MAX_PAYLOAD = AOA_MAX_FRAME - AOA_HEADER_LEN

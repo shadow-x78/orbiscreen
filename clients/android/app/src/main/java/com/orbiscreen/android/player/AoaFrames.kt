@@ -9,6 +9,7 @@ object AoaFrames {
     const val FLAG_CLOSE: Int = Protocol.AOA_FLAG_CLOSE
     const val FLAG_RESET: Int = Protocol.AOA_FLAG_RESET
     const val FLAG_VIDEO: Int = Protocol.AOA_FLAG_VIDEO
+    const val FLAG_CLOCK: Int = Protocol.AOA_FLAG_CLOCK
     const val HEADER_LEN: Int = Protocol.AOA_HEADER_LEN
     const val MAX_PAYLOAD: Int = Protocol.AOA_MAX_PAYLOAD
     const val VIDEO_STREAM_ID: Short = Protocol.AOA_VIDEO_STREAM_ID
@@ -19,6 +20,7 @@ object AoaFrames {
         val payload: ByteArray,
     ) {
         val isVideo: Boolean get() = flags and FLAG_VIDEO != 0
+        val isClock: Boolean get() = flags and FLAG_CLOCK != 0
         val isVideoOpen: Boolean get() = isVideo && flags and FLAG_OPEN != 0
         val isVideoClose: Boolean get() = isVideo && flags and FLAG_CLOSE != 0
         val isReset: Boolean get() = flags and FLAG_RESET != 0

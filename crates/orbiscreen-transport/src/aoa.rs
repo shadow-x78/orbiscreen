@@ -10,9 +10,9 @@ use std::time::{Duration, Instant};
 use tracing::{debug, info, warn};
 
 use crate::aoa_video::{
-    self, encode_video_close, encode_video_open_ack, lane_for, pack_h264_packet, parse_aoa_frame,
-    Lane, FRAME_FLAG_CLOSE, FRAME_FLAG_DATA, FRAME_FLAG_OPEN, FRAME_FLAG_RESET, FRAME_FLAG_VIDEO,
-    FRAME_HEADER_LEN, MAX_PAYLOAD_LEN, VIDEO_QUEUE_CAP,
+    self, encode_host_clock, encode_video_close, encode_video_open_ack, lane_for, pack_h264_packet,
+    parse_aoa_frame, Lane, FRAME_FLAG_CLOSE, FRAME_FLAG_DATA, FRAME_FLAG_OPEN, FRAME_FLAG_RESET,
+    FRAME_FLAG_VIDEO, FRAME_HEADER_LEN, MAX_PAYLOAD_LEN, VIDEO_QUEUE_CAP,
 };
 use crate::display::DisplayCtl;
 
@@ -625,6 +625,8 @@ async fn run_native_video(
     let mut last_idr = Instant::now()
         .checked_sub(IDR_DEBOUNCE)
         .unwrap_or_else(Instant::now);
+    let mut clock_tick = tokio::time::interval(Duration::from_secs(1));
+    clock_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
     loop {
         if stop.load(Ordering::Relaxed) || !running.load(Ordering::Relaxed) {
@@ -632,6 +634,10 @@ async fn run_native_video(
             break;
         }
         let pkt = tokio::select! {
+            _ = clock_tick.tick() => {
+                let _ = prio_tx.try_send(encode_host_clock(crate::session::now_ns()));
+                continue;
+            }
             _ = tokio::time::sleep(Duration::from_millis(50)) => {
                 continue;
             }

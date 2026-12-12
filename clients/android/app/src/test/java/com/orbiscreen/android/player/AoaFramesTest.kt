@@ -50,6 +50,18 @@ class AoaFramesTest {
     }
 
     @Test
+    fun clockFrameIsNotVideo() {
+        val hostNs = 1_234_567_890L
+        val payload = ByteArray(8)
+        putLe64(payload, 0, hostNs)
+        val frame = AoaFrames.encode(AoaFrames.VIDEO_STREAM_ID, AoaFrames.FLAG_CLOCK, payload)
+        val (parsed, _) = AoaFrames.parse(frame)!!
+        assertTrue(parsed.isClock)
+        assertTrue(!parsed.isVideo)
+        assertEquals(hostNs, AoaFrames.decodeOpenAck(parsed.payload))
+    }
+
+    @Test
     fun videoReaderReassemblesSplitAccessUnit() {
         val au = byteArrayOf(0, 0, 0, 1, 0x65, 9, 8, 7)
         val framed = encodeVideo(true, 33, 99, au)

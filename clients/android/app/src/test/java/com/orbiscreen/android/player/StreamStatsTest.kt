@@ -104,6 +104,17 @@ class StreamStatsTest {
     }
 
     @Test
+    fun httpPtsAgeIgnoresTheHostClockOffset() {
+        val s = StreamStats()
+        s.clockOffsetNs = 3_500_000_000L
+        s.notePresentedPts(presentationTimeUs = 0L, nowMs = 1_000)
+        s.notePresentedPts(presentationTimeUs = 16_000L, nowMs = 1_040)
+        val snap = s.snapshot(nowMs = 1_040)
+        assertEquals(24, snap.delayMs)
+        assertEquals(24, snap.ageMs)
+    }
+
+    @Test
     fun emptyAgeIsNull() {
         val s = StreamStats()
         assertNull(s.snapshot(nowMs = 0).ageMs)

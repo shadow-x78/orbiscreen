@@ -23,6 +23,7 @@ import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import com.orbiscreen.android.net.Protocol
+import com.orbiscreen.android.player.AoaFrames
 import java.util.concurrent.atomic.AtomicInteger
 
 object UsbAccessoryManager {
@@ -33,6 +34,7 @@ object UsbAccessoryManager {
     private const val FRAME_FLAG_CLOSE: Byte = Protocol.AOA_FLAG_CLOSE.toByte()
     private const val FRAME_FLAG_RESET: Byte = Protocol.AOA_FLAG_RESET.toByte()
     private const val FRAME_FLAG_VIDEO: Byte = Protocol.AOA_FLAG_VIDEO.toByte()
+    private const val FRAME_FLAG_CLOCK: Byte = Protocol.AOA_FLAG_CLOCK.toByte()
     private const val FRAME_HEADER_LEN = Protocol.AOA_HEADER_LEN
     private const val MAX_PAYLOAD_LEN = Protocol.AOA_MAX_FRAME
     private const val VIDEO_STREAM_ID: Short = Protocol.AOA_VIDEO_STREAM_ID
@@ -71,6 +73,7 @@ object UsbAccessoryManager {
     interface AoaVideoSink {
         fun onVideoPayload(payload: ByteArray)
         fun onVideoOpenAck(hostNs: Long)
+        fun onHostClock(hostNs: Long)
         fun onVideoClose()
     }
 
@@ -321,7 +324,13 @@ object UsbAccessoryManager {
                     break
                 }
 
-                if ((flags.toInt() and FRAME_FLAG_VIDEO.toInt()) != 0) {
+                if ((flags.toInt() and FRAME_FLAG_CLOCK.toInt()) != 0) {
+                    if (payloadLen == 8) {
+                        val clock = ByteArray(8)
+                        System.arraycopy(accBuf, offset + FRAME_HEADER_LEN, clock, 0, 8)
+                        AoaFrames.decodeOpenAck(clock)?.let { videoSink?.onHostClock(it) }
+                    }
+                } else if ((flags.toInt() and FRAME_FLAG_VIDEO.toInt()) != 0) {
                     val sink = videoSink
                     when {
                         (flags.toInt() and FRAME_FLAG_OPEN.toInt()) != 0 -> {
