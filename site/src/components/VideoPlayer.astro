@@ -75,6 +75,8 @@ const fullscreenLabel = lang === 'ar' ? 'ملء الشاشة' : 'Fullscreen';
     const players = document.querySelectorAll('[data-player]');
     
     players.forEach(container => {
+      if (container.getAttribute('data-ready') === 'true') return;
+      container.setAttribute('data-ready', 'true');
       const video = container.querySelector('[data-video]') as HTMLVideoElement;
       const overlay = container.querySelector('[data-overlay]');
       const playBig = container.querySelector('[data-play-big]');
