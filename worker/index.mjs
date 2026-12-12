@@ -8,6 +8,14 @@ const CANONICAL_HOST = 'orbiscreen.com';
 const CANONICAL_HOSTS = new Set([CANONICAL_HOST, `www.${CANONICAL_HOST}`]);
 const REDIRECT_HOSTS = new Set([`www.${CANONICAL_HOST}`]);
 
+function nonce() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
 function mirrorPath(pathname) {
   if (pathname === '/' || pathname === '') return '/index.md';
   if (pathname === '/ar' || pathname === '/ar/') return '/ar/index.md';
@@ -96,8 +104,32 @@ export default {
     headers.append('link', `<${mirrorUrl.toString()}>; rel="alternate"; type="text/markdown"`);
 
     const csp = await cspFor(env, url);
-    if (csp) headers.set('content-security-policy', csp);
+    if (!csp) return new Response(response.body, { status: response.status, headers });
 
-    return new Response(response.body, { status: response.status, headers });
+    if (request.method !== 'GET') {
+      headers.set('content-security-policy', csp);
+      return new Response(response.body, { status: response.status, headers });
+    }
+
+    const value = nonce();
+    const policy = csp.replace(/(script-src\b[^;]*)/i, `$1 'nonce-${value}'`);
+    headers.set('content-security-policy', policy);
+
+    const transformed = new HTMLRewriter()
+      .on('script', {
+        element(element) {
+          if (!element.getAttribute('src') && !element.getAttribute('nonce')) {
+            element.setAttribute('nonce', value);
+          }
+        },
+      })
+      .transform(response);
+
+    const finalHeaders = new Headers(transformed.headers);
+    finalHeaders.set('vary', 'accept');
+    finalHeaders.append('link', `<${mirrorUrl.toString()}>; rel="alternate"; type="text/markdown"`);
+    finalHeaders.set('content-security-policy', policy);
+
+    return new Response(transformed.body, { status: transformed.status, headers: finalHeaders });
   },
 };
