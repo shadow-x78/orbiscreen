@@ -1,3 +1,11 @@
+orbiscreen (0.48.9~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.48.9 for Ubuntu noble.
+  * stream a physical monitor at its native framerate in KDE mirror mode
+  * Bump version to 0.48.9 across all packages; Android versionCode 231.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sat, 12 Dec 2026 06:49:43 +0300
+
 orbiscreen (0.48.8~ubuntunoble1) noble; urgency=medium
 
   * Release 0.48.8 for Ubuntu noble.

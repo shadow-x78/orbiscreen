@@ -36,6 +36,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.48.9" date="2026-12-12">
+      <description>
+        <p>Mirror mode now streams a physical KDE Wayland monitor at the monitor's own refresh rate instead of pinning the configured display rate, fixing the PipeWire "no more input formats" failure when an HDMI or DisplayPort output runs at a different rate.</p>
+        <p>The virtual-source refresh hint introduced for GNOME remains unchanged.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.48.9</url>
+    </release>
     <release version="0.48.8" date="2026-12-11">
       <description>
         <p>KDE Wayland mirror mode now asks the portal for a physical monitor instead of a virtual screen, so HDMI and DisplayPort outputs appear in the share dialog and streaming no longer creates a virtual output or reloads the display configuration.</p>

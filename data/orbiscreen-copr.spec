@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.48.8
+%global version 0.48.9
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -154,6 +154,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Sat Dec 12 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.9-1
+- Release 0.48.9: stream a physical monitor at its native framerate in KDE mirror mode
+
 * Fri Dec 11 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.48.8-1
 - Release 0.48.8: fix: request a physical monitor in KDE portal mirror mode
 

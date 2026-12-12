@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.48.9] - 2026-12-12
+
+### Fixed
+
+- KDE Wayland mirror mode no longer pins `video/x-raw,max-framerate` to the configured display refresh, so a physical HDMI or DisplayPort monitor running at a different rate negotiates and streams instead of failing with PipeWire "no more input formats" (#127).
+- The portal refresh hint from #125 remains in place for virtual sources; mirror capture streams the existing monitor at its own rate.
+- Corrected the v0.48.8 source checksum in `PKGBUILD` and `.SRCINFO`, so `makepkg` accepts the published tarball again.
+
+### Changed
+
+- Version bumped to 0.48.9 across the Cargo workspace, Android (`versionCode` 231), Qt GUI, PKGBUILD, Debian, COPR, Nix, Flatpak metadata, and documentation badges.
+- The Flatpak manifest remains on v0.48.7 pending the manual tag/commit update; Flathub manifest edits are left to the submitter.
+
 ## [v0.48.8] - 2026-12-11
 
 ### Fixed

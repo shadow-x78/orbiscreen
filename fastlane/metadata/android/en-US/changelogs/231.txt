@@ -1,0 +1,1 @@
+KDE Wayland mirror mode streams a physical HDMI/DisplayPort monitor at its own refresh rate. This fixes the PipeWire "no more input formats" failure when the monitor runs at a different rate than the configured display.
