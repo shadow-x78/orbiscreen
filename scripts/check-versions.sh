@@ -4,26 +4,26 @@
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
 
-# Verifies that every place the project records its version agrees with the Cargo
-# workspace. The version is duplicated across ~25 files because each ecosystem needs it
-# in its own format, and nothing enforced that they moved together until a release
-# shipped a mismatched Android versionName.
-#
-# Usage: scripts/check-versions.sh
-# Exits non-zero and prints one line per mismatch.
-
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-expected="$(grep -m1 -oE '^version = "[^"]+"' Cargo.toml | sed 's/.*"\(.*\)"/\1/')"
-if [ -z "$expected" ]; then
-    echo "check-versions: cannot read the workspace version from Cargo.toml" >&2
+expected="$(scripts/version.sh version)"
+expected_code="$(scripts/version.sh code)"
+expected_tag="$(scripts/version.sh tag)"
+
+if [ -z "$expected" ] || [ -z "$expected_code" ] || [ -z "$expected_tag" ]; then
+    echo "check-versions: version.json is incomplete" >&2
     exit 1
 fi
 
 if [[ ! "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "check-versions: workspace version '$expected' is not X.Y.Z with numeric components" >&2
+    echo "check-versions: version '$expected' is not X.Y.Z with numeric components" >&2
+    exit 1
+fi
+
+if [ "$expected_tag" != "v$expected" ]; then
+    echo "check-versions: tag '$expected_tag' does not match v$expected" >&2
     exit 1
 fi
 
@@ -33,17 +33,14 @@ if (( patch > 9 )); then
     exit 1
 fi
 
-# Android versionCode must advance by exactly one per release; it is a single monotonic
-# integer, not a semantic version.
-expected_code=$(
-    grep -oE 'versionCode = [0-9]+' clients/android/app/build.gradle.kts |
-        head -1 | grep -oE '[0-9]+'
-)
+workspace_version="$(grep -m1 -oE '^version = "[^"]+"' Cargo.toml | sed 's/.*"\(.*\)"/\1/')"
+if [ "$workspace_version" != "$expected" ]; then
+    echo "check-versions: Cargo.toml says $workspace_version, version.json says $expected" >&2
+    exit 1
+fi
 
 failures=0
 
-# Each location states the version in its own syntax; the sed expression reduces the match
-# to the bare version so they can be compared to the workspace value.
 check() {
     local file="$1" pattern="$2" extract="$3"
     local found
@@ -52,7 +49,7 @@ check() {
         printf 'check-versions: %-46s no version found\n' "$file" >&2
         failures=$((failures + 1))
     elif [ "$found" != "$expected" ]; then
-        printf 'check-versions: %-46s %s (workspace says %s)\n' "$file" "$found" "$expected" >&2
+        printf 'check-versions: %-46s %s (version.json says %s)\n' "$file" "$found" "$expected" >&2
         failures=$((failures + 1))
     fi
 }
@@ -65,20 +62,29 @@ check "packaging/nix/default.nix" 'version = "[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/
 check "data/com.orbiscreen.host.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
 check "packaging/flatpak/com.orbiscreen.host.metainfo.xml" '<release version="[0-9.]+"' 's/.*"\([0-9.]*\)".*/\1/p'
 
-# Cargo.lock carries the version of every workspace member.
-if ! grep -qE "^version = \"$expected\"$" Cargo.lock; then
-    printf 'check-versions: %-46s does not contain version %s\n' "Cargo.lock" "$expected" >&2
+android_code="$(grep -m1 -oE 'versionCode = [0-9]+' clients/android/app/build.gradle.kts | grep -oE '[0-9]+')"
+if [ "$android_code" != "$expected_code" ]; then
+    printf 'check-versions: %-46s %s (version.json says %s)\n' "build.gradle.kts" "$android_code" "$expected_code" >&2
     failures=$((failures + 1))
 fi
 
-# versionCode is monotonic, so only assert that it is present and numeric.
-if [ -z "$expected_code" ]; then
-    echo "check-versions: versionCode not found in build.gradle.kts" >&2
+if ! python3 - "$expected" <<'PY'
+import sys
+import tomllib
+
+expected = sys.argv[1]
+data = tomllib.load(open("Cargo.lock", "rb"))
+packages = [p for p in data.get("package", []) if p.get("name", "").startswith("orbiscreen")]
+if not packages:
+    raise SystemExit(1)
+raise SystemExit(0 if all(p.get("version") == expected for p in packages) else 1)
+PY
+then
+    printf 'check-versions: %-46s does not contain orbiscreen packages at %s\n' "Cargo.lock" "$expected" >&2
     failures=$((failures + 1))
 fi
 
-# Badges and the release matrix are documentation; a stale one is a real bug report.
-for doc in README.md README_AR.md SECURITY.md CODE_OF_CONDUCT.md; do
+for doc in README.md README_AR.md SECURITY.md CODE_OF_CONDUCT.md docs/*.md; do
     if grep -q 'img.shields.io/badge/version-' "$doc" &&
         ! grep -q "img.shields.io/badge/version-$expected-" "$doc"; then
         printf 'check-versions: %-46s badge is not %s\n' "$doc" "$expected" >&2
@@ -86,15 +92,6 @@ for doc in README.md README_AR.md SECURITY.md CODE_OF_CONDUCT.md; do
     fi
 done
 
-for doc in docs/*.md; do
-    if grep -q 'img.shields.io/badge/version-' "$doc" &&
-        ! grep -q "img.shields.io/badge/version-$expected-" "$doc"; then
-        printf 'check-versions: %-46s badge is not %s\n' "$doc" "$expected" >&2
-        failures=$((failures + 1))
-    fi
-done
-
-# The release matrix quotes the versionCode, so the two must not drift apart either.
 for doc in docs/PACKAGING.md docs/PACKAGING_AR.md; do
     if grep -q 'versionCode' "$doc" && ! grep -q "$expected_code" "$doc"; then
         printf 'check-versions: %-46s quotes a versionCode other than %s\n' \
@@ -104,7 +101,7 @@ for doc in docs/PACKAGING.md docs/PACKAGING_AR.md; do
 done
 
 if [ "$failures" -ne 0 ]; then
-    echo "check-versions: $failures mismatch(es) against workspace version $expected" >&2
+    echo "check-versions: $failures mismatch(es) against version.json $expected" >&2
     exit 1
 fi
 

@@ -18,6 +18,7 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 concurrency:
   group: release-${{ github.ref }}
@@ -32,6 +33,11 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Verify release version
+        run: test "$(scripts/version.sh tag)" = "$RELEASE_TAG"
 
       # ── Toolchain ──
       - name: Install Rust toolchain
@@ -80,14 +86,17 @@ jobs:
     needs: verify
     runs-on: ubuntu-22.04
     timeout-minutes: 60
-    env:
-      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
     permissions:
       contents: write
       id-token: write
       attestations: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Verify checked-out version
+        run: test "$(scripts/version.sh tag)" = "$RELEASE_TAG"
 
       # ── Toolchain ──
       - name: Install Rust toolchain

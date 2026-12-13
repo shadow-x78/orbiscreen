@@ -28,8 +28,8 @@ if (( patch > 9 )); then
     exit 1
 fi
 
-previous="$(grep -m1 -oE '^version = "[^"]+"' Cargo.toml | sed 's/.*"\(.*\)"/\1/')"
-previous_code="$(grep -m1 -oE 'versionCode = [0-9]+$' clients/android/app/build.gradle.kts | grep -oE '[0-9]+')"
+previous="$(scripts/version.sh version)"
+previous_code="$(scripts/version.sh code)"
 
 if [ "$previous" = "$version" ]; then
     echo "set-version: already at $version"
@@ -148,6 +148,19 @@ for line in text.splitlines(keepends=True):
 out.extend(_flush(block))
 open("Cargo.lock", "w", encoding="utf-8").write("".join(out))
 PYLOCK
+
+python3 - "$version" "$code" <<'PY'
+import json
+import sys
+
+version, code = sys.argv[1:3]
+path = "version.json"
+data = json.load(open(path, encoding="utf-8"))
+data["version"] = version
+data["versionCode"] = int(code)
+data["tag"] = f"v{version}"
+open(path, "w", encoding="utf-8").write(json.dumps(data, indent=2) + "\n")
+PY
 
 source_tmp="$(mktemp -d)"
 trap 'rm -rf "$source_tmp"' EXIT

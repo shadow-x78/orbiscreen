@@ -7,7 +7,7 @@
 # ── Environment & Versions ──
 set -euo pipefail
 
-VERSION=$(grep -m1 -oP '(?<=^version = ")[^"]+' Cargo.toml)
+VERSION="$(scripts/version.sh version)"
 ARCHIVE="orbiscreen-${VERSION}.tar.gz"
 VENDOR_ARCHIVE="orbiscreen-vendor-${VERSION}.tar.zst"
 

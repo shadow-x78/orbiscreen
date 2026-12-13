@@ -44,7 +44,7 @@ jobs:
         run: |
           chmod +x scripts/packit-archive.sh
           ./scripts/packit-archive.sh
-          VERSION="$(grep -m1 -oP '(?<=^version = ")[^"]+' Cargo.toml)"
+          VERSION="$(scripts/version.sh version)"
           mkdir -p target/rpmbuild/SOURCES
           cp -f "orbiscreen-${VERSION}.tar.gz" target/rpmbuild/SOURCES/
           cp -f "orbiscreen-vendor-${VERSION}.tar.zst" target/rpmbuild/SOURCES/

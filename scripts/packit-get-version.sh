@@ -5,4 +5,4 @@
 # ─────────────────────────────────────────────
 
 set -euo pipefail
-grep -m1 -oP '(?<=^version = ")[^"]+' Cargo.toml
+scripts/version.sh version

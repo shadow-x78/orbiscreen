@@ -117,9 +117,10 @@ jobs:
           SERIES_INPUT: ${{ github.event.inputs.series || 'noble' }}
         run: |
           SERIES="$SERIES_INPUT"
-          VERSION="${GITHUB_REF_NAME#v}"
-          if [ "$VERSION" = "main" ] || [ -z "$VERSION" ]; then
-            VERSION="$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')"
+          VERSION="$(scripts/version.sh version)"
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::version.json says $VERSION but the tag is $GITHUB_REF_NAME"
+            exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "SERIES=$SERIES" >> "$GITHUB_ENV"

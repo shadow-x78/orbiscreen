@@ -106,7 +106,7 @@ jobs:
         run: |
           chmod +x scripts/package-rpm.sh
           ./scripts/package-rpm.sh
-          VERSION=$(grep -m1 -oP '(?<=^version = ")[^"]+' Cargo.toml)
+          VERSION="$(scripts/version.sh version)"
           if [ -f "target/rpmbuild/RPMS/x86_64/orbiscreen-${VERSION}-1."*".x86_64.rpm" ]; then
             cp -f target/rpmbuild/RPMS/x86_64/orbiscreen-${VERSION}-1.*.x86_64.rpm .
           fi
@@ -117,7 +117,7 @@ jobs:
           chmod +x scripts/packit-archive.sh
           ./scripts/packit-archive.sh
           mkdir -p target/rpmbuild/SOURCES
-          VERSION=$(grep -m1 -oP '(?<=^version = ")[^"]+' Cargo.toml)
+          VERSION="$(scripts/version.sh version)"
           cp -f "orbiscreen-${VERSION}.tar.gz" target/rpmbuild/SOURCES/
           cp -f "orbiscreen-vendor-${VERSION}.tar.zst" target/rpmbuild/SOURCES/
           rpmbuild -bs \
