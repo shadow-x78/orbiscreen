@@ -108,3 +108,24 @@ Fix: delete confirmed dead code; make parking an outcome; one idle policy; one r
 9. Final baseline verification and report.
 
 Each step is committed separately with tests. Deferred items must be recorded with a reason; no known behavior regression is acceptable.
+
+## Progress 2026-12-13
+
+Completed and committed:
+- F1: `protocol/contract.json` is the wire/path/port source; `scripts/gen-protocol.mjs` generates Rust, web and Kotlin constants and `--check` runs in CI. The web golden file is gone, the web test reads the contract, and Rust route paths use the generated constants.
+- F2 (partial): `session::VideoPump` owns keyframe admission, Annex-B preparation and lag reset for HTTP `/au`, WebTransport and AOA; `session::IdrCoalescer` is shared by `SessionControl` and AOA. MPEG-TS keeps its own gate because it normalizes PTS and does not inject parameter sets.
+- F3 (partial): one Android `ClockSync` now serves AOA, UDP PONG and HTTP RTT; the pinned proxy allows the public `/api/clock`, `/api/health` and `/api/info` paths anonymously, which fixes the LAN/AOA clock probe.
+- F4 (partial): `version.json` and `scripts/version.sh` are the release source; check-versions validates Cargo, Android, Cargo.lock and the tag; release/PPA/Fedora/COPR/Packit and package scripts read it; release dispatch checks out the requested tag and verifies it against `version.json`; `set-version` updates it.
+- F5 (partial): `EncoderKind` lives in core and config parsing is shared; GOP calculation is one helper and the env read moved to the daemon; frame hashing and unchanged-frame checks live in `capture::dedup`; display/bitrate limits come from core constants; backend labels cover wlr-screencopy, wayland-portal and evdi.
+- F6 (partial): route auth/TLS/browser policy is a `Route` table used to build the router and redirects; AOA retries are uniform; DBus uses the shared default port.
+- F8 (partial): removed the unreachable AOA proxy arm, hand-built AOA frames now use `encode_aoa_frame`, AOA bridge errors are awaited and logged, and the token loader reuses a valid persisted token in both startup modes.
+
+Still open (must be handled or explicitly deferred):
+- F2: extract the duplicated capture-to-encoder pumps (`main.rs` and `client_display.rs`) and a common `MediaClock`; MPEG-TS still carries a separate gate/normalizer.
+- F3: extract the duplicated MediaCodec lifecycle (`UdpPlayer`/`UsbPlayer`) and the PlayerHolder/StreamViewModel transport lifecycle. The codec change is high-risk without a physical Android device; do not merge it without device testing.
+- F4: generate the two AppStream release histories from CHANGELOG; the Flatpak manifest tag remains manual by Flathub policy and must be updated by the submitter.
+- F5: backend catalog and display-mode plan remain split across core/capture/daemon/UI; capture parking still uses an error path.
+- F7: web asset lists, systemd/service templates, Debian/RPM duplicate definitions, site platform facts and worker CSP cache still need one source.
+- F8: the test-only `AoaFrames` codec should be replaced by the production parser or deleted; typed disconnect reasons and the Android host-health owner are still open.
+- Comments: the repository comment policy already reports no restating comments in code; re-check after the remaining changes.
+- Tests: the local `mpegts` integration test needs a working NVIDIA session; CI covers it with x264. Rewrite tests coupled to internals as the relevant modules move.
