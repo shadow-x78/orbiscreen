@@ -35,6 +35,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.49.2" date="2026-12-13">
+      <description>
+        <p>Refactored the transport and capture pipelines around shared protocol, video-pump, clock, codec-configuration and capture-loop components. The Android app now has one clock estimator, one AVC input/output path and one stream-connection contract, verified by an on-device H.264 decode test.</p>
+        <p>Release metadata now comes from version.json, packaging uses shared web-asset and systemd sources, the Flatpak metainfo is generated from the canonical file, and the promo videos were regenerated.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.49.2</url>
+    </release>
     <release version="0.49.1" date="2026-12-13">
       <description>
         <p>HTTP AU clients over USB tethering or LAN now fetch the host clock from /api/clock and seed the latency offset using the request round trip, so the readout no longer shows the raw host-versus-phone wall-clock difference.</p>

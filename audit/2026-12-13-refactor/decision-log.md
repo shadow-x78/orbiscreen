@@ -2,7 +2,7 @@
 
 Scope: full repository. Approved additions: remove comments that only restate code (keep external-constraint/workaround comments); remove tests that cannot catch a real regression, rewrite internals-coupled tests, fix tests that fail without a real bug.
 
-Baseline (v0.49.1):
+Baseline (v0.49.2):
 - `node --test clients/web/*.test.js`: 33 passed.
 - `scripts/check-comments.sh`, `scripts/check-versions.sh`, `cargo fmt --check`: passed.
 - `npm --prefix site run build`: 35 pages, 0 warnings/errors.
@@ -47,7 +47,7 @@ Problems:
 - `scripts/check-versions.sh:69-78` accepts any `Cargo.lock` package at the version and does not check the Flatpak tag or stale `packaging/README.md` versionCode.
 - `.github/workflows/release.yml:27-84,304-329`, `ppa.yml:120-123`, `fedora.yml:109,120`, `copr.yml:47`, `packit-get-version.sh:8`, `packit-archive.sh:10`: tag/version extraction and asset names are re-derived with different fallbacks.
 - `data/com.orbiscreen.host.metainfo.xml:37-44` and `packaging/flatpak/.../metainfo.xml:38-45`: duplicate release histories; only the first is checked.
-- `packaging/flatpak/com.orbiscreen.host.yml:58-61`: pins v0.48.7 while the tree is 0.49.1; CI treats it as a current build gate.
+- `packaging/flatpak/com.orbiscreen.host.yml:58-61`: pins v0.48.7 while the tree is 0.49.2; CI treats it as a current build gate.
 
 Fix: add `version.toml` (version, versionCode, tag) and `scripts/version.sh` emitting VERSION/TAG/CODE. `set-version` updates declared fields through structured parsers and leaves prose/history alone. `check-versions` validates workspace package names, every install manifest, and tag agreement. Release jobs source `scripts/version.sh` and assert `orbiscreen --version` equals the tag. Generate both metainfo release sections from `CHANGELOG.md`.
 
@@ -136,7 +136,7 @@ Completed in this continuation:
 Verification at the end of this pass:
 - Rust workspace tests pass (the local `mpegts` integration test is skipped because this machine's NVIDIA user libraries and kernel module disagree; CI runs it with x264), `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --check` pass.
 - Android `testGithubDebugUnitTest` and `lintGithubDebug` pass.
-- Web tests pass (32), `gen-protocol --check`, `check-versions`, `check-comments` and `check-release-tag v0.49.1` pass.
+- Web tests pass (32), `gen-protocol --check`, `check-versions`, `check-comments` and `check-release-tag v0.49.2` pass.
 - Site build: 35 pages, 0 warnings, 0 errors.
 - The repository comment policy already rejects comments in code; no restating comments were left to remove. Tests added for ClockSync, VideoPump/IdrCoalescer, H264 helpers and token permissions; the test-only `httpsUrl` test and implementation were removed.
 

@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.49.2] - 2026-12-13
+
+### Added
+
+- On-device instrumentation test that decodes an H.264 IDR through the shared `AvcCodecConfig` and `AvcIo` path.
+- `protocol/contract.json` as the single source for wire constants, paths and ports, with generated Rust, web and Kotlin values checked in CI.
+- `version.json`/`scripts/version.sh` as the release source, plus generated Flatpak metainfo from the canonical AppStream file.
+
+### Changed
+
+- Shared `VideoPump`/`IdrCoalescer` now serve HTTP `/au`, WebTransport and AOA; one `pipeline::run_capture_pump` serves desktop and per-client capture.
+- Android uses one `ClockSync`, `AvcCodecConfig`, `H264` helper set and `AvcIo` input/output path; both players implement `StreamConnection` and PlayerHolder owns one active connection and one event collector.
+- Backend ids/labels are centralized in `core::backend`; display and bitrate limits come from core constants; the token loader reuses a persisted token and tightens its permissions.
+- Packaging uses the shared web-asset stager and systemd unit; the worker caches only successful CSP and the site derives install-method counts from data.
+- Promo videos were regenerated with the English question mark and without the Arabic shadda.
+- Version bumped to 0.49.2 across the Cargo workspace, Android (`versionCode` 234), PKGBUILD, Debian, COPR, Nix, Flatpak metadata, and documentation badges.
+
+### Security
+
+- CVE MCP scan found no known vulnerabilities in the root/site npm dependencies, 23 direct Rust crates, or the Android Maven set. `cargo audit` found no vulnerabilities; the only warnings are unmaintained `derivative` and yanked `serde` 1.0.229. See `audit/2026-12-13-refactor/cve-scan.md`.
+
+### Notes
+
+- The Flatpak manifest remains on v0.48.7 pending the manual tag/commit update; Flathub manifest edits are left to the submitter.
+- Full host-to-app streaming was verified on a PPA-LX2 (Android 10) with the running v0.48.8 host; the current host source should be restarted for a final host-side end-to-end pass.
+
 ## [v0.49.1] - 2026-12-13
 
 ### Fixed

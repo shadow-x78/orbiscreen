@@ -1,3 +1,11 @@
+orbiscreen (0.49.2~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.49.2 for Ubuntu noble.
+  * refactor transports and capture, add on-device AVC test, refresh promo videos
+  * Bump version to 0.49.2 across all packages; Android versionCode 234.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sun, 13 Dec 2026 22:28:32 +0300
+
 orbiscreen (0.49.1~ubuntunoble1) noble; urgency=medium
 
   * Release 0.49.1 for Ubuntu noble.

@@ -1,0 +1,1 @@
+Transport, capture, clock and codec paths now share one implementation, with an on-device AVC decode test. Release metadata is generated from version.json and the promo videos were refreshed.
