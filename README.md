@@ -48,7 +48,7 @@ Secondary monitor for Linux, powered by an Android tablet or phone.
 
 Orbiscreen turns a spare Android tablet or phone into a secondary display for a Linux desktop. The host creates a virtual monitor, either as a kernel display through DisplayLink's `evdi` (COSMIC, GNOME, X11) or as a compositor-native output on KDE Plasma and wlroots compositors, with no root and no share dialog. The display is encoded as H.264 and streamed to Android or to a web browser, with reverse control from touch, mouse, keyboard, and a pressure-sensitive stylus.
 
-https://github.com/user-attachments/assets/4aeeda73-7ff6-4e5f-aaa5-c8fb2ad9a572
+<video controls src="https://orbiscreen.com/orbiscreen-promo-en.mp4?v=0.49.2" width="100%"></video>
 
 <a id="comparison"></a>
 ## Comparison
