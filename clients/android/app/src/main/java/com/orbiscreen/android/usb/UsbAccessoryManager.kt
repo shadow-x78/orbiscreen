@@ -145,15 +145,6 @@ object UsbAccessoryManager {
         }
     }
 
-    fun isAccessoryConnected(context: Context): Boolean {
-        val usbManager = context.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return false
-        val list = usbManager.accessoryList ?: return false
-        return list.any {
-            it.manufacturer?.equals("shadow-x78", ignoreCase = true) == true ||
-                it.model?.equals("Orbiscreen", ignoreCase = true) == true ||
-                list.size == 1
-        }
-    }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun onAccessoryDetached() {

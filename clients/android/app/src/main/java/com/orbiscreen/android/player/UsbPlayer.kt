@@ -34,10 +34,10 @@ private const val OPEN_ACK_MS = 10_000L
 class UsbPlayer(
     val stats: StreamStats = StreamStats(),
     private val onIdr: () -> Unit = {},
-) : SurfaceTarget, UsbAccessoryManager.AoaVideoSink {
+) : SurfaceTarget, UsbAccessoryManager.AoaVideoSink, StreamConnection {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _event = MutableStateFlow<StreamEvent>(StreamEvent.Idle)
-    val event: StateFlow<StreamEvent> get() = _event
+    override val event: StateFlow<StreamEvent> get() = _event
     private val _latencyMs = MutableStateFlow(-1)
     val latencyMs: StateFlow<Int> get() = _latencyMs
 
@@ -238,7 +238,7 @@ class UsbPlayer(
         stats.clockOffsetNs = 0
     }
 
-    fun stop() {
+    override fun stop() {
         val was = running.getAndSet(false)
         if (aoaMode) {
             UsbAccessoryManager.videoSink = null

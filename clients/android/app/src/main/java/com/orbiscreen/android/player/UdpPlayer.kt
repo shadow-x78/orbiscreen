@@ -47,16 +47,14 @@ enum class HandshakeAction { Ack, Control, Ignore }
 
 class UdpPlayer(
     val stats: StreamStats = StreamStats(),
-) : SurfaceTarget {
+) : SurfaceTarget, StreamConnection {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _event = MutableStateFlow<StreamEvent>(StreamEvent.Idle)
-    val event: StateFlow<StreamEvent> get() = _event
+    override val event: StateFlow<StreamEvent> get() = _event
     private val _latencyMs = MutableStateFlow(-1)
     val latencyMs: StateFlow<Int> get() = _latencyMs
     private val _rttMs = MutableStateFlow(-1)
     val rttMs: StateFlow<Int> get() = _rttMs
-    private val latestPtsNs = AtomicLong(0L)
-    val videoPtsNs: Long get() = latestPtsNs.get()
 
     private var socket: DatagramSocket? = null
     private var recvJob: Job? = null
@@ -181,7 +179,9 @@ class UdpPlayer(
         }
     }
 
-    fun stop(sendBye: Boolean = true) {
+    override fun stop() = stop(sendBye = true)
+
+    fun stop(sendBye: Boolean) {
         teardown(StreamEvent.Idle, sendBye)
     }
 
@@ -333,7 +333,6 @@ class UdpPlayer(
         val frag = le16(data, Protocol.UDP_VIDEO_FRAG_OFFSET)
         val frags = le16(data, Protocol.UDP_VIDEO_FRAGS_OFFSET)
         val ptsNs = le64(data, Protocol.UDP_VIDEO_PTS_OFFSET)
-        if (ptsNs > 0L) latestPtsNs.set(ptsNs)
         val sentNs = le64(data, Protocol.UDP_VIDEO_SENT_NS_OFFSET)
         val block = Fec.viewBlock(flags, data.copyOfRange(Protocol.UDP_VIDEO_HEADER_LEN, data.size)) ?: return
         dropStale(seq)

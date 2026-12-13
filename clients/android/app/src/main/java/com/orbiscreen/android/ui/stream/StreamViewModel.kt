@@ -29,7 +29,6 @@ import kotlinx.coroutines.withContext
 
 private const val TOKEN_REFRESH_INTERVAL_MS = 30_000L
 
-private const val CONNECT_TIMEOUT_MS = 45_000L
 
 private const val GEOMETRY_POLL_INTERVAL_MS = 5_000L
 private const val IDR_RETRY_INTERVAL_MS = 1_000L
@@ -749,10 +748,6 @@ class StreamViewModel(
 
     fun dismissNotice() {
         _state.value = _state.value.copy(notice = null)
-    }
-
-    fun setScaleMode(mode: Int) {
-        _state.value = _state.value.copy(scaleMode = mode)
     }
 
     fun setScaleModeByKey(key: String) {

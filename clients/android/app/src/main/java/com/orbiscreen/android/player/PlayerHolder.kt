@@ -121,6 +121,7 @@ class PlayerHolder(
 
     private var reconnectJob: Job? = null
     private var eventCollectorJob: Job? = null
+    private var activeConnection: StreamConnection? = null
     private var reconnectDelayMs = 1_000L
     private var retryCount = 0
     private val maxRetries = 3
@@ -267,6 +268,7 @@ class PlayerHolder(
                 _udp.value = udpPlayer
                 _usb.value = null
                 _player.value = null
+                activeConnection = udpPlayer
                 startAudio(host, port, token, session, identityKey, wifi = true)
                 collectEvents(udpPlayer.event) { ev ->
                     when {
@@ -322,6 +324,7 @@ class PlayerHolder(
                 _usb.value = usb
                 _udp.value = null
                 _player.value = null
+                activeConnection = usb
                 collectEvents(usb.event)
                 startAudio(host, port, token, session, identityKey)
                 return null
@@ -349,6 +352,7 @@ class PlayerHolder(
                 _usb.value = au
                 _udp.value = null
                 _player.value = null
+                activeConnection = au
                 startAudio(host, port, token, session, identityKey, wifi = true)
                 collectEvents(au.event)
                 return null
@@ -830,11 +834,11 @@ class PlayerHolder(
         stopAudio()
         eventCollectorJob?.cancel()
         eventCollectorJob = null
+        activeConnection?.stop()
+        activeConnection = null
         bufferingWatchdogJob?.cancel()
         bufferingWatchdogJob = null
-        _udp.value?.stop()
         _udp.value = null
-        _usb.value?.stop()
         _usb.value = null
         _player.value?.release()
         _player.value = null
