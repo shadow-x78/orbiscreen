@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::pipeline::{CaptureFrame, CapturePumpConfig, CaptureSource, SourceOutcome};
 use orbiscreen_capture::kwin_virtual::{KwinVirtualCapture, KwinVirtualSpec};
 use orbiscreen_core::output::{client_protocol_names, device_label_for, sanitize_client_name};
 use orbiscreen_encode::{EncodeParams, Encoder, EncoderKind};
@@ -723,78 +724,56 @@ async fn open_session(
     })
 }
 
+struct KwinSource {
+    capture: Arc<KwinVirtualCapture>,
+}
+
+impl CaptureSource for KwinSource {
+    #[allow(clippy::manual_async_fn)]
+    fn next_frame(&mut self) -> impl std::future::Future<Output = SourceOutcome> + Send {
+        async move {
+            match self.capture.next_frame().await {
+                Ok(frame) => SourceOutcome::Frame(CaptureFrame {
+                    width: frame.width,
+                    height: frame.height,
+                    data: frame.data,
+                }),
+                Err(orbiscreen_capture::CaptureError::Parked) => SourceOutcome::Parked,
+                Err(e) => {
+                    warn!("client display capture ended: {e}");
+                    SourceOutcome::Ended
+                }
+            }
+        }
+    }
+
+    fn is_ended(&self) -> bool {
+        self.capture.is_ended()
+    }
+
+    fn backend_name(&self) -> &'static str {
+        "kwin-virtual"
+    }
+}
+
 fn spawn_capture_pump(
     capture: Arc<KwinVirtualCapture>,
     encoder: Arc<Encoder>,
     refresh_hz: u32,
-    mut shutdown: watch::Receiver<bool>,
+    shutdown: watch::Receiver<bool>,
 ) {
+    let mut source = KwinSource { capture };
     tokio::spawn(async move {
-        const KEEPALIVE: Duration = Duration::from_secs(1);
-        let frame_interval_ns = 1_000_000_000u64 / refresh_hz.max(1) as u64;
-        let started = std::time::Instant::now();
-        let mut last_pts_ns: u64 = 0;
-        let mut keepalive_frame: Option<(u32, u32, Vec<u8>)> = None;
-        let mut next_frame_target_ns = started.elapsed().as_nanos() as u64;
-        loop {
-            if *shutdown.borrow() {
-                break;
-            }
-            let outcome = tokio::select! {
-                _ = shutdown.changed() => break,
-                result = tokio::time::timeout(KEEPALIVE, capture.next_frame()) => result,
-            };
-            match outcome {
-                Ok(Ok(frame)) => {
-                    keepalive_frame = Some((frame.width, frame.height, frame.data.to_vec()));
-                    let now_ns = u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX);
-                    let pts_ns = now_ns.max(last_pts_ns.saturating_add(1_000));
-                    last_pts_ns = pts_ns;
-                    if let Err(e) =
-                        encoder.push_frame_owned(frame.data, frame.width, frame.height, pts_ns)
-                    {
-                        match e {
-                            orbiscreen_encode::EncodeError::Flushing
-                            | orbiscreen_encode::EncodeError::Eos => break,
-                            _ => warn!("frame push rejected: {e}"),
-                        }
-                    }
-                    next_frame_target_ns += frame_interval_ns;
-                    if next_frame_target_ns > now_ns {
-                        let sleep_ns = next_frame_target_ns - now_ns;
-                        if sleep_ns > 1_000_000 {
-                            tokio::time::sleep(std::time::Duration::from_nanos(sleep_ns)).await;
-                        }
-                    }
-                }
-                Ok(Err(e)) => {
-                    warn!("client display capture ended: {e}");
-                    break;
-                }
-                Err(_elapsed) => {
-                    let Some((width, height, data)) = &keepalive_frame else {
-                        continue;
-                    };
-                    let now_ns = u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX);
-                    let pts_ns = now_ns.max(last_pts_ns.saturating_add(1_000));
-                    last_pts_ns = pts_ns;
-                    if let Err(
-                        orbiscreen_encode::EncodeError::Flushing
-                        | orbiscreen_encode::EncodeError::Eos,
-                    ) = encoder.push_frame(data, *width, *height, pts_ns)
-                    {
-                        break;
-                    }
-                    next_frame_target_ns += frame_interval_ns;
-                    if next_frame_target_ns > now_ns {
-                        let sleep_ns = next_frame_target_ns - now_ns;
-                        if sleep_ns > 1_000_000 {
-                            tokio::time::sleep(std::time::Duration::from_nanos(sleep_ns)).await;
-                        }
-                    }
-                }
-            }
-        }
+        crate::pipeline::run_capture_pump(
+            &mut source,
+            encoder,
+            CapturePumpConfig {
+                refresh_hz: Some(refresh_hz),
+                shutdown: Some(shutdown),
+                frame_count: None,
+            },
+        )
+        .await;
     });
 }
 

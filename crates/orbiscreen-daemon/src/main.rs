@@ -18,7 +18,7 @@ use orbiscreen_encode::{EncodeParams, Encoder};
 use orbiscreen_input::{InputInjector, VirtualTouchscreenSpec};
 use orbiscreen_transport::{H264Packet, ServerConfig, Stats, Transport};
 use tokio::sync::mpsc;
-use tracing::{debug, error, info, warn, Level};
+use tracing::{error, info, warn, Level};
 use tracing_subscriber::EnvFilter;
 
 #[derive(Parser, Debug)]
@@ -259,12 +259,6 @@ fn load_or_default_config(path: &Path) -> Result<Config, Box<dyn std::error::Err
     }
 }
 
-struct Frame {
-    width: u32,
-    height: u32,
-    data: orbiscreen_core::frame_pool::PooledFrameBuffer,
-}
-
 enum FrameSource {
     Evdi(EvdiFramePump, Arc<orbiscreen_core::frame_pool::FramePool>),
     Capture(CaptureSession),
@@ -274,117 +268,34 @@ enum FrameSource {
     },
 }
 
-enum SourceOutcome {
-    Frame(Frame),
-    Retryable(String),
-    Parked,
-    Ended,
-}
-
-struct CaptureProbe {
-    frames: u64,
-    black: u64,
-    window_start: std::time::Instant,
-    reported_black: bool,
-    reported_first: bool,
-}
-
-impl CaptureProbe {
-    fn new() -> Self {
-        Self {
-            frames: 0,
-            black: 0,
-            window_start: std::time::Instant::now(),
-            reported_black: false,
-            reported_first: false,
-        }
-    }
-
-    fn note(&mut self, frame: &Frame, backend: &str) {
-        self.frames = self.frames.saturating_add(1);
-        let is_black = frame_looks_black(&frame.data);
-        if is_black {
-            self.black = self.black.saturating_add(1);
-        }
-        if !self.reported_first {
-            self.reported_first = true;
-            tracing::info!(
-                backend,
-                width = frame.width,
-                height = frame.height,
-                bytes = frame.data.len(),
-                black = is_black,
-                "first captured frame"
-            );
-        }
-        if self.window_start.elapsed() < std::time::Duration::from_secs(5) {
-            return;
-        }
-        let frames = self.frames;
-        let black = self.black;
-        tracing::info!(backend, frames, black, "capture probe over the last 5s");
-        if frames > 0 && black == frames && !self.reported_black {
-            self.reported_black = true;
-            tracing::warn!(
-                backend,
-                "every captured frame is black; the compositor is drawing nothing on the \
-                 captured surface, so the encoder is streaming a black image"
-            );
-        }
-        self.frames = 0;
-        self.black = 0;
-        self.window_start = std::time::Instant::now();
-    }
-}
-
-fn frame_looks_black(data: &[u8]) -> bool {
-    let pixels = data.len() / 4;
-    if pixels == 0 {
-        return true;
-    }
-    let step = (pixels / 4096).max(1);
-    let mut index = 0usize;
-    let mut sampled = 0usize;
-    let mut lit = 0usize;
-    while index < pixels {
-        let offset = index * 4;
-        if data[offset].max(data[offset + 1]).max(data[offset + 2]) >= 8 {
-            lit += 1;
-        }
-        sampled += 1;
-        index += step;
-    }
-    sampled > 0 && lit * 200 < sampled
-}
-
 impl FrameSource {
-    async fn next_frame(&mut self) -> SourceOutcome {
+    async fn next_outcome(&mut self) -> pipeline::SourceOutcome {
         match self {
             FrameSource::Evdi(pump, pool) => match pump.next_frame().await {
-                Some(frame) => SourceOutcome::Frame(Frame {
+                Some(frame) => pipeline::SourceOutcome::Frame(pipeline::CaptureFrame {
                     width: frame.width,
                     height: frame.height,
                     data: pool.wrap(frame.data),
                 }),
-                None => SourceOutcome::Ended,
+                None => pipeline::SourceOutcome::Ended,
             },
             FrameSource::Capture(capture) => match capture.next_frame().await {
-                Ok(frame) => SourceOutcome::Frame(Frame {
+                Ok(frame) => pipeline::SourceOutcome::Frame(pipeline::CaptureFrame {
                     width: frame.width,
                     height: frame.height,
                     data: frame.data,
                 }),
-                Err(orbiscreen_capture::CaptureError::Parked) => SourceOutcome::Parked,
-                Err(e) => SourceOutcome::Retryable(e.to_string()),
+                Err(orbiscreen_capture::CaptureError::Parked) => pipeline::SourceOutcome::Parked,
+                Err(e) => pipeline::SourceOutcome::Retryable(e.to_string()),
             },
             FrameSource::WlrVirtual { session, .. } => match session.next_frame().await {
-                Ok(frame) => SourceOutcome::Frame(Frame {
+                Ok(frame) => pipeline::SourceOutcome::Frame(pipeline::CaptureFrame {
                     width: frame.width,
                     height: frame.height,
                     data: frame.data,
                 }),
-                Err(orbiscreen_capture::CaptureError::Parked) => SourceOutcome::Parked,
-                Err(e) => SourceOutcome::Retryable(e.to_string()),
+                Err(orbiscreen_capture::CaptureError::Parked) => pipeline::SourceOutcome::Parked,
+                Err(e) => pipeline::SourceOutcome::Retryable(e.to_string()),
             },
         }
     }
@@ -434,6 +345,20 @@ impl FrameSource {
             FrameSource::Capture(capture) => capture.virtual_output_name().await,
             FrameSource::Evdi(_, _) => None,
         }
+    }
+}
+
+impl pipeline::CaptureSource for FrameSource {
+    fn next_frame(&mut self) -> impl std::future::Future<Output = pipeline::SourceOutcome> + Send {
+        self.next_outcome()
+    }
+
+    fn is_ended(&self) -> bool {
+        FrameSource::is_ended(self)
+    }
+
+    fn backend_name(&self) -> &'static str {
+        FrameSource::backend_name(self)
     }
 }
 
@@ -2939,10 +2864,11 @@ async fn run_start(
         return run_start_per_client(cfg, no_mdns, gop_on_demand).await;
     }
     let frame_pool = orbiscreen_core::frame_pool::FramePool::new();
-    let mut source = resolve_frame_source(preference, &caps, spec, &frame_pool).await?;
+    let source = resolve_frame_source(preference, &caps, spec, &frame_pool).await?;
     let virtual_output = source.virtual_output_lease();
 
     let actual_dims = source.actual_dimensions();
+    let backend_name = source.backend_name();
     info!(
         stream_width = actual_dims.0,
         stream_height = actual_dims.1,
@@ -3008,7 +2934,6 @@ async fn run_start(
     let stats = std::sync::Arc::new(Stats::default());
 
     let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let backend_name = source.backend_name();
     let pairing = std::sync::Arc::new(
         orbiscreen_transport::pairing::PairingRegistry::load()
             .map_err(|e| format!("pairing registry: {e}"))?,
@@ -3092,105 +3017,18 @@ async fn run_start(
     let frame_count = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
     let fc = frame_count.clone();
     let encoder_for_pump = Arc::clone(&encoder);
+    let mut source = source;
     let cap_pump = tokio::spawn(async move {
-        let encoder = encoder_for_pump;
-        const KEEPALIVE: std::time::Duration = std::time::Duration::from_secs(1);
-        let started = std::time::Instant::now();
-        let mut last_pts_ns: u64 = 0;
-        let mut keepalive_frame: Option<(u32, u32, Vec<u8>)> = None;
-        let mut probe = CaptureProbe::new();
-        let probe_backend = backend_name;
-        loop {
-            let outcome = match tokio::time::timeout(KEEPALIVE, source.next_frame()).await {
-                Ok(outcome) => outcome,
-                Err(_elapsed) => {
-                    if source.is_ended() {
-                        error!(
-                            "capture source ended without delivering a frame \
-                             ({}); stopping capture pump",
-                            source.backend_name()
-                        );
-                        break;
-                    }
-                    let Some((width, height, data)) = &keepalive_frame else {
-                        continue;
-                    };
-                    let now_ns = u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX);
-                    let pts_ns = now_ns.max(last_pts_ns.saturating_add(1_000));
-                    last_pts_ns = pts_ns;
-                    if let Err(e) = encoder.push_frame(&data[..], *width, *height, pts_ns) {
-                        match e {
-                            orbiscreen_encode::EncodeError::Flushing
-                            | orbiscreen_encode::EncodeError::Eos => {
-                                debug!(
-                                    "keepalive frame push ignored during pipeline shutdown ({e})"
-                                );
-                                break;
-                            }
-                            _ => {
-                                warn!(
-                                    "keepalive frame push rejected ({}x{}, {} B): {e}",
-                                    width,
-                                    height,
-                                    data.len()
-                                );
-                            }
-                        }
-                    }
-                    continue;
-                }
-            };
-            match outcome {
-                SourceOutcome::Frame(frame) => {
-                    let _ = fc.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    probe.note(&frame, probe_backend);
-                    let (width, height) = (frame.width, frame.height);
-                    match &mut keepalive_frame {
-                        Some((w, h, buf)) if buf.len() == frame.data.len() => {
-                            buf.copy_from_slice(&frame.data[..]);
-                            (*w, *h) = (width, height);
-                        }
-                        _ => keepalive_frame = Some((width, height, frame.data.to_vec())),
-                    }
-                    let now_ns = u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX);
-                    let pts_ns = now_ns.max(last_pts_ns.saturating_add(1_000));
-                    last_pts_ns = pts_ns;
-                    let data_len = frame.data.len();
-                    if let Err(e) = encoder.push_frame_owned(frame.data, width, height, pts_ns) {
-                        match e {
-                            orbiscreen_encode::EncodeError::Flushing
-                            | orbiscreen_encode::EncodeError::Eos => {
-                                debug!("frame push ignored during pipeline shutdown ({e})");
-                                break;
-                            }
-                            _ => {
-                                warn!(
-                                    "frame push rejected ({}x{}, {} B): {e}",
-                                    width, height, data_len
-                                );
-                            }
-                        }
-                    }
-                }
-                SourceOutcome::Parked => {
-                    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-                }
-                SourceOutcome::Retryable(e) => {
-                    if source.is_ended() {
-                        error!("capture source ended terminally ({e}); stopping capture pump");
-                        break;
-                    }
-                    warn!("capture error: {e}");
-                    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-                }
-                SourceOutcome::Ended => {
-                    error!(
-                        "frame source ended (evdi display disconnected?); stopping capture pump"
-                    );
-                    break;
-                }
-            }
-        }
+        pipeline::run_capture_pump(
+            &mut source,
+            encoder_for_pump,
+            pipeline::CapturePumpConfig {
+                refresh_hz: None,
+                shutdown: None,
+                frame_count: Some(fc),
+            },
+        )
+        .await;
     });
 
     let enc_check = frame_count.clone();
@@ -3341,7 +3179,7 @@ mod tests {
     #[test]
     fn an_all_zero_frame_is_black() {
         let data = vec![0u8; 640 * 480 * 4];
-        assert!(frame_looks_black(&data));
+        assert!(crate::pipeline::frame_looks_black(&data));
     }
 
     #[test]
@@ -3350,7 +3188,7 @@ mod tests {
         for pixel in data.as_chunks_mut::<4>().0 {
             pixel[3] = 255;
         }
-        assert!(frame_looks_black(&data));
+        assert!(crate::pipeline::frame_looks_black(&data));
     }
 
     #[test]
@@ -3362,7 +3200,7 @@ mod tests {
             pixel[2] = 40;
             pixel[3] = 255;
         }
-        assert!(!frame_looks_black(&data));
+        assert!(!crate::pipeline::frame_looks_black(&data));
     }
 
     #[test]
@@ -3375,14 +3213,14 @@ mod tests {
             pixel[3] = 255;
         }
         assert!(
-            !frame_looks_black(&data),
+            !crate::pipeline::frame_looks_black(&data),
             "a drawn cursor corner must not be reported as a black frame"
         );
     }
 
     #[test]
     fn an_empty_frame_is_treated_as_black() {
-        assert!(frame_looks_black(&[]));
+        assert!(crate::pipeline::frame_looks_black(&[]));
     }
 
     #[test]
