@@ -27,6 +27,16 @@ class PinnedHostProxyTest {
     }
 
     @Test
+    fun publicInformationPathsDoNotNeedTheProxyToken() {
+        for (path in listOf("/health", "/api/info", "/api/clock")) {
+            assertTrue("$path must be reachable anonymously", pinnedProxyAllowsAnonymous("GET", path))
+            assertTrue(pinnedProxyAllows(path))
+        }
+        assertFalse(pinnedProxyAllowsAnonymous("POST", "/api/clock"))
+        assertFalse(pinnedProxyAllowsAnonymous("GET", "/stream"))
+    }
+
+    @Test
     fun unrelatedAndConfigPathsAreRefused() {
         for (path in listOf("/", "/client/config.json", "/client/index.html", "/etc/passwd")) {
             assertFalse("$path must not be allowed", pinnedProxyAllows(path))

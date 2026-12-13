@@ -14,7 +14,7 @@
 
 مصفوفة الإصدار: `0.49.1` (مساحة العمل)، `versionCode = 233` (Android). ملاحظة: keystore إصدار Android لم تعد مضمنة في المستودع: راجع SECURITY.md؛ وفر `ORBISCREEN_KEYSTORE_PATH`/`ORBISCREEN_STORE_PASSWORD`/`ORBISCREEN_KEY_ALIAS`/`ORBISCREEN_KEY_PASSWORD` عند بناء APK الإصدار.
 
-`versionCode` قيمة تعدل يدويا ويزيدها واحد مع كل إصدار (وهي عدد صحيح تصاعدي لا يمكن أن يتبع إصدارا دلاليا). `scripts/check-versions.sh` يتحقق من أن كل مواضع الإصدار الـ25 متطابقة مع مساحة عمل Cargo، ويعمل أيضا ضمن CI.
+`versionCode` قيمة تعدل يدويا ويزيدها واحد مع كل إصدار (وهي عدد صحيح تصاعدي لا يمكن أن يتبع إصدارا دلاليا). `scripts/check-versions.sh` يتحقق من أن كل مواضع الإصدار الـ25 متطابقة مع `version.json` ومساحة عمل Cargo، ويعمل أيضا ضمن CI.
 
 رقم الإصدار الفرعي يكون من 0 إلى 9 فقط. بعد `x.y.9` يأتي `x.(y+1).0`، ولا يستخدم `x.y.10` إطلاقا؛ ويرفض `scripts/set-version.sh` و`scripts/check-versions.sh` أي رقم فرعي خارج هذا النطاق.
 

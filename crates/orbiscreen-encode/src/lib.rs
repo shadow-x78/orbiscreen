@@ -249,10 +249,18 @@ fn max_u32_property(el: &gstreamer::Element, name: &str) -> Option<u32> {
         })
 }
 
-pub fn gop_on_demand_from_env() -> bool {
-    std::env::var("ORBISCREEN_INFINITE_GOP")
-        .map(|v| matches!(v.trim(), "1" | "true" | "yes"))
-        .unwrap_or(false)
+fn keyframe_limit(max: u32, on_demand: bool) -> u32 {
+    if on_demand {
+        if max == 0 {
+            u32::MAX
+        } else {
+            max
+        }
+    } else if max == 0 {
+        120
+    } else {
+        max.min(120)
+    }
 }
 
 fn configure_gop(encoder: &gstreamer::Element, on_demand: bool) {
@@ -260,17 +268,7 @@ fn configure_gop(encoder: &gstreamer::Element, on_demand: bool) {
         set_str_if_present(encoder, "intra-refresh", "true");
     }
     if let Some(max) = max_u32_property(encoder, "key-int-max") {
-        let value = if on_demand {
-            if max == 0 {
-                u32::MAX
-            } else {
-                max
-            }
-        } else if max == 0 {
-            120
-        } else {
-            max.min(120)
-        };
+        let value = keyframe_limit(max, on_demand);
         encoder.set_property_from_str("key-int-max", &value.to_string());
     }
     if encoder.find_property("gop-size").is_some() {
@@ -282,33 +280,13 @@ fn configure_gop(encoder: &gstreamer::Element, on_demand: bool) {
                     encoder.set_property_from_str("gop-size", "120");
                 }
             } else if let Some(max) = max_u32_property(encoder, "gop-size") {
-                let value = if on_demand {
-                    if max == 0 {
-                        u32::MAX
-                    } else {
-                        max
-                    }
-                } else if max == 0 {
-                    120
-                } else {
-                    max.min(120)
-                };
+                let value = keyframe_limit(max, on_demand);
                 encoder.set_property_from_str("gop-size", &value.to_string());
             }
         }
     }
     if let Some(max) = max_u32_property(encoder, "keyframe-period") {
-        let value = if on_demand {
-            if max == 0 {
-                u32::MAX
-            } else {
-                max
-            }
-        } else if max == 0 {
-            120
-        } else {
-            max.min(120)
-        };
+        let value = keyframe_limit(max, on_demand);
         encoder.set_property_from_str("keyframe-period", &value.to_string());
     }
     if encoder

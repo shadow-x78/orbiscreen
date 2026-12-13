@@ -809,11 +809,9 @@ const PROXY_CONNECT_RETRIES: u32 = 10;
 const PROXY_CONNECT_RETRY_DELAY: Duration = Duration::from_millis(150);
 
 fn send_proxy_close(stream_id: u16, prio_tx: &std::sync::mpsc::SyncSender<Vec<u8>>) {
-    let mut close_frame = Vec::with_capacity(FRAME_HEADER_LEN);
-    close_frame.extend_from_slice(&stream_id.to_be_bytes());
-    close_frame.push(FRAME_FLAG_CLOSE);
-    close_frame.extend_from_slice(&0u16.to_be_bytes());
-    let _ = prio_tx.try_send(close_frame);
+    if let Some(frame) = aoa_video::encode_aoa_frame(stream_id, FRAME_FLAG_CLOSE, &[]) {
+        let _ = prio_tx.try_send(frame);
+    }
 }
 
 fn open_proxy_stream(
@@ -858,10 +856,6 @@ fn open_proxy_stream(
                 }
                 send_proxy_close(stream_id, &prio_tx);
             });
-        }
-        Err(e) => {
-            debug!("Failed to connect to local daemon at {addr}: {e}");
-            send_proxy_close(stream_id, prio_tx);
         }
     }
 }
@@ -958,11 +952,11 @@ fn finish_proxy_stream(
                 Ok(0) => break,
                 Ok(n) => {
                     touch(&activity_reader);
-                    let mut frame = Vec::with_capacity(FRAME_HEADER_LEN + n);
-                    frame.extend_from_slice(&stream_id.to_be_bytes());
-                    frame.push(FRAME_FLAG_DATA);
-                    frame.extend_from_slice(&(n as u16).to_be_bytes());
-                    frame.extend_from_slice(&buf[..n]);
+                    let Some(frame) =
+                        aoa_video::encode_aoa_frame(stream_id, FRAME_FLAG_DATA, &buf[..n])
+                    else {
+                        break;
+                    };
                     if is_video.load(Ordering::Relaxed) {
                         if video_tx_clone.send(frame).is_err() {
                             break;
@@ -979,11 +973,9 @@ fn finish_proxy_stream(
                 Err(_) => break,
             }
         }
-        let mut close_frame = Vec::with_capacity(FRAME_HEADER_LEN);
-        close_frame.extend_from_slice(&stream_id.to_be_bytes());
-        close_frame.push(FRAME_FLAG_CLOSE);
-        close_frame.extend_from_slice(&0u16.to_be_bytes());
-        let _ = prio_tx_clone.try_send(close_frame);
+        if let Some(frame) = aoa_video::encode_aoa_frame(stream_id, FRAME_FLAG_CLOSE, &[]) {
+            let _ = prio_tx_clone.try_send(frame);
+        }
         let mut map = tcp_streams_reader.lock().unwrap_or_else(|p| p.into_inner());
         map.remove(&stream_id);
     });
@@ -1256,9 +1248,9 @@ pub fn run_accessory_bridge(
         h.abort();
     }
 
-    let mut reset_frame = vec![0u8; FRAME_HEADER_LEN];
-    reset_frame[2] = FRAME_FLAG_RESET;
-    let _ = send_control(&prio_tx, reset_frame);
+    if let Some(frame) = aoa_video::encode_aoa_frame(0, FRAME_FLAG_RESET, &[]) {
+        let _ = send_control(&prio_tx, frame);
+    }
     std::thread::sleep(Duration::from_millis(60));
 
     running.store(false, Ordering::Relaxed);

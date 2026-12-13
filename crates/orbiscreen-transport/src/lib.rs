@@ -694,7 +694,8 @@ fn build_https_router(state: AppState) -> Router {
 }
 
 pub(crate) fn should_redirect_browser_to_https(path: &str) -> bool {
-    matches!(path, "/" | "/client" | "/client/" | "/client/index.html")
+    Route::from_path(path).is_some_and(|route| route.policy().browser)
+        || matches!(path, "/client" | "/client/" | "/client/index.html")
 }
 
 fn should_redirect_to_https(path: &str) -> bool {

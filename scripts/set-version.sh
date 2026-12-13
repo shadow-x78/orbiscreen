@@ -95,6 +95,7 @@ else:
 open("CHANGELOG.md", "w", encoding="utf-8").write(text)
 PY
 
+debian_tmp="$(mktemp)"
 {
     printf 'orbiscreen (%s~ubuntunoble1) noble; urgency=medium\n\n' "$version"
     printf '  * Release %s for Ubuntu noble.\n' "$version"
@@ -102,8 +103,8 @@ PY
     printf '  * Bump version to %s across all packages; Android versionCode %s.\n\n' "$version" "$code"
     printf '%s\n\n' "$author_line"
     cat debian/changelog
-} > /tmp/kilo/debian.new
-mv /tmp/kilo/debian.new debian/changelog
+} > "$debian_tmp"
+mv "$debian_tmp" debian/changelog
 
 if [ -f data/orbiscreen-copr.spec ]; then
     today="$(LC_ALL=C date -u '+%a %b %d %Y')" python3 - "$version" "$summary" <<'PY'

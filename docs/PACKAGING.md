@@ -29,7 +29,8 @@
 
 ## Version synchronization
 
-When cutting a release, the version must be updated across all packages:
+When cutting a release, `version.json` is the release source; the version must also be
+updated across all packages:
 
 - `Cargo.toml`: `[workspace.package].version = "0.49.1"`
 - `clients/android/app/build.gradle.kts`: `versionName = "0.49.1"`, `versionCode = 233`
@@ -40,8 +41,9 @@ When cutting a release, the version must be updated across all packages:
 Patch versions run 0 through 9. After `x.y.9` the next release is `x.(y+1).0`;
 `scripts/set-version.sh` and `scripts/check-versions.sh` reject `x.y.10` and above.
 
-Verify with the consistency check, which compares every location above against the Cargo
-workspace and exits non-zero on any mismatch. It runs in CI as well:
+Verify with the consistency check, which compares every location above against
+`version.json` and the Cargo workspace and exits non-zero on any mismatch. It runs in CI
+as well:
 
 ```bash
 scripts/check-versions.sh

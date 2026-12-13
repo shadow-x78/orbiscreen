@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${1:-$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')}"
+VERSION="${1:-$(scripts/version.sh version)}"
 ARCH="$(dpkg --print-architecture 2>/dev/null || true)"
 if [ -z "${ARCH}" ]; then
     case "$(uname -m)" in

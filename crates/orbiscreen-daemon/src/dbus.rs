@@ -101,7 +101,12 @@ impl OrbiscreenDbusServer {
                 cfg.transport.signaling_port,
             )
         } else {
-            (1920, 1080, 60, orbiscreen_core::ports::DEFAULT_SIGNALING_PORT)
+            (
+                1920,
+                1080,
+                60,
+                orbiscreen_core::ports::DEFAULT_SIGNALING_PORT,
+            )
         };
         serde_json::json!({
             "running": self.handles.is_running.load(Ordering::SeqCst),

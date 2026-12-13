@@ -20,6 +20,9 @@ import kotlin.concurrent.thread
 
 internal fun pinnedProxyAllows(path: String): Boolean = path in PINNED_PROXY_PATHS
 
+internal fun pinnedProxyAllowsAnonymous(method: String, path: String): Boolean =
+    method == "GET" && path in ANONYMOUS_PROXY_PATHS
+
 internal fun withHostCredential(rawHead: ByteArray, credential: String): String {
     val lines = String(rawHead, Charsets.ISO_8859_1).split("\r\n")
     require(lines.isNotEmpty() && lines[0].split(' ').size == 3) { "malformed request line" }
@@ -35,6 +38,12 @@ internal fun withHostCredential(rawHead: ByteArray, credential: String): String 
 }
 
 private const val MAX_UPGRADE_HEAD_BYTES = 64 * 1024
+
+private val ANONYMOUS_PROXY_PATHS = setOf(
+    Protocol.PATH_INFO,
+    Protocol.PATH_HEALTH,
+    Protocol.PATH_CLOCK,
+)
 
 private val PINNED_PROXY_PATHS = setOf(
     Protocol.PATH_STREAM,
@@ -129,7 +138,7 @@ class PinnedHostProxy internal constructor(
         val output = socket.getOutputStream()
         val authorized = headers[Protocol.HEADER_AUTHORIZATION.lowercase()] == Protocol.bearer(localToken) ||
             url.queryParameter(Protocol.QUERY_TOKEN) == localToken
-        if (!authorized && !(method == "GET" && url.encodedPath in setOf(Protocol.PATH_INFO, Protocol.PATH_HEALTH))) {
+        if (!authorized && !pinnedProxyAllowsAnonymous(method, url.encodedPath)) {
             output.write("HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
             return
         }

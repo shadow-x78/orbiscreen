@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO_ROOT="$(pwd)"
 
-VERSION="${1:-$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')}"
+VERSION="${1:-$(scripts/version.sh version)}"
 
 if ! command -v cargo >/dev/null 2>&1; then
     # shellcheck source=/dev/null

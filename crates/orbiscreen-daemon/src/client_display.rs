@@ -121,12 +121,16 @@ async fn run_hub(mut cfg: HubConfig, mut rx: mpsc::Receiver<DisplayCommand>) {
                     })
                     .collect();
                 for id in due {
+                    let idle_for = idle_at
+                        .get(&id)
+                        .map(|at| now.saturating_duration_since(*at))
+                        .unwrap_or_default();
                     let reap = sessions.get(&id).is_none_or(|session| {
                         should_reap_idle_session(
                             session.viewers,
                             session.video_tx.receiver_count(),
                             session.ever_attached,
-                            IDLE_AFTER_LAST_VIEWER,
+                            idle_for,
                         )
                     });
                     if reap {
@@ -541,12 +545,7 @@ fn adopt_resize_state(
 ) -> Session {
     session.viewers = carry.viewers;
     session.ever_attached = carry.ever_attached;
-    let deadline = if session.ever_attached {
-        tokio::time::Instant::now() + IDLE_AFTER_LAST_VIEWER
-    } else {
-        tokio::time::Instant::now() + WAITING_FOR_FIRST_VIEWER
-    };
-    idle_at.insert(session.info.id.clone(), deadline);
+    idle_at.insert(session.info.id.clone(), tokio::time::Instant::now());
     session
 }
 

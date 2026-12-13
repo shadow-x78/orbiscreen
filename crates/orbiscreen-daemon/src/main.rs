@@ -1393,6 +1393,12 @@ fn read_active_token() -> String {
 
 type DynError = Box<dyn std::error::Error + Send + Sync>;
 
+fn gop_on_demand_from_env() -> bool {
+    std::env::var("ORBISCREEN_INFINITE_GOP")
+        .map(|v| matches!(v.trim(), "1" | "true" | "yes"))
+        .unwrap_or(false)
+}
+
 fn uses_per_client_kwin(preference: CapturePreference, caps: &Capabilities) -> bool {
     match preference {
         CapturePreference::KwinVirtual => true,
@@ -2885,7 +2891,7 @@ async fn run_start(
     cfg: Config,
     no_mdns: bool,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let gop_on_demand = orbiscreen_encode::gop_on_demand_from_env();
+    let gop_on_demand = gop_on_demand_from_env();
     let spec = VirtualDisplaySpec {
         width: cfg.display.width,
         height: cfg.display.height,
