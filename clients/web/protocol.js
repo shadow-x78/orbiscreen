@@ -28,21 +28,28 @@
     const SESSION_HEADER = "x-orbiscreen-session";
     const CLIENT_KEY_HEADER = "x-orbiscreen-client-key";
     const ENDPOINTS = Object.freeze({
-        pairStatus: "/api/pair/status",
-        pairRequest: "/api/pair/request",
-        pair: "/api/pair",
-        pairApprove: "/api/pair/approve",
-        pairDeny: "/api/pair/deny",
-        control: "/api/control",
-        input: "/input",
+        stream: "/stream",
+        au: "/au",
         audio: "/audio",
         audioInputWs: "/audio/input/ws",
-        au: "/au",
         idr: "/idr",
+        input: "/input",
+        inputWs: "/input/ws",
+        control: "/api/control",
         session: "/api/session",
         info: "/api/info",
         clock: "/api/clock",
+        health: "/health",
+        udpKey: "/api/udp-key",
         clientConfig: "/client/config.json",
+        pairRequest: "/api/pair/request",
+        pairStatus: "/api/pair/status",
+        pair: "/api/pair",
+        pairApprove: "/api/pair/approve",
+        pairDeny: "/api/pair/deny",
+        client: "/client",
+        clientDir: "/client/",
+        clientIndex: "/client/index.html",
     });
     function isHttps() {
         return typeof window !== "undefined"

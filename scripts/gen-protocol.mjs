@@ -12,6 +12,10 @@ function rustBytes(value) {
   return `b"${value}"`;
 }
 
+function pathConst(key) {
+  return `PATH_${key.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()}`;
+}
+
 function rustGenerated() {
   const u = contract.udp;
   const w = contract.wt;
@@ -71,6 +75,9 @@ function rustGenerated() {
   lines.push(`pub const SEAL_NONCE_OFFSET: usize = ${s.nonceOffset};`);
   lines.push(`pub const NONCE_LEN: usize = ${s.nonceLen};`);
   lines.push(`pub const TAG_LEN: usize = ${s.tagLen};`);
+  for (const key of Object.keys(contract.paths)) {
+    lines.push(`pub const ${pathConst(key)}: &str = ${JSON.stringify(contract.paths[key])};`);
+  }
   return `${lines.join("\n")}\n`;
 }
 
@@ -97,25 +104,8 @@ function jsGenerated() {
   lines.push(`    const SESSION_HEADER = ${JSON.stringify(contract.headers.session)};`);
   lines.push(`    const CLIENT_KEY_HEADER = ${JSON.stringify(contract.headers.clientKey)};`);
   lines.push(`    const ENDPOINTS = Object.freeze({`);
-  const endpointNames = {
-    pairStatus: "pairStatus",
-    pairRequest: "pairRequest",
-    pair: "pair",
-    pairApprove: "pairApprove",
-    pairDeny: "pairDeny",
-    control: "control",
-    input: "input",
-    audio: "audio",
-    audioInputWs: "audioInputWs",
-    au: "au",
-    idr: "idr",
-    session: "session",
-    info: "info",
-    clock: "clock",
-    clientConfig: "clientConfig",
-  };
-  for (const [pathKey, jsKey] of Object.entries(endpointNames)) {
-    lines.push(`        ${jsKey}: ${JSON.stringify(contract.paths[pathKey])},`);
+  for (const key of Object.keys(contract.paths)) {
+    lines.push(`        ${key}: ${JSON.stringify(contract.paths[key])},`);
   }
   lines.push(`    });`);
   return `${lines.join("\n")}\n`;
@@ -173,26 +163,8 @@ function kotlinGenerated() {
   lines.push(`    const val FEC_PARITY_TIER_2 = ${f.tier2}`);
   lines.push(`    const val FEC_PARITY_TIER_3 = ${f.tier3}`);
   lines.push(`    const val FEC_PARITY_MAX = ${f.maxParity}`);
-  const pathNames = {
-    stream: "PATH_STREAM",
-    au: "PATH_AU",
-    audio: "PATH_AUDIO",
-    audioInputWs: "PATH_AUDIO_INPUT_WS",
-    idr: "PATH_IDR",
-    input: "PATH_INPUT",
-    inputWs: "PATH_INPUT_WS",
-    control: "PATH_CONTROL",
-    session: "PATH_SESSION",
-    info: "PATH_INFO",
-    clock: "PATH_CLOCK",
-    health: "PATH_HEALTH",
-    udpKey: "PATH_UDP_KEY",
-    clientConfig: "PATH_CLIENT_CONFIG",
-    pairRequest: "PATH_PAIR_REQUEST",
-    pairStatus: "PATH_PAIR_STATUS",
-  };
-  for (const [pathKey, kotlinName] of Object.entries(pathNames)) {
-    lines.push(`    const val ${kotlinName} = ${JSON.stringify(contract.paths[pathKey])}`);
+  for (const key of Object.keys(contract.paths)) {
+    lines.push(`    const val ${pathConst(key)} = ${JSON.stringify(contract.paths[key])}`);
   }
   lines.push(`    const val HEADER_AUTHORIZATION = ${JSON.stringify(contract.headers.authorization)}`);
   lines.push(`    const val HEADER_SESSION = ${JSON.stringify(contract.headers.session)}`);

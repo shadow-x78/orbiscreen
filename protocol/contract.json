@@ -52,7 +52,12 @@
   },
   "fec": {
     "blockFlag": 2,
-    "parityLadder": [0, 2, 3, 4],
+    "parityLadder": [
+      0,
+      2,
+      3,
+      4
+    ],
     "maxDataShards": 252,
     "tier1": 3,
     "tier2": 16,
@@ -111,6 +116,9 @@
     "pairStatus": "/api/pair/status",
     "pair": "/api/pair",
     "pairApprove": "/api/pair/approve",
-    "pairDeny": "/api/pair/deny"
+    "pairDeny": "/api/pair/deny",
+    "client": "/client",
+    "clientDir": "/client/",
+    "clientIndex": "/client/index.html"
   }
 }

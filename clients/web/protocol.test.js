@@ -25,23 +25,7 @@ test("protocol constants match the source contract", () => {
 test("protocol headers and endpoints match the source contract", () => {
     assert.equal(protocol.SESSION_HEADER, contract.headers.session);
     assert.equal(protocol.CLIENT_KEY_HEADER, contract.headers.clientKey);
-    assert.deepEqual({ ...protocol.ENDPOINTS }, {
-        pairStatus: contract.paths.pairStatus,
-        pairRequest: contract.paths.pairRequest,
-        pair: contract.paths.pair,
-        pairApprove: contract.paths.pairApprove,
-        pairDeny: contract.paths.pairDeny,
-        control: contract.paths.control,
-        input: contract.paths.input,
-        audio: contract.paths.audio,
-        audioInputWs: contract.paths.audioInputWs,
-        au: contract.paths.au,
-        idr: contract.paths.idr,
-        session: contract.paths.session,
-        info: contract.paths.info,
-        clock: contract.paths.clock,
-        clientConfig: contract.paths.clientConfig,
-    });
+    assert.deepEqual({ ...protocol.ENDPOINTS }, contract.paths);
 });
 
 test("httpsUrl preserves host, port and path", () => {

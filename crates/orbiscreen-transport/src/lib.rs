@@ -608,24 +608,24 @@ impl Route {
 
     fn path(self) -> &'static str {
         match self {
-            Self::Stream => "/stream",
-            Self::Audio => "/audio",
-            Self::AudioInputWs => "/audio/input/ws",
-            Self::Au => "/au",
-            Self::Idr => "/idr",
-            Self::Input => "/input",
-            Self::InputWs => "/input/ws",
-            Self::Control => "/api/control",
-            Self::Session => "/api/session",
-            Self::UdpKey => "/api/udp-key",
-            Self::PairRequest => "/api/pair/request",
-            Self::PairStatus => "/api/pair/status",
-            Self::Pair => "/api/pair",
+            Self::Stream => protocol::PATH_STREAM,
+            Self::Audio => protocol::PATH_AUDIO,
+            Self::AudioInputWs => protocol::PATH_AUDIO_INPUT_WS,
+            Self::Au => protocol::PATH_AU,
+            Self::Idr => protocol::PATH_IDR,
+            Self::Input => protocol::PATH_INPUT,
+            Self::InputWs => protocol::PATH_INPUT_WS,
+            Self::Control => protocol::PATH_CONTROL,
+            Self::Session => protocol::PATH_SESSION,
+            Self::UdpKey => protocol::PATH_UDP_KEY,
+            Self::PairRequest => protocol::PATH_PAIR_REQUEST,
+            Self::PairStatus => protocol::PATH_PAIR_STATUS,
+            Self::Pair => protocol::PATH_PAIR,
             Self::Root => "/",
-            Self::Health => "/health",
-            Self::Info => "/api/info",
-            Self::Clock => "/api/clock",
-            Self::ClientConfig => "/client/config.json",
+            Self::Health => protocol::PATH_HEALTH,
+            Self::Info => protocol::PATH_INFO,
+            Self::Clock => protocol::PATH_CLOCK,
+            Self::ClientConfig => protocol::PATH_CLIENT_CONFIG,
         }
     }
 
@@ -697,7 +697,9 @@ fn build_https_router(state: AppState) -> Router {
 
 pub(crate) fn should_redirect_browser_to_https(path: &str) -> bool {
     Route::from_path(path).is_some_and(|route| route.policy().browser)
-        || matches!(path, "/client" | "/client/" | "/client/index.html")
+        || path == protocol::PATH_CLIENT
+        || path == protocol::PATH_CLIENT_DIR
+        || path == protocol::PATH_CLIENT_INDEX
 }
 
 fn should_redirect_to_https(path: &str) -> bool {

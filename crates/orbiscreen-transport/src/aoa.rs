@@ -1303,14 +1303,20 @@ pub async fn supervisor(
         let devices = scan_usb_devices();
         let now = std::time::Instant::now();
 
-        active_bridges.retain(|dev_node, bridge| {
-            if bridge.handle.is_finished() {
-                debug!("AOA bridge on {:?} finished", dev_node);
-                false
-            } else {
-                true
+        let finished: Vec<PathBuf> = active_bridges
+            .iter()
+            .filter(|(_, bridge)| bridge.handle.is_finished())
+            .map(|(dev_node, _)| dev_node.clone())
+            .collect();
+        for dev_node in finished {
+            if let Some(bridge) = active_bridges.remove(&dev_node) {
+                match bridge.handle.await {
+                    Ok(Ok(())) => debug!("AOA bridge on {:?} finished", dev_node),
+                    Ok(Err(e)) => warn!("AOA bridge on {:?} failed: {e}", dev_node),
+                    Err(e) => warn!("AOA bridge task on {:?} failed: {e}", dev_node),
+                }
             }
-        });
+        }
 
         for dev in &devices {
             if is_google_accessory(dev.vendor_id, dev.product_id) {
