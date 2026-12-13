@@ -1434,22 +1434,14 @@ fn resolve_client_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("clients/web"))
 }
 
-fn load_or_create_token() -> String {
-    let token_path = orbiscreen_core::default_token_path();
-    if let Ok(existing) = std::fs::read_to_string(&token_path) {
-        let existing = existing.trim().to_string();
-        if existing.len() >= 32 {
-            return existing;
-        }
-    }
-    let t = orbiscreen_transport::generate_token();
-    if let Some(parent) = token_path.parent() {
-        if let Err(e) = std::fs::create_dir_all(parent) {
-            eprintln!("could not create {}: {e}", parent.display());
-        }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt as _;
+fn secure_token_permissions(token_path: &std::path::Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        if let Some(parent) = token_path.parent() {
+            if let Err(e) = std::fs::create_dir_all(parent) {
+                eprintln!("could not create {}: {e}", parent.display());
+            }
             if let Err(e) = std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700))
             {
                 eprintln!(
@@ -1458,7 +1450,32 @@ fn load_or_create_token() -> String {
                 );
             }
         }
+        if token_path.exists() {
+            if let Err(e) =
+                std::fs::set_permissions(token_path, std::fs::Permissions::from_mode(0o600))
+            {
+                eprintln!(
+                    "could not restrict permissions on {}: {e}",
+                    token_path.display()
+                );
+            }
+        }
     }
+    #[cfg(not(unix))]
+    let _ = token_path;
+}
+
+fn load_or_create_token() -> String {
+    let token_path = orbiscreen_core::default_token_path();
+    if let Ok(existing) = std::fs::read_to_string(&token_path) {
+        let existing = existing.trim().to_string();
+        if existing.len() >= 32 {
+            secure_token_permissions(&token_path);
+            return existing;
+        }
+    }
+    let t = orbiscreen_transport::generate_token();
+    secure_token_permissions(&token_path);
     let write_result = {
         #[cfg(unix)]
         {
@@ -1486,6 +1503,7 @@ fn load_or_create_token() -> String {
             token_path.display()
         );
     }
+    secure_token_permissions(&token_path);
     t
 }
 
@@ -3562,6 +3580,35 @@ mod tests {
             }
             other => panic!("expected an install plan, got {other:?}"),
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn token_permissions_are_tightened() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let dir = std::env::temp_dir().join(format!(
+            "orbiscreen-token-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let file = dir.join("token");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&file, "x".repeat(32)).unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644)).unwrap();
+        super::secure_token_permissions(&file);
+        assert_eq!(
+            std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        assert_eq!(
+            std::fs::metadata(&file).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

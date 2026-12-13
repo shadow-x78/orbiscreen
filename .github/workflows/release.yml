@@ -37,7 +37,7 @@ jobs:
           ref: ${{ github.event.inputs.tag || github.ref }}
 
       - name: Verify release version
-        run: test "$(scripts/version.sh tag)" = "$RELEASE_TAG"
+        run: scripts/check-release-tag.sh "$RELEASE_TAG"
 
       # ── Toolchain ──
       - name: Install Rust toolchain
@@ -96,7 +96,7 @@ jobs:
           ref: ${{ github.event.inputs.tag || github.ref }}
 
       - name: Verify checked-out version
-        run: test "$(scripts/version.sh tag)" = "$RELEASE_TAG"
+        run: scripts/check-release-tag.sh "$RELEASE_TAG"
 
       # ── Toolchain ──
       - name: Install Rust toolchain

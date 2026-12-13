@@ -114,10 +114,6 @@ class StreamViewModel(
     private val hostApi = HostApi()
     private val credentialStore = com.orbiscreen.android.data.HostCredentialStore(context)
     private val isLan = !com.orbiscreen.android.net.HostSpec.isLoopback(host)
-    private val healthHttp: okhttp3.OkHttpClient = okhttp3.OkHttpClient.Builder()
-        .connectTimeout(1000, java.util.concurrent.TimeUnit.MILLISECONDS)
-        .readTimeout(1000, java.util.concurrent.TimeUnit.MILLISECONDS)
-        .build()
     private val _login = MutableStateFlow(LoginState())
     val login: StateFlow<LoginState> = _login.asStateFlow()
     private var loginJob: kotlinx.coroutines.Job? = null
@@ -816,13 +812,13 @@ class StreamViewModel(
     }
 
     private suspend fun checkHostAlive(targetHost: String, targetPort: Int): Boolean =
-        HostApi().isAlive(targetHost, targetPort)
+        hostApi.isAlive(targetHost, targetPort)
 
     override fun onCleared() {
         stopMic()
         disconnect()
         inputDispatcher?.release()
-        Thread({ runCatching { healthHttp.connectionPool.evictAll() } }, "OrbiHealthRelease")
+        Thread({ runCatching { hostApi.evictConnections() } }, "OrbiHealthRelease")
             .apply { isDaemon = true }.start()
         super.onCleared()
     }

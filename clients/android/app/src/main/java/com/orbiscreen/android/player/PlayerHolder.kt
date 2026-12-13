@@ -90,6 +90,7 @@ class PlayerHolder(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    private val hostApi = HostApi()
     private val _event = MutableStateFlow<StreamEvent>(StreamEvent.Idle)
     val event: StateFlow<StreamEvent> get() = _event
 
@@ -242,7 +243,7 @@ class PlayerHolder(
         _event.value = StreamEvent.Connecting(displayUri)
 
         val info = try {
-            com.orbiscreen.android.net.HostApi().info(host, port)
+            hostApi.info(host, port)
         } catch (_: Exception) {
             null
         }
@@ -294,7 +295,7 @@ class PlayerHolder(
                 }
             }
             val clockOffsetNs = try {
-                com.orbiscreen.android.net.HostApi().clockOffset(host, port)
+                hostApi.clockOffset(host, port)
             } catch (_: Exception) {
                 null
             }
@@ -339,7 +340,7 @@ class PlayerHolder(
 
         run {
             val clockOffsetNs = try {
-                com.orbiscreen.android.net.HostApi().clockOffset(host, port)
+                hostApi.clockOffset(host, port)
             } catch (_: Exception) {
                 null
             }
@@ -548,7 +549,7 @@ class PlayerHolder(
     }
 
     private suspend fun checkHostAlive(host: String, port: Int): Boolean =
-        HostApi().isAlive(host, port)
+        hostApi.isAlive(host, port)
 
     private fun buildRenderersFactory(): DefaultRenderersFactory {
         val selector = MediaCodecSelector { mimeType, secure, tunneling ->

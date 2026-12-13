@@ -669,9 +669,9 @@ async fn run_native_video(
                                 sid = new_sid;
                                 video_rx = a.video;
                                 pump.reset();
-                                idr.reset();
                                 let _ = send_control(&prio_tx, encode_video_open_ack(crate::session::now_ns()));
                                 displays.idr(&sid).await;
+                                idr.mark(Instant::now());
                                 info!("AOA native video re-attached session={sid}");
                                 reattached = true;
                                 break;

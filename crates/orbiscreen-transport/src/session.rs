@@ -126,6 +126,10 @@ impl IdrCoalescer {
             .unwrap_or_else(Instant::now);
     }
 
+    pub fn mark(&mut self, now: Instant) {
+        self.last = now;
+    }
+
     pub fn due(&mut self, now: Instant) -> bool {
         if now.saturating_duration_since(self.last) < self.debounce {
             return false;

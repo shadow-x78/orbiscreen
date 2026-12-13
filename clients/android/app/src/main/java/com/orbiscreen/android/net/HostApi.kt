@@ -211,6 +211,10 @@ class HostApi {
         }
     }
 
+    fun evictConnections() {
+        client.connectionPool.evictAll()
+    }
+
     suspend fun isAlive(host: String, port: Int, timeoutMs: Long = 1_500): Boolean =
         withContext(Dispatchers.IO) {
             withTimeoutOrNull(timeoutMs) {
