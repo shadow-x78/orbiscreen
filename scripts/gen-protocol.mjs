@@ -94,11 +94,6 @@ function jsGenerated() {
   lines.push(`    const MAX_FRAME = ${u.maxFrame};`);
   lines.push(`    const VIDEO_PREFIX = ${w.videoPrefix};`);
   lines.push(`    const DATAGRAM_HEADER = ${w.datagramHeader};`);
-  lines.push(`    const DEFAULT_DATAGRAM = ${w.defaultDatagram};`);
-  lines.push(`    const VIDEO_FRAME_LENGTH_PREFIX_LEN = ${v.lengthPrefix};`);
-  lines.push(`    const VIDEO_FRAME_HEADER_LEN = ${v.headerLen};`);
-  lines.push(`    const VIDEO_FRAME_MAX = ${v.max};`);
-  lines.push(`    const VIDEO_FRAME_TYPE = ${v.type};`);
   lines.push(`    const FEC_BLOCK_FLAG = 0x${f.blockFlag.toString(16).padStart(2, "0")};`);
   lines.push(`    const PARITY_LADDER = Object.freeze([${f.parityLadder.join(", ")}]);`);
   lines.push(`    const SESSION_HEADER = ${JSON.stringify(contract.headers.session)};`);

@@ -18,11 +18,6 @@
     const MAX_FRAME = 4194304;
     const VIDEO_PREFIX = 18;
     const DATAGRAM_HEADER = 24;
-    const DEFAULT_DATAGRAM = 1024;
-    const VIDEO_FRAME_LENGTH_PREFIX_LEN = 4;
-    const VIDEO_FRAME_HEADER_LEN = 18;
-    const VIDEO_FRAME_MAX = 4194304;
-    const VIDEO_FRAME_TYPE = 1;
     const FEC_BLOCK_FLAG = 0x02;
     const PARITY_LADDER = Object.freeze([0, 2, 3, 4]);
     const SESSION_HEADER = "x-orbiscreen-session";
@@ -57,19 +52,11 @@
             && window.location.protocol === "https:";
     }
 
-    function httpsUrl(host, port, path) {
-        let name = String(host || "").trim() || "host";
-        if (name.includes(":") && !name.startsWith("[")) name = `[${name}]`;
-        const portPart = port ? `:${port}` : "";
-        const suffix = path ? (path.startsWith("/") ? path : `/${path}`) : "/";
-        return `https://${name}${portPart}${suffix}`;
-    }
-
     return {
         TYPE_VIDEO, TYPE_HELLO, TYPE_HELLO_ACK, TYPE_PING, TYPE_PONG, TYPE_IDR, TYPE_BYE,
-        MAX_FRAME, VIDEO_PREFIX, DATAGRAM_HEADER, DEFAULT_DATAGRAM,
+        MAX_FRAME, VIDEO_PREFIX, DATAGRAM_HEADER,
         FEC_BLOCK_FLAG, PARITY_LADDER,
         SESSION_HEADER, CLIENT_KEY_HEADER, ENDPOINTS,
-        isHttps, httpsUrl,
+        isHttps,
     };
 }));

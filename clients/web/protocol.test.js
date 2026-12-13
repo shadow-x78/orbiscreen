@@ -17,7 +17,6 @@ test("protocol constants match the source contract", () => {
     assert.equal(protocol.MAX_FRAME, contract.udp.maxFrame);
     assert.equal(protocol.VIDEO_PREFIX, contract.wt.videoPrefix);
     assert.equal(protocol.DATAGRAM_HEADER, contract.wt.datagramHeader);
-    assert.equal(protocol.DEFAULT_DATAGRAM, contract.wt.defaultDatagram);
     assert.equal(protocol.FEC_BLOCK_FLAG, contract.fec.blockFlag);
     assert.deepEqual(protocol.PARITY_LADDER, contract.fec.parityLadder);
 });
@@ -28,7 +27,4 @@ test("protocol headers and endpoints match the source contract", () => {
     assert.deepEqual({ ...protocol.ENDPOINTS }, contract.paths);
 });
 
-test("httpsUrl preserves host, port and path", () => {
-    assert.equal(protocol.httpsUrl("192.168.1.5", 8790, "/client/"), "https://192.168.1.5:8790/client/");
-    assert.equal(protocol.httpsUrl("fe80::1", 8790, "/x"), "https://[fe80::1]:8790/x");
-});
+
