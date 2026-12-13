@@ -510,100 +510,20 @@ class UdpPlayer(
                 Triple("hw-nostart", spsNo to ppsNo, false),
             )
             for ((kind, csd, hints) in variants) {
-                val c = tryConfigure(width, height, csd.first, csd.second, surf, hints)
-                if (c != null && startCodec(c, kind)) {
+                val c = AvcCodecConfig.tryConfigure(width, height, csd.first, csd.second, surf, hints, TAG)
+                if (c != null && AvcCodecConfig.startCodec(c, kind, TAG)) {
                     codecKind = kind
                     return c
                 }
             }
         }
         for ((sps, pps) in listOf(sps0 to pps0, spsNo to ppsNo)) {
-            tryConfigureSoftware(sps, pps, surf)?.let {
+            AvcCodecConfig.tryConfigureSoftware(width, height, sps, pps, surf, TAG)?.let {
                 codecKind = "sw"
                 return it
             }
         }
         throw IllegalStateException("no AVC decoder available")
-    }
-
-    private fun avcFormat(
-        w: Int,
-        h: Int,
-        sps: ByteArray,
-        pps: ByteArray,
-        hints: Boolean,
-    ): MediaFormat {
-        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h)
-        format.setByteBuffer("csd-0", ByteBuffer.wrap(sps))
-        format.setByteBuffer("csd-1", ByteBuffer.wrap(pps))
-        format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 4 * 1024 * 1024)
-        if (hints && Build.VERSION.SDK_INT >= 30) {
-            format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
-        }
-        if (hints && Build.VERSION.SDK_INT >= 23) {
-            format.setInteger(MediaFormat.KEY_PRIORITY, 0)
-            format.setInteger(MediaFormat.KEY_OPERATING_RATE, DEFAULT_OPERATING_RATE)
-        }
-        return format
-    }
-
-    private fun tryConfigure(
-        w: Int,
-        h: Int,
-        sps: ByteArray,
-        pps: ByteArray,
-        surf: Surface,
-        hints: Boolean,
-    ): MediaCodec? {
-        var c: MediaCodec? = null
-        return try {
-            c = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-            c.configure(avcFormat(w, h, sps, pps, hints), surf, null, 0)
-            c
-        } catch (e: Exception) {
-            Log.w(TAG, "hw configure ${w}x$h hints=$hints failed: ${e.javaClass.simpleName}")
-            try {
-                c?.release()
-            } catch (_: Exception) {
-            }
-            null
-        }
-    }
-
-    private fun startCodec(c: MediaCodec, kind: String): Boolean =
-        try {
-            c.start()
-            true
-        } catch (e: Exception) {
-            Log.w(TAG, "$kind start failed: ${e.javaClass.simpleName}: ${e.message}")
-            try {
-                c.release()
-            } catch (_: Exception) {
-            }
-            false
-        }
-
-    private fun tryConfigureSoftware(
-        sps: ByteArray,
-        pps: ByteArray,
-        surf: Surface,
-    ): MediaCodec? {
-        for (name in arrayOf("c2.android.avc.decoder", "OMX.google.h264.decoder")) {
-            var c: MediaCodec? = null
-            try {
-                c = MediaCodec.createByCodecName(name)
-                c.configure(avcFormat(width, height, sps, pps, false), surf, null, 0)
-                c.start()
-                return c
-            } catch (e: Exception) {
-                Log.w(TAG, "sw configure/start $name failed: ${e.javaClass.simpleName}: ${e.message}")
-                try {
-                    c?.release()
-                } catch (_: Exception) {
-                }
-            }
-        }
-        return null
     }
 
     @Synchronized

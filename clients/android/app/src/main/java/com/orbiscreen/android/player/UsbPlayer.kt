@@ -510,9 +510,9 @@ class UsbPlayer(
         var hardwareConfigured = false
         if (codecKind != "sw" && !forceSoftware) {
             for ((kind, csd, hints) in variants) {
-                val c = tryConfigure(width, height, csd.first, csd.second, surf, hints) ?: continue
+                val c = AvcCodecConfig.tryConfigure(width, height, csd.first, csd.second, surf, hints, TAG) ?: continue
                 hardwareConfigured = true
-                if (startCodec(c, kind)) {
+                if (AvcCodecConfig.startCodec(c, kind, TAG)) {
                     codecKind = kind
                     return c
                 }
@@ -529,7 +529,7 @@ class UsbPlayer(
                 val w = (rawW / 16) * 16
                 val h = (rawH / 16) * 16
                 if (w < 64 || h < 64) continue
-                val c = tryConfigure(w, h, sps0, pps0, surf, false)
+                val c = AvcCodecConfig.tryConfigure(w, h, sps0, pps0, surf, false, TAG)
                 if (c != null) {
                     c.release()
                     resolutionFallbackRequested = true
@@ -542,64 +542,9 @@ class UsbPlayer(
             }
         }
 
-        return tryConfigureSoftware(sps0, pps0, surf)
-            ?: throw IllegalStateException("no AVC decoder available")
-    }
-
-    private fun tryConfigure(
-        w: Int,
-        h: Int,
-        sps: ByteArray,
-        pps: ByteArray,
-        surf: Surface,
-        hints: Boolean,
-    ): MediaCodec? {
-        var c: MediaCodec? = null
-        return try {
-            c = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-            c.configure(avcFormat(w, h, sps, pps, hints), surf, null, 0)
-            c
-        } catch (e: Exception) {
-            Log.w(TAG, "hw configure ${w}x$h hints=$hints failed: ${e.javaClass.simpleName}")
-            try {
-                c?.release()
-            } catch (_: Exception) {
-            }
-            null
-        }
-    }
-
-    private fun startCodec(c: MediaCodec, kind: String): Boolean =
-        try {
-            c.start()
-            true
-        } catch (e: Exception) {
-            Log.w(TAG, "$kind start failed: ${e.javaClass.simpleName}: ${e.message}")
-            try {
-                c.release()
-            } catch (_: Exception) {
-            }
-            false
-        }
-
-    private fun tryConfigureSoftware(sps: ByteArray, pps: ByteArray, surf: Surface): MediaCodec? {
-        for (name in arrayOf("c2.android.avc.decoder", "OMX.google.h264.decoder")) {
-            var c: MediaCodec? = null
-            try {
-                c = MediaCodec.createByCodecName(name)
-                c.configure(avcFormat(width, height, sps, pps, false), surf, null, 0)
-                c.start()
-                codecKind = "sw"
-                return c
-            } catch (e: Exception) {
-                Log.w(TAG, "sw configure/start $name failed: ${e.javaClass.simpleName}: ${e.message}")
-                try {
-                    c?.release()
-                } catch (_: Exception) {
-                }
-            }
-        }
-        return null
+        return AvcCodecConfig.tryConfigureSoftware(width, height, sps0, pps0, surf, TAG)?.also {
+            codecKind = "sw"
+        } ?: throw IllegalStateException("no AVC decoder available")
     }
 
     private fun logAvcCapabilities() {
@@ -620,29 +565,6 @@ class UsbPlayer(
         } catch (e: Exception) {
             Log.w(TAG, "capabilities query failed: ${e.message}")
         }
-    }
-
-    private fun avcFormat(
-        w: Int,
-        h: Int,
-        sps0: ByteArray,
-        pps0: ByteArray,
-        lowLatencyHints: Boolean,
-    ): MediaFormat {
-        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h)
-        format.setByteBuffer("csd-0", ByteBuffer.wrap(sps0))
-        format.setByteBuffer("csd-1", ByteBuffer.wrap(pps0))
-        format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_INPUT_SIZE)
-        if (lowLatencyHints) {
-            if (Build.VERSION.SDK_INT >= 30) {
-                format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
-            }
-            if (Build.VERSION.SDK_INT >= 23) {
-                format.setInteger(MediaFormat.KEY_PRIORITY, 0)
-                format.setInteger(MediaFormat.KEY_OPERATING_RATE, DEFAULT_OPERATING_RATE)
-            }
-        }
-        return format
     }
 
     private fun startDrainThread(c: MediaCodec) {
@@ -687,9 +609,6 @@ class UsbPlayer(
         const val STARVED_IDR_RETRY_MS = 500L
         const val STALL_CHECK_MS = 1_000L
         const val STALL_TIMEOUT_MS = 3_000L
-        const val MAX_INPUT_SIZE = 4 * 1024 * 1024
-        const val DEFAULT_OPERATING_RATE = 60
-
         val streamHttp: OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(3, TimeUnit.SECONDS)
             .readTimeout(0, TimeUnit.MILLISECONDS)
