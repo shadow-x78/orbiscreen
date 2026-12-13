@@ -41,6 +41,10 @@ jobs:
             libevdev-dev libxkbcommon-dev libwayland-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly
+      # ── Protocol Contract ──
+      - name: Check generated protocol constants
+        run: node scripts/gen-protocol.mjs --check
+
       # ── Frontend Syntax ──
       - name: Check web client syntax
         run: |

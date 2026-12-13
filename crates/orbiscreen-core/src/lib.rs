@@ -142,18 +142,16 @@ pub struct TransportConfig {
 impl Default for TransportConfig {
     fn default() -> Self {
         Self {
-            signaling_port: 8788,
+            signaling_port: crate::ports::DEFAULT_SIGNALING_PORT,
             mdns_advertise: true,
         }
     }
 }
 
 impl TransportConfig {
-    pub const DEFAULT_SIGNALING_PORT: u16 = 8788;
-
     pub fn sanitize(&mut self) {
         if self.signaling_port < 1024 {
-            self.signaling_port = Self::DEFAULT_SIGNALING_PORT;
+            self.signaling_port = crate::ports::DEFAULT_SIGNALING_PORT;
         }
     }
 }

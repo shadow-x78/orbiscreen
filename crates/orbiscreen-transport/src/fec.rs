@@ -1,14 +1,16 @@
 use std::sync::OnceLock;
 
-pub const MAX_FEC_DATA_SHARDS: usize = 252;
-pub const FEC_BLOCK_FLAG: u8 = 0x02;
+pub use crate::protocol::{
+    FEC_BLOCK_FLAG, FEC_MAX_DATA_SHARDS as MAX_FEC_DATA_SHARDS, FEC_PARITY_MAX, FEC_PARITY_TIER_1,
+    FEC_PARITY_TIER_2, FEC_PARITY_TIER_3,
+};
 
 pub fn parity_count(k: usize) -> usize {
     match k {
-        0..=3 => 0,
-        4..=16 => 2,
-        17..=64 => 3,
-        _ => 4,
+        0..=FEC_PARITY_TIER_1 => 0,
+        _ if k <= FEC_PARITY_TIER_2 => 2,
+        _ if k <= FEC_PARITY_TIER_3 => 3,
+        _ => FEC_PARITY_MAX,
     }
 }
 

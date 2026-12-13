@@ -18,7 +18,10 @@ class PinnedHostProxyTest {
 
     @Test
     fun ordinaryInputAndControlPathsStayAllowed() {
-        for (path in listOf("/input", "/api/control", "/api/session", "/stream", "/au")) {
+        for (path in listOf(
+            "/input", "/api/control", "/api/session", "/stream", "/au",
+            "/api/clock", "/audio", "/audio/input/ws",
+        )) {
             assertTrue("$path must stay allowed", pinnedProxyAllows(path))
         }
     }

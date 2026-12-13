@@ -285,15 +285,13 @@ class UdpPlayer(
     }
 
     private fun handle(data: ByteArray, wireSize: Int = data.size) {
-        if (data.size < 5 || data[0] != 'O'.code.toByte() || data[1] != 'R'.code.toByte()
-            || data[2] != 'B'.code.toByte() || data[3] != '1'.code.toByte()
-        ) return
+        if (data.size < Protocol.UDP_HEADER_LEN || !Protocol.hasUdpMagic(data)) return
         lastHeardMs.set(System.currentTimeMillis())
         stats.noteBytes(wireSize.toLong())
         when (data[4]) {
             Protocol.UDP_TYPE_VIDEO -> handleVideo(data)
             Protocol.UDP_TYPE_PONG -> {
-                if (data.size < 21) return
+                if (data.size < Protocol.UDP_PONG_LEN) return
                 val t0 = le64(data, 5)
                 val hostNs = le64(data, 13)
                 val now = System.currentTimeMillis() * 1_000_000L
@@ -312,7 +310,7 @@ class UdpPlayer(
                 sendPlain(encodeProbeAck(id, recv))
             }
             Protocol.UDP_TYPE_PMTU -> {
-                if (data.size < 7) return
+                if (data.size < Protocol.UDP_PMTU_LEN) return
                 Log.i(TAG, "PMTU confirmed datagram=${le16(data, 5)}")
 
 

@@ -11,10 +11,9 @@ use super::H264Packet;
 
 pub use crate::protocol::{
     TYPE_BYE, TYPE_HELLO, TYPE_HELLO_ACK, TYPE_IDR, TYPE_PING, TYPE_PMTU, TYPE_PONG, TYPE_PROBE,
-    TYPE_PROBE_ACK, TYPE_VIDEO, UDP_MAGIC as MAGIC,
+    TYPE_PROBE_ACK, TYPE_VIDEO, UDP_MAGIC as MAGIC, UDP_PROBE_HEADER_LEN as PROBE_HEADER_LEN,
+    VIDEO_HEADER_LEN,
 };
-pub const VIDEO_HEADER_LEN: usize = 28;
-pub const PROBE_HEADER_LEN: usize = 7;
 pub const MIN_DATAGRAM: usize = 576;
 pub const BASE_DATAGRAM: usize = 1200;
 pub const DEFAULT_MAX_DATAGRAM: usize = 1472;
@@ -26,7 +25,7 @@ const MAX_PROBE_ATTEMPTS: u8 = 3;
 const PROBE_STEP: usize = 16;
 
 pub fn default_udp_port(signaling_port: u16) -> u16 {
-    signaling_port.saturating_add(1)
+    orbiscreen_core::ports::udp_port(signaling_port)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

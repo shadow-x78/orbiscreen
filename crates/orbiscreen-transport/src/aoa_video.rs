@@ -2,20 +2,16 @@ use super::annexb::{self, SpsPps};
 use super::wt_protocol;
 use super::H264Packet;
 
-pub const FRAME_FLAG_DATA: u8 = 0x01;
-pub const FRAME_FLAG_OPEN: u8 = 0x02;
-pub const FRAME_FLAG_CLOSE: u8 = 0x04;
-pub const FRAME_FLAG_RESET: u8 = 0x08;
-pub const FRAME_FLAG_VIDEO: u8 = 0x10;
-pub const FRAME_FLAG_CLOCK: u8 = 0x20;
+pub use crate::protocol::{
+    AOA_MAX_PAYLOAD, AOA_MAX_STREAM_ID, FRAME_FLAG_CLOCK, FRAME_FLAG_CLOSE, FRAME_FLAG_DATA,
+    FRAME_FLAG_OPEN, FRAME_FLAG_RESET, FRAME_FLAG_VIDEO, FRAME_HEADER_LEN, MAX_PAYLOAD_LEN,
+    VIDEO_STREAM_ID,
+};
 
-pub const FRAME_HEADER_LEN: usize = 5;
-pub const MAX_PAYLOAD_LEN: usize = 16384;
-pub const VIDEO_STREAM_ID: u16 = 0;
 pub const VIDEO_QUEUE_CAP: usize = 8;
 
 pub fn max_aoa_payload() -> usize {
-    MAX_PAYLOAD_LEN.saturating_sub(FRAME_HEADER_LEN)
+    AOA_MAX_PAYLOAD
 }
 
 pub fn encode_aoa_frame(stream_id: u16, flags: u8, payload: &[u8]) -> Option<Vec<u8>> {

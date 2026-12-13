@@ -79,13 +79,13 @@ object UdpCrypto {
         } else {
             byteArrayOf(0) + session.toByteArray(Charsets.UTF_8)
         }
-        return byteArrayOf(
-            'O'.code.toByte(),
-            'R'.code.toByte(),
-            'B'.code.toByte(),
-            '1'.code.toByte(),
-            2,
-        ) + token + extra
+        val magic = Protocol.UDP_MAGIC.toByteArray(Charsets.US_ASCII)
+        val out = ByteArray(magic.size + 1 + token.size + extra.size)
+        magic.copyInto(out)
+        out[magic.size] = Protocol.UDP_TYPE_HELLO
+        token.copyInto(out, magic.size + 1)
+        extra.copyInto(out, magic.size + 1 + token.size)
+        return out
     }
 }
 
@@ -173,7 +173,7 @@ class UdpReplayWindow {
 
 object UdpInbound {
     fun probeAckRecv(wireLength: Int, plain: ByteArray): Int? {
-        if (plain.size < 7 || plain[4] != 7.toByte()) return null
+        if (plain.size < Protocol.UDP_PROBE_LEN || plain[4] != Protocol.UDP_TYPE_PROBE) return null
         return wireLength
     }
 }

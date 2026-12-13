@@ -11,19 +11,22 @@
     const TYPE_PING = 4;
     const TYPE_PONG = 5;
     const TYPE_IDR = 6;
+    const TYPE_PROBE = 7;
+    const TYPE_PROBE_ACK = 8;
+    const TYPE_PMTU = 9;
     const TYPE_BYE = 10;
-
-    const MAX_FRAME = 4 * 1024 * 1024;
+    const MAX_FRAME = 4194304;
     const VIDEO_PREFIX = 18;
     const DATAGRAM_HEADER = 24;
     const DEFAULT_DATAGRAM = 1024;
-
+    const VIDEO_FRAME_LENGTH_PREFIX_LEN = 4;
+    const VIDEO_FRAME_HEADER_LEN = 18;
+    const VIDEO_FRAME_MAX = 4194304;
+    const VIDEO_FRAME_TYPE = 1;
     const FEC_BLOCK_FLAG = 0x02;
     const PARITY_LADDER = Object.freeze([0, 2, 3, 4]);
-
     const SESSION_HEADER = "x-orbiscreen-session";
     const CLIENT_KEY_HEADER = "x-orbiscreen-client-key";
-
     const ENDPOINTS = Object.freeze({
         pairStatus: "/api/pair/status",
         pairRequest: "/api/pair/request",
@@ -32,13 +35,15 @@
         pairDeny: "/api/pair/deny",
         control: "/api/control",
         input: "/input",
+        audio: "/audio",
+        audioInputWs: "/audio/input/ws",
         au: "/au",
         idr: "/idr",
         session: "/api/session",
         info: "/api/info",
+        clock: "/api/clock",
         clientConfig: "/client/config.json",
     });
-
     function isHttps() {
         return typeof window !== "undefined"
             && !!window.location

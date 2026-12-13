@@ -39,6 +39,9 @@ private const val MAX_UPGRADE_HEAD_BYTES = 64 * 1024
 private val PINNED_PROXY_PATHS = setOf(
     Protocol.PATH_STREAM,
     Protocol.PATH_AU,
+    Protocol.PATH_AUDIO,
+    Protocol.PATH_AUDIO_INPUT_WS,
+    Protocol.PATH_CLOCK,
     Protocol.PATH_INPUT,
     Protocol.PATH_INPUT_WS,
     Protocol.PATH_CONTROL,

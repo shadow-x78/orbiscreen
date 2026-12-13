@@ -1,0 +1,116 @@
+{
+  "ports": {
+    "defaultSignaling": 8788,
+    "udpOffset": 1,
+    "httpsOffset": 2
+  },
+  "udp": {
+    "magic": "ORB1",
+    "sealMagic": "ORB2",
+    "headerLen": 5,
+    "videoHeaderLen": 28,
+    "maxFrame": 4194304,
+    "keyFlag": 1,
+    "probeHeaderLen": 7,
+    "types": {
+      "video": 1,
+      "hello": 2,
+      "helloAck": 3,
+      "ping": 4,
+      "pong": 5,
+      "idr": 6,
+      "probe": 7,
+      "probeAck": 8,
+      "pmtu": 9,
+      "bye": 10
+    },
+    "lengths": {
+      "ping": 13,
+      "pong": 21,
+      "probeAck": 9,
+      "pmtu": 7
+    },
+    "videoOffsets": {
+      "flags": 5,
+      "seq": 6,
+      "frag": 8,
+      "frags": 10,
+      "pts": 12,
+      "sentNs": 20
+    }
+  },
+  "wt": {
+    "videoPrefix": 18,
+    "datagramHeader": 24,
+    "defaultDatagram": 1024
+  },
+  "video": {
+    "lengthPrefix": 4,
+    "headerLen": 18,
+    "max": 4194304,
+    "type": 1
+  },
+  "fec": {
+    "blockFlag": 2,
+    "parityLadder": [0, 2, 3, 4],
+    "maxDataShards": 252,
+    "tier1": 3,
+    "tier2": 16,
+    "tier3": 64,
+    "maxParity": 4
+  },
+  "aoa": {
+    "headerLen": 5,
+    "maxFrame": 16384,
+    "maxStreamId": 32700,
+    "videoStreamId": 0,
+    "flags": {
+      "data": 1,
+      "open": 2,
+      "close": 4,
+      "reset": 8,
+      "video": 16,
+      "clock": 32
+    }
+  },
+  "seal": {
+    "headerLen": 32,
+    "overhead": 48,
+    "keyIdOffset": 4,
+    "keyIdLen": 16,
+    "nonceOffset": 20,
+    "nonceLen": 12,
+    "tagLen": 16
+  },
+  "headers": {
+    "authorization": "Authorization",
+    "session": "x-orbiscreen-session",
+    "clientKey": "x-orbiscreen-client-key"
+  },
+  "query": {
+    "token": "token",
+    "session": "session",
+    "key": "key"
+  },
+  "paths": {
+    "stream": "/stream",
+    "au": "/au",
+    "audio": "/audio",
+    "audioInputWs": "/audio/input/ws",
+    "idr": "/idr",
+    "input": "/input",
+    "inputWs": "/input/ws",
+    "control": "/api/control",
+    "session": "/api/session",
+    "info": "/api/info",
+    "clock": "/api/clock",
+    "health": "/health",
+    "udpKey": "/api/udp-key",
+    "clientConfig": "/client/config.json",
+    "pairRequest": "/api/pair/request",
+    "pairStatus": "/api/pair/status",
+    "pair": "/api/pair",
+    "pairApprove": "/api/pair/approve",
+    "pairDeny": "/api/pair/deny"
+  }
+}

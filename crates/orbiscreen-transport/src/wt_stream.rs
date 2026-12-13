@@ -26,7 +26,7 @@ use super::wt_protocol::{
 use super::{token_eq, ClientGuard, DisplayCtl, H264Packet, Stats};
 
 pub fn default_wt_port(signaling_port: u16) -> u16 {
-    signaling_port.saturating_add(2)
+    orbiscreen_core::ports::wt_port(signaling_port)
 }
 
 #[derive(Debug, Clone)]

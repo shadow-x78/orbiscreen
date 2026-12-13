@@ -129,7 +129,7 @@ The 0.45.0 refactor moved every repeated definition to the lowest layer that own
 - `orbiscreen-core::{session, frame, paths, shm, ports, report, output}` defines the capture plan and session detection, BGRA/stride conversion, XDG paths and atomic secret writes, shared-memory mapping, port arithmetic, `StatusReport`/`DoctorReport`, and virtual-output names.
 - `orbiscreen-transport::{protocol, session}` defines frame types and header lengths, endpoint paths, and the shared attach/detach/IDR/keyframe policy used by HTTP Annex-B, HTTP MPEG-TS, and WebTransport.
 - `orbiscreen-daemon::pipeline` defines the IDR pump, PTS normalization, input coordinate scaling, and the `IncomingInput` dispatch shared by the shared-display and per-client paths.
-- `clients/web/protocol.js` (checked by `protocol.golden.json`) and Android `net/Protocol.kt` are the client-side counterparts. Android `net/HostSpec.kt` is the single host:port/scheme/loopback authority.
+- `clients/web/protocol.js` and Android `net/Protocol.kt` are generated from `protocol/contract.json`; `scripts/gen-protocol.mjs --check` guards them. Android `net/HostSpec.kt` is the single host:port/scheme/loopback authority.
 
 The separate secondary-display session was removed in 0.45.0. It bound `signaling_port + 2`, the same port as the WebTransport listener, so it could not run beside the normal transport. Multiple tablets are handled by the KWin per-client session hub, one `Virtual-Orbi-<key>` output per device.
 

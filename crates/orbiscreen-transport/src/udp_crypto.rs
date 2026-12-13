@@ -3,12 +3,9 @@ use std::time::{Duration, Instant};
 
 use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM};
 
-pub const SEAL_MAGIC: &[u8; 4] = b"ORB2";
-pub const KEY_ID_LEN: usize = 16;
-pub const NONCE_LEN: usize = 12;
-pub const TAG_LEN: usize = 16;
-pub const SEAL_HEADER_LEN: usize = 4 + KEY_ID_LEN + NONCE_LEN;
-pub const SEAL_OVERHEAD: usize = SEAL_HEADER_LEN + TAG_LEN;
+pub use crate::protocol::{
+    KEY_ID_LEN, NONCE_LEN, SEAL_HEADER_LEN, SEAL_MAGIC, SEAL_OVERHEAD, TAG_LEN,
+};
 pub const DIR_CLIENT: u8 = 0;
 pub const DIR_HOST: u8 = 1;
 const REPLAY_WINDOW: u64 = 256;

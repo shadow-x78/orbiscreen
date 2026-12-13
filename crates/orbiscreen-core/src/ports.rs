@@ -1,7 +1,6 @@
 pub const DEFAULT_SIGNALING_PORT: u16 = 8788;
 pub const UDP_OFFSET: u16 = 1;
 pub const HTTPS_OFFSET: u16 = 2;
-
 pub fn udp_port(signaling_port: u16) -> u16 {
     signaling_port.saturating_add(UDP_OFFSET)
 }
