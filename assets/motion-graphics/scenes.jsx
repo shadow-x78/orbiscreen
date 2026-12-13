@@ -10,7 +10,7 @@ bgLayer.startTime = 0;
 bgLayer.outPoint = DUR;
 
 // ========== S1: Problem (0.0-3.5) ==========
-var s1h = text("Out of screen space", { x: 960, y: 190, size: 84, color: C.white, weight: "ExtraBold" });
+var s1h = text("Out of screen space?", { x: 960, y: 190, size: 84, color: C.white, weight: "ExtraBold" });
 fadeUp(s1h, 0.2);
 span(s1h, 0, 3.5);
 

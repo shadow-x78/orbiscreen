@@ -57,7 +57,7 @@ var s3wm = wordmark(960, 760, 140);
 fadeUp(s3wm, 7.8);
 span(s3wm, 6.5, 10.5);
 
-var s3tag = text("حوّل تابلت أو هاتف Android إلى شاشة ثانية لـ Linux", { x: 960, y: 855, size: 40, weight: "SemiBold", rtl: true });
+var s3tag = text("حول تابلت أو هاتف Android إلى شاشة ثانية لـ Linux", { x: 960, y: 855, size: 40, weight: "SemiBold", rtl: true });
 fadeUp(s3tag, 8.3);
 span(s3tag, 6.5, 10.5);
 
@@ -147,7 +147,7 @@ span(s5chip3, 14.5, 18.5);
 fadeOutAll([s5h, s5sub].concat(s5tab).concat(s5chip1).concat(s5chip2).concat(s5chip3).concat(s5stroke), 18.2);
 
 // ========== S6: Connection (18.5-23.0) ==========
-var s6h = text("Wi-Fi أو USB. كما تحب", { x: 960, y: 175, size: 72, color: C.white, weight: "ExtraBold", rtl: true });
+var s6h = text("Wi-Fi أو USB، كما تحب", { x: 960, y: 175, size: 72, color: C.white, weight: "ExtraBold", rtl: true });
 fadeUp(s6h, 18.7);
 span(s6h, 18.5, 23.0);
 
