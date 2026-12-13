@@ -48,20 +48,7 @@ echo "[Orbiscreen] Binary installed to ${INSTALL_DIR}/orbiscreen"
 SYSTEMD_USER_DIR="${HOME}/.config/systemd/user"
 mkdir -p "${SYSTEMD_USER_DIR}"
 
-cat <<'EOF' > "${SYSTEMD_USER_DIR}/orbiscreen.service"
-[Unit]
-Description=Orbiscreen Secondary Display Daemon
-After=network.target
-
-[Service]
-ExecStart=%h/.local/bin/orbiscreen start
-NoNewPrivileges=true
-Restart=on-failure
-RestartSec=3
-
-[Install]
-WantedBy=default.target
-EOF
+sed 's|/usr/bin|%h/.local/bin|' data/orbiscreen.service > "${SYSTEMD_USER_DIR}/orbiscreen.service"
 
 # ── Desktop & Icon Integration ──
 mkdir -p "${HOME}/.local/share/applications" "${HOME}/.local/share/icons/hicolor/scalable/apps"

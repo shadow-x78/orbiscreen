@@ -63,7 +63,7 @@ const trailingArrow = lang === 'ar' ? 'arrow-cta-left' : 'arrow-cta';
 <section class="section">
   <div class="container">
     <div class="inner-head">
-      <h2 class="inner-head__title">{lang === 'ar' ? 'سبع طرق للتثبيت.' : 'Seven ways to install.'}</h2>
+      <h2 class="inner-head__title">{lang === 'ar' ? `${methods.length} طرق للتثبيت.` : `${methods.length} ways to install.`}</h2>
     </div>
     <div class="methods-grid">
       {methods.map((method) => {

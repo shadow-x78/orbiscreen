@@ -84,23 +84,7 @@ install -d "%{buildroot}%{_datadir}/orbiscreen/client/fonts"
 install -m 0644 "clients/web/fonts/noto_kufi_arabic_regular.ttf" "%{buildroot}%{_datadir}/orbiscreen/client/fonts/"
 install -m 0644 "clients/web/fonts/noto_kufi_arabic_bold.ttf" "%{buildroot}%{_datadir}/orbiscreen/client/fonts/"
 
-install -Dm0644 /dev/null %{buildroot}%{_userunitdir}/orbiscreen.service
-cat > %{buildroot}%{_userunitdir}/orbiscreen.service << 'EOF'
-[Unit]
-Description=Orbiscreen Virtual Secondary Display Service
-Documentation=https://github.com/shadow-x78/orbiscreen
-After=graphical-session.target
-
-[Service]
-Type=exec
-ExecStart=%{_bindir}/orbiscreen start
-NoNewPrivileges=true
-Restart=on-failure
-RestartSec=3s
-
-[Install]
-WantedBy=graphical-session.target
-EOF
+install -Dm644 data/orbiscreen.service "%{buildroot}%{_userunitdir}/orbiscreen.service"
 
 %check
 cargo test --workspace --locked --offline || true

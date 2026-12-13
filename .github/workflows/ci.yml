@@ -45,6 +45,9 @@ jobs:
       - name: Check generated protocol constants
         run: node scripts/gen-protocol.mjs --check
 
+      - name: Check generated Flatpak metainfo
+        run: node scripts/gen-metainfo.mjs --check
+
       # ── Frontend Syntax ──
       - name: Check web client syntax
         run: |

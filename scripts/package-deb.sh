@@ -63,22 +63,7 @@ cp -f scripts/install-evdi-module.sh "${BUILD_DIR}/usr/share/orbiscreen/"
 cp -f data/99-orbiscreen-usb.rules "${BUILD_DIR}/usr/lib/udev/rules.d/"
 
 # ── Service Definition ──
-cat << 'EOF' > "${BUILD_DIR}/usr/lib/systemd/user/orbiscreen.service"
-[Unit]
-Description=Orbiscreen Virtual Secondary Display Service
-Documentation=https://github.com/shadow-x78/orbiscreen
-After=graphical-session.target
-
-[Service]
-Type=exec
-ExecStart=/usr/bin/orbiscreen start
-NoNewPrivileges=true
-Restart=on-failure
-RestartSec=3s
-
-[Install]
-WantedBy=graphical-session.target
-EOF
+install -Dm644 data/orbiscreen.service "${BUILD_DIR}/usr/lib/systemd/user/orbiscreen.service"
 
 # ── Debian Control Metadata ──
 cat << EOF > "${BUILD_DIR}/DEBIAN/control"

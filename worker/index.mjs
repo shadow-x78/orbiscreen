@@ -28,14 +28,26 @@ function isDocumentPath(pathname) {
   return last === '' || !last.includes('.');
 }
 
+let cspCache = { value: '', at: 0 };
 let cspPromise;
 
 function cspFor(env, url) {
+  const now = Date.now();
+  if (cspCache.value && now - cspCache.at < 5 * 60_000) {
+    return Promise.resolve(cspCache.value);
+  }
   if (!cspPromise) {
     const cspUrl = new URL('/_csp.txt', url);
     cspPromise = env.ASSETS.fetch(new Request(cspUrl.toString(), { method: 'GET' }))
       .then((response) => (response.ok ? response.text() : ''))
-      .catch(() => '');
+      .then((value) => {
+        if (value) cspCache = { value, at: Date.now() };
+        return value;
+      })
+      .catch(() => '')
+      .finally(() => {
+        cspPromise = null;
+      });
   }
   return cspPromise;
 }

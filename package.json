@@ -7,7 +7,9 @@
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
     "protocol:gen": "node scripts/gen-protocol.mjs",
-    "protocol:check": "node scripts/gen-protocol.mjs --check"
+    "protocol:check": "node scripts/gen-protocol.mjs --check",
+    "metainfo:gen": "node scripts/gen-metainfo.mjs",
+    "metainfo:check": "node scripts/gen-metainfo.mjs --check"
   },
   "devDependencies": {
     "wrangler": "^4.166.0"

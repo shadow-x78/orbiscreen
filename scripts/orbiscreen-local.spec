@@ -57,29 +57,9 @@ install -m 0644 %{_projectroot}/data/com.orbiscreen.host.metainfo.xml %{buildroo
 install -m 0644 %{_projectroot}/data/99-orbiscreen-usb.rules %{buildroot}/usr/lib/udev/rules.d/99-orbiscreen-usb.rules
 install -m 0755 %{_projectroot}/scripts/install-evdi-module.sh %{buildroot}/usr/share/orbiscreen/install-evdi-module.sh
 
-for f in index.html style.css app.js protocol.js annexb.js stats.js favicon.svg favicon.png apple-touch-icon.png; do
-    install -m 0644 "%{_projectroot}/clients/web/$f" "%{buildroot}/usr/share/orbiscreen/client/$f"
-done
-install -d "%{buildroot}%{_datadir}/orbiscreen/client/fonts"
-install -m 0644 "%{_projectroot}/clients/web/fonts/noto_kufi_arabic_regular.ttf" "%{buildroot}%{_datadir}/orbiscreen/client/fonts/"
-install -m 0644 "%{_projectroot}/clients/web/fonts/noto_kufi_arabic_bold.ttf" "%{buildroot}%{_datadir}/orbiscreen/client/fonts/"
+"%{_projectroot}/scripts/stage-web-client.sh" "%{buildroot}%{_datadir}/orbiscreen/client"
 
-cat << 'EOF' > %{buildroot}/usr/lib/systemd/user/orbiscreen.service
-[Unit]
-Description=Orbiscreen Virtual Secondary Display Service
-Documentation=https://github.com/shadow-x78/orbiscreen
-After=graphical-session.target
-
-[Service]
-Type=exec
-ExecStart=/usr/bin/orbiscreen start
-NoNewPrivileges=true
-Restart=on-failure
-RestartSec=3s
-
-[Install]
-WantedBy=graphical-session.target
-EOF
+install -Dm644 "%{_projectroot}/data/orbiscreen.service" "%{buildroot}/usr/lib/systemd/user/orbiscreen.service"
 
 # ── Post-Install Script ──
 %post
