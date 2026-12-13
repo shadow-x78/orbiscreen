@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.view.Surface
+import com.orbiscreen.android.net.ClockSync
 import com.orbiscreen.android.usb.UsbAccessoryManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,10 +67,7 @@ class UsbPlayer(
     private var pps: ByteArray? = null
     private var width: Int = 1920
     private var height: Int = 1080
-    private var clockOffsetNs: Long = 0
-    private val clockSamples = LongArray(8)
-    private var clockSampleCount = 0
-    private var clockSampleIndex = 0
+    private val clock = ClockSync()
     private val idrRequester = IdrRequester()
     private val sentQueue = ArrayDeque<Long>()
     private val payloads = ArrayBlockingQueue<ByteArray>(256)
@@ -119,23 +117,19 @@ class UsbPlayer(
             return false
         }
         if (seededOffsetNs != null) {
-            clockOffsetNs = seededOffsetNs
+            clock.seed(seededOffsetNs)
             stats.clockOffsetNs = seededOffsetNs
         }
         val hostNs = openAck.get()
-        if (hostNs != Long.MIN_VALUE) {
+        if (hostNs != Long.MIN_VALUE && seededOffsetNs == null && !clock.hasHostSamples()) {
             val now = System.currentTimeMillis() * 1_000_000L
-            synchronized(this) {
-                if (clockSampleCount == 0 && seededOffsetNs == null) {
-                    clockOffsetNs = AoaFrames.clockOffsetNs(hostNs, t0, now)
-                    stats.clockOffsetNs = clockOffsetNs
-                }
-            }
+            clock.notePong(t0, hostNs, now)
+            stats.clockOffsetNs = clock.offsetNs()
         }
         pumpJob = scope.launch { pumpLoop() }
         startStallWatchdog()
         _event.value = StreamEvent.Buffering
-        Log.i(TAG, "AOA Annex-B video up ${width}x${height} offsetNs=$clockOffsetNs")
+        Log.i(TAG, "AOA Annex-B video up ${width}x${height} offsetNs=${clock.offsetNs()}")
         requestIdr()
         return true
     }
@@ -151,7 +145,7 @@ class UsbPlayer(
     ): Boolean {
         prepareStart(width, height)
         if (seededOffsetNs != null) {
-            clockOffsetNs = seededOffsetNs
+            clock.seed(seededOffsetNs)
             stats.clockOffsetNs = seededOffsetNs
         }
         aoaMode = false
@@ -240,10 +234,7 @@ class UsbPlayer(
         reader.reset()
         payloads.clear()
         openAck.set(Long.MIN_VALUE)
-        clockOffsetNs = 0
-        clockSamples.fill(0)
-        clockSampleCount = 0
-        clockSampleIndex = 0
+        clock.reset()
         stats.clockOffsetNs = 0
     }
 
@@ -323,21 +314,11 @@ class UsbPlayer(
         reconfigureOnNextKeyframe()
     }
 
-    @Synchronized
     override fun onHostClock(hostNs: Long) {
         val now = System.currentTimeMillis() * 1_000_000L
-        val raw = hostNs - now
-        val firstSample = clockSampleCount == 0
-        clockSamples[clockSampleIndex] = raw
-        clockSampleIndex = (clockSampleIndex + 1) % clockSamples.size
-        if (clockSampleCount < clockSamples.size) clockSampleCount++
-        var best = Long.MIN_VALUE
-        for (i in 0 until clockSampleCount) {
-            if (clockSamples[i] > best) best = clockSamples[i]
-        }
-        clockOffsetNs = best
-        stats.clockOffsetNs = best
-        if (firstSample) Log.i(TAG, "AOA clock synced offsetNs=$best")
+        val first = clock.noteHostClock(hostNs, now)
+        stats.clockOffsetNs = clock.offsetNs()
+        if (first) Log.i(TAG, "AOA clock synced offsetNs=${clock.offsetNs()}")
     }
 
     @Synchronized
@@ -405,7 +386,7 @@ class UsbPlayer(
     @Synchronized
     private fun emit(v: IdrFrames.Video) {
         val now = System.currentTimeMillis() * 1_000_000L
-        val glass = ((now + clockOffsetNs - v.sentNs) / 1_000_000L).toInt()
+        val glass = ((now + clock.offsetNs() - v.sentNs) / 1_000_000L).toInt()
         if (glass in 0..5_000) {
             _latencyMs.value = glass
             stats.noteDelay(glass)

@@ -68,12 +68,6 @@ object AoaFrames {
         return le64(payload, 0)
     }
 
-    fun clockOffsetNs(hostNs: Long, t0Ns: Long, nowNs: Long): Long {
-        val rtt = nowNs - t0Ns
-        return hostNs + rtt / 2 - nowNs
-    }
-
-    
     class VideoReader {
         private var reader = IdrFrames.Reader()
 

@@ -46,7 +46,6 @@ class AoaFramesTest {
         val ack = AoaFrames.encode(AoaFrames.VIDEO_STREAM_ID, AoaFrames.FLAG_VIDEO or AoaFrames.FLAG_OPEN, ackPayload)
         val (parsed, _) = AoaFrames.parse(ack)!!
         assertEquals(hostNs, AoaFrames.decodeOpenAck(parsed.payload))
-        assertEquals(998_000_000L, AoaFrames.clockOffsetNs(hostNs, 1_000_000_000L, 1_004_000_000L))
     }
 
     @Test

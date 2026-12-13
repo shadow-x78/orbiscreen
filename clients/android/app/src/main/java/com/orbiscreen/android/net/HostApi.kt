@@ -225,7 +225,9 @@ class HostApi {
                     val hostNs = JSONObject(body).optLong("host_ns", 0L)
                     if (hostNs <= 0L) return@withTimeoutOrNull null
                     val now = System.currentTimeMillis() * 1_000_000L
-                    hostNs + (now - t0) / 2 - now
+                    val clock = ClockSync()
+                    clock.notePong(t0, hostNs, now)
+                    clock.offsetNs()
                 }
             } catch (e: Exception) {
                 Log.v(TAG, "clock failed: ${e.message}")

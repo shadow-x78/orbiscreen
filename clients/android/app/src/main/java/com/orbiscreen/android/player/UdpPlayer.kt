@@ -1,6 +1,7 @@
 
 package com.orbiscreen.android.player
 
+import com.orbiscreen.android.net.ClockSync
 import com.orbiscreen.android.net.Protocol
 
 import android.media.MediaCodec
@@ -84,8 +85,7 @@ class UdpPlayer(
     private val lastHeardMs = AtomicLong(0)
     private var hostAddr: InetAddress? = null
     private var hostPort: Int = 0
-    private var clockOffsetNs: Long = 0
-    private var ewmaClockOffsetNs: Long = Long.MIN_VALUE
+    private val clock = ClockSync()
     var width: Int = 1920
     var height: Int = 1080
 
@@ -231,6 +231,9 @@ class UdpPlayer(
         stats.decoderState = codecState
         reorder.reset()
         sentQueue.clear()
+        clock.reset()
+        stats.clockOffsetNs = 0
+        _rttMs.value = -1
     }
 
     private suspend fun watchdogLoop() {
@@ -295,13 +298,9 @@ class UdpPlayer(
                 val t0 = le64(data, 5)
                 val hostNs = le64(data, 13)
                 val now = System.currentTimeMillis() * 1_000_000L
-                val rtt = ((now - t0) / 1_000_000L).toInt().coerceAtLeast(0)
-                _rttMs.value = rtt
-                val raw = hostNs + (now - t0) / 2 - now
-                ewmaClockOffsetNs = if (ewmaClockOffsetNs == Long.MIN_VALUE) raw
-                    else ((ewmaClockOffsetNs * 9L + raw) / 10L)
-                clockOffsetNs = ewmaClockOffsetNs
-                stats.clockOffsetNs = clockOffsetNs
+                clock.notePong(t0, hostNs, now)
+                _rttMs.value = clock.rttMs()
+                stats.clockOffsetNs = clock.offsetNs()
             }
             Protocol.UDP_TYPE_PROBE -> {
                 val recv = UdpInbound.probeAckRecv(wireSize, data) ?: return
@@ -364,7 +363,7 @@ class UdpPlayer(
     @Synchronized
     private fun emitVideo(frame: AuReorder.Frame) {
         val now = System.currentTimeMillis() * 1_000_000L
-        val glass = ((now + clockOffsetNs - frame.sentNs) / 1_000_000L).toInt()
+        val glass = ((now + clock.offsetNs() - frame.sentNs) / 1_000_000L).toInt()
         if (glass in 0..5_000) {
             _latencyMs.value = glass
             stats.noteDelay(glass)
@@ -666,7 +665,7 @@ class UdpPlayer(
     @Synchronized
     private fun emitReliableKey(v: IdrFrames.Video) {
         val now = System.currentTimeMillis() * 1_000_000L
-        val glass = ((now + clockOffsetNs - v.sentNs) / 1_000_000L).toInt()
+        val glass = ((now + clock.offsetNs() - v.sentNs) / 1_000_000L).toInt()
         if (glass in 0..5_000) {
             _latencyMs.value = glass
             stats.noteDelay(glass)
