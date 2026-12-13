@@ -114,18 +114,24 @@ Each step is committed separately with tests. Deferred items must be recorded wi
 Completed and committed:
 - F1: `protocol/contract.json` is the wire/path/port source; `scripts/gen-protocol.mjs` generates Rust, web and Kotlin constants and `--check` runs in CI. The web golden file is gone, the web test reads the contract, and Rust route paths use the generated constants.
 - F2 (partial): `session::VideoPump` owns keyframe admission, Annex-B preparation and lag reset for HTTP `/au`, WebTransport and AOA; `session::IdrCoalescer` is shared by `SessionControl` and AOA. MPEG-TS keeps its own gate because it normalizes PTS and does not inject parameter sets.
-- F3 (partial): one Android `ClockSync` now serves AOA, UDP PONG and HTTP RTT; the pinned proxy allows the public `/api/clock`, `/api/health` and `/api/info` paths anonymously, which fixes the LAN/AOA clock probe.
-- F4 (partial): `version.json` and `scripts/version.sh` are the release source; check-versions validates Cargo, Android, Cargo.lock and the tag; release/PPA/Fedora/COPR/Packit and package scripts read it; release dispatch checks out the requested tag and verifies it against `version.json`; `set-version` updates it.
+- F3 (partial): one Android `ClockSync` now serves AOA, UDP PONG and HTTP RTT; the pinned proxy allows the public `/api/clock`, `/api/health` and `/api/info` paths anonymously, which fixes the LAN/AOA clock probe. `H264` owns start-code and parameter-set helpers, `AvcCodecConfig` owns codec construction/fallback, `AoaFrames.parse` is now the production parser, disconnect reasons are typed, host liveness is one `HostApi.isAlive`, USB participates in audio sync, and the session reset clears clock/decoder state.
+- F4 (partial): `version.json` and `scripts/version.sh` are the release source; check-versions validates Cargo, Android, Cargo.lock and the tag; release/PPA/Fedora/COPR/Packit and package scripts read it; release dispatch checks out the requested tag and verifies it against `version.json`; `set-version` updates it. The release gate falls back to Cargo.toml for tags that predate `version.json`.
 - F5 (partial): `EncoderKind` lives in core and config parsing is shared; GOP calculation is one helper and the env read moved to the daemon; frame hashing and unchanged-frame checks live in `capture::dedup`; display/bitrate limits come from core constants; backend labels cover wlr-screencopy, wayland-portal and evdi.
 - F6 (partial): route auth/TLS/browser policy is a `Route` table used to build the router and redirects; AOA retries are uniform; DBus uses the shared default port.
-- F8 (partial): removed the unreachable AOA proxy arm, hand-built AOA frames now use `encode_aoa_frame`, AOA bridge errors are awaited and logged, and the token loader reuses a valid persisted token in both startup modes.
+- F7 (partial): `clients/web/assets.txt` and `scripts/stage-web-client.sh` feed the release bundle, Debian, AppImage and installer, replacing four hand-maintained lists.
+- F8 (partial): removed the unreachable AOA proxy arm, hand-built AOA frames now use `encode_aoa_frame`, AOA bridge errors are awaited and logged, the token loader reuses a valid persisted token in both startup modes while re-tightening `0600`/`0700` permissions, the test-only web `httpsUrl`/unused constants and one weak test are gone, and AOA frames are parsed through the shared production codec.
 
-Still open (must be handled or explicitly deferred):
-- F2: extract the duplicated capture-to-encoder pumps (`main.rs` and `client_display.rs`) and a common `MediaClock`; MPEG-TS still carries a separate gate/normalizer.
-- F3: extract the duplicated MediaCodec lifecycle (`UdpPlayer`/`UsbPlayer`) and the PlayerHolder/StreamViewModel transport lifecycle. The codec change is high-risk without a physical Android device; do not merge it without device testing.
-- F4: generate the two AppStream release histories from CHANGELOG; the Flatpak manifest tag remains manual by Flathub policy and must be updated by the submitter.
-- F5: backend catalog and display-mode plan remain split across core/capture/daemon/UI; capture parking still uses an error path.
-- F7: web asset lists, systemd/service templates, Debian/RPM duplicate definitions, site platform facts and worker CSP cache still need one source.
-- F8: the test-only `AoaFrames` codec should be replaced by the production parser or deleted; typed disconnect reasons and the Android host-health owner are still open.
-- Comments: the repository comment policy already reports no restating comments in code; re-check after the remaining changes.
-- Tests: the local `mpegts` integration test needs a working NVIDIA session; CI covers it with x264. Rewrite tests coupled to internals as the relevant modules move.
+Remaining (deferred with a reason, not silently dropped):
+- F2: extract the duplicated capture-to-encoder pumps (`main.rs` and `client_display.rs`) and a common `MediaClock`. The two loops have different source outcomes (`Parked`/`Retryable` vs `Result`), keepalive policies, shutdown channels, probes and pacing; extracting them without hardware capture testing risks a stream regression. The shared `VideoPump`/`IdrCoalescer` already removed the session-level copies.
+- F3: extract the remaining MediaCodec feed/drain lifecycle (`UdpPlayer`/`UsbPlayer`) and the PlayerHolder/StreamViewModel transport supervisor. Codec configuration, parameter sets, parsing and clocking are shared; the lifecycle change needs a physical Android device before merge.
+- F4: generate the two AppStream release histories from CHANGELOG. The Flatpak manifest tag/commit remains manual by Flathub policy; it must be updated by the submitter and must not be edited by an AI agent.
+- F5: a full backend catalog/display-mode plan across core/capture/daemon/UI and making capture parking an outcome. Current labels/limits are fixed and tested; the cross-crate catalog is larger than the remaining risk justifies now.
+- F7: Nix/RPM/Debian-rules/Flatpak still carry explicit asset/service lists; systemd units, Debian/RPM package definitions, site platform facts and the worker CSP cache still need one source. These are packaging surfaces with their own build/test gates.
+- F8: remaining low-value dead code and retry-policy constants; no production code depends on them.
+
+Verification at the end of this pass:
+- Rust workspace tests pass (the local `mpegts` integration test is skipped because this machine's NVIDIA user libraries and kernel module disagree; CI runs it with x264), `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --check` pass.
+- Android `testGithubDebugUnitTest` and `lintGithubDebug` pass.
+- Web tests pass (32), `gen-protocol --check`, `check-versions`, `check-comments` and `check-release-tag v0.49.1` pass.
+- Site build: 35 pages, 0 warnings, 0 errors.
+- The repository comment policy already rejects comments in code; no restating comments were left to remove. Tests added for ClockSync, VideoPump/IdrCoalescer, H264 helpers and token permissions; the test-only `httpsUrl` test and implementation were removed.
