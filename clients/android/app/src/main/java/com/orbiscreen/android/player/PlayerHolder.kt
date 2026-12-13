@@ -1,5 +1,6 @@
 package com.orbiscreen.android.player
 
+import com.orbiscreen.android.net.HostApi
 import com.orbiscreen.android.net.Protocol
 
 import android.content.Context
@@ -181,13 +182,6 @@ class PlayerHolder(
         } else {
             teardown.run()
         }
-    }
-
-    private val probeHttp: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(500, TimeUnit.MILLISECONDS)
-            .readTimeout(500, TimeUnit.MILLISECONDS)
-            .build()
     }
 
     @OptIn(UnstableApi::class)
@@ -554,19 +548,7 @@ class PlayerHolder(
     }
 
     private suspend fun checkHostAlive(host: String, port: Int): Boolean =
-        kotlinx.coroutines.withContext(Dispatchers.IO) {
-            try {
-                val req = okhttp3.Request.Builder()
-                    .url("http://$host:$port/health")
-                    .get()
-                    .build()
-                probeHttp.newCall(req).execute().use { resp ->
-                    resp.isSuccessful
-                }
-            } catch (_: Exception) {
-                false
-            }
-        }
+        HostApi().isAlive(host, port)
 
     private fun buildRenderersFactory(): DefaultRenderersFactory {
         val selector = MediaCodecSelector { mimeType, secure, tunneling ->

@@ -816,17 +816,7 @@ class StreamViewModel(
     }
 
     private suspend fun checkHostAlive(targetHost: String, targetPort: Int): Boolean =
-        withContext(Dispatchers.IO) {
-            try {
-                val req = okhttp3.Request.Builder()
-                    .url("http://$targetHost:$targetPort/health")
-                    .get()
-                    .build()
-                healthHttp.newCall(req).execute().use { it.isSuccessful }
-            } catch (_: Exception) {
-                false
-            }
-        }
+        HostApi().isAlive(targetHost, targetPort)
 
     override fun onCleared() {
         stopMic()

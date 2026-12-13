@@ -211,6 +211,21 @@ class HostApi {
         }
     }
 
+    suspend fun isAlive(host: String, port: Int, timeoutMs: Long = 1_500): Boolean =
+        withContext(Dispatchers.IO) {
+            withTimeoutOrNull(timeoutMs) {
+                try {
+                    val req = Request.Builder()
+                        .url(HostSpec.of(host, port).httpUrl(Protocol.PATH_HEALTH))
+                        .cacheControl(okhttp3.CacheControl.FORCE_NETWORK)
+                        .build()
+                    client.newCall(req).execute().use { resp -> resp.isSuccessful }
+                } catch (_: Exception) {
+                    false
+                }
+            } ?: false
+        }
+
     suspend fun clockOffset(host: String, port: Int): Long? = withContext(Dispatchers.IO) {
         withTimeoutOrNull(800) {
             try {
