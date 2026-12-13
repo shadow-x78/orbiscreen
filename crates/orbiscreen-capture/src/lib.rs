@@ -1,4 +1,5 @@
 pub mod damage_pump;
+mod dedup;
 pub mod kwin_virtual;
 pub mod pipewire;
 pub mod wayland;
@@ -70,16 +71,6 @@ pub(crate) enum FrameSample {
     Dropped,
 }
 
-pub(crate) fn frame_is_unchanged(
-    last_hash: &std::sync::Mutex<Option<[u64; 2]>>,
-    hash: [u64; 2],
-) -> bool {
-    let mut guard = last_hash.lock().unwrap_or_else(|e| e.into_inner());
-    let unchanged = guard.as_ref() == Some(&hash);
-    *guard = Some(hash);
-    unchanged
-}
-
 pub(crate) fn sample_to_captured_frame(
     sample: &gstreamer::Sample,
     pool: &Arc<FramePool>,
@@ -124,8 +115,8 @@ pub(crate) fn sample_to_captured_frame(
         return FrameSample::Dropped;
     }
 
-    let hash = x11::fast_frame_hash(&map.as_slice()[..expected]);
-    if frame_is_unchanged(last_hash, hash) {
+    let hash = dedup::fast_frame_hash(&map.as_slice()[..expected]);
+    if dedup::frame_is_unchanged(last_hash, hash).unwrap_or(false) {
         return FrameSample::Unchanged;
     }
 
@@ -402,10 +393,10 @@ mod tests {
     #[test]
     fn unchanged_frames_are_detected_once() {
         let last = std::sync::Mutex::new(None);
-        assert!(!frame_is_unchanged(&last, [1, 2]));
-        assert!(frame_is_unchanged(&last, [1, 2]));
-        assert!(!frame_is_unchanged(&last, [3, 4]));
-        assert!(frame_is_unchanged(&last, [3, 4]));
+        assert!(!dedup::frame_is_unchanged(&last, [1, 2]).unwrap());
+        assert!(dedup::frame_is_unchanged(&last, [1, 2]).unwrap());
+        assert!(!dedup::frame_is_unchanged(&last, [3, 4]).unwrap());
+        assert!(dedup::frame_is_unchanged(&last, [3, 4]).unwrap());
     }
 
     #[test]

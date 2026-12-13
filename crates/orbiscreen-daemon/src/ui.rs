@@ -200,9 +200,10 @@ pub fn format_encoder_name(encoder: &str) -> &'static str {
 pub fn format_backend_name(backend: &str) -> &'static str {
     match backend.to_lowercase().as_str() {
         "kwin-virtual" | "kwin" => "KWin Virtual",
-        "wlr-virtual" | "wlroots" => "wlroots",
+        "wlr-virtual" | "wlr-screencopy" | "wlroots" => "wlroots",
         "x11" => "X11",
-        "portal" => "XDG Portal",
+        "portal" | "wayland-portal" => "XDG Portal",
+        "evdi" => "EVdi",
         _ => "Virtual",
     }
 }

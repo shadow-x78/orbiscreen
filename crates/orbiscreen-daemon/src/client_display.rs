@@ -46,6 +46,7 @@ pub(crate) fn should_reap_idle_session(
 pub struct HubConfig {
     pub encode_kind: EncoderKind,
     pub bitrate_kbps: u32,
+    pub gop_on_demand: bool,
     pub refresh_hz: u32,
     pub default_width: u32,
     pub default_height: u32,
@@ -639,7 +640,7 @@ async fn open_session(
         width: actual_w,
         height: actual_h,
         framerate: refresh_hz,
-        gop_on_demand: orbiscreen_encode::gop_on_demand_from_env(),
+        gop_on_demand: cfg.gop_on_demand,
     })
     .map_err(|e| e.to_string())?;
     let encoder_name = encoder.kind().as_str();
@@ -1259,6 +1260,7 @@ mod tests {
         super::HubConfig {
             encode_kind: orbiscreen_encode::EncoderKind::Auto,
             bitrate_kbps: 8000,
+            gop_on_demand: false,
             refresh_hz: 60,
             default_width: w,
             default_height: h,

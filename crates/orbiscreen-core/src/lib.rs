@@ -1,3 +1,4 @@
+pub mod encoder;
 pub mod frame;
 pub mod frame_pool;
 pub mod output;
@@ -123,12 +124,14 @@ impl EncodeConfig {
         self.bitrate_kbps = self
             .bitrate_kbps
             .clamp(Self::MIN_BITRATE_KBPS, Self::MAX_BITRATE_KBPS);
-        if !matches!(
-            self.preferred_encoder.to_ascii_lowercase().as_str(),
-            "auto" | "nvenc" | "vaapi" | "x264"
-        ) {
-            self.preferred_encoder = "auto".to_string();
+        if crate::encoder::EncoderKind::parse(&self.preferred_encoder).is_none() {
+            self.preferred_encoder = crate::encoder::EncoderKind::Auto.as_str().to_string();
         }
+    }
+
+    pub fn preferred_kind(&self) -> crate::encoder::EncoderKind {
+        crate::encoder::EncoderKind::parse(&self.preferred_encoder)
+            .unwrap_or(crate::encoder::EncoderKind::Auto)
     }
 }
 

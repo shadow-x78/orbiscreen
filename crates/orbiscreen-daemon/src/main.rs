@@ -14,7 +14,7 @@ use orbiscreen_capture::CaptureSession;
 use orbiscreen_core::session::{Capabilities, CapturePreference, CaptureStep};
 use orbiscreen_core::{dump_config, load_config, Config};
 use orbiscreen_display::{DisplayStatus, EvdiFramePump, VirtualDisplaySpec};
-use orbiscreen_encode::{EncodeParams, Encoder, EncoderKind};
+use orbiscreen_encode::{EncodeParams, Encoder};
 use orbiscreen_input::{InputInjector, VirtualTouchscreenSpec};
 use orbiscreen_transport::{H264Packet, ServerConfig, Stats, Transport};
 use tokio::sync::mpsc;
@@ -1611,20 +1611,21 @@ fn print_pair_list(json: &str) {
 async fn run_start_per_client(
     cfg: Config,
     no_mdns: bool,
+    gop_on_demand: bool,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let is_running = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
     info!(
         "Orbiscreen starting - per-client KWin outputs, encoder preferred = {enc}",
         enc = cfg.encode.preferred_encoder,
     );
-    let encode_kind =
-        EncoderKind::parse(&cfg.encode.preferred_encoder).unwrap_or(EncoderKind::Auto);
+    let encode_kind = cfg.encode.preferred_kind();
     let stats = std::sync::Arc::new(Stats::default());
     let encoder_in_use: std::sync::Arc<std::sync::RwLock<Option<&'static str>>> =
         std::sync::Arc::new(std::sync::RwLock::new(None));
     let displays = client_display::spawn_hub(client_display::HubConfig {
         encode_kind,
         bitrate_kbps: cfg.encode.bitrate_kbps,
+        gop_on_demand,
         refresh_hz: cfg.display.refresh_rate_hz,
         default_width: cfg.display.width,
         default_height: cfg.display.height,
@@ -2884,6 +2885,7 @@ async fn run_start(
     cfg: Config,
     no_mdns: bool,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let gop_on_demand = orbiscreen_encode::gop_on_demand_from_env();
     let spec = VirtualDisplaySpec {
         width: cfg.display.width,
         height: cfg.display.height,
@@ -2904,7 +2906,7 @@ async fn run_start(
     let preference = cfg.capture.preference();
     let caps = Capabilities::from_env();
     if uses_per_client_kwin(preference, &caps) {
-        return run_start_per_client(cfg, no_mdns).await;
+        return run_start_per_client(cfg, no_mdns, gop_on_demand).await;
     }
     let frame_pool = orbiscreen_core::frame_pool::FramePool::new();
     let mut source = resolve_frame_source(preference, &caps, spec, &frame_pool).await?;
@@ -2958,17 +2960,14 @@ async fn run_start(
         }
     });
 
-    let encoder_kind = match EncoderKind::parse(&cfg.encode.preferred_encoder) {
-        Some(kind) => kind,
-        None => EncoderKind::Auto,
-    };
+    let encoder_kind = cfg.encode.preferred_kind();
     let mut encoder = Encoder::new(EncodeParams {
         kind: encoder_kind,
         bitrate_kbps: cfg.encode.bitrate_kbps,
         width: actual_dims.0,
         height: actual_dims.1,
         framerate: spec.refresh_rate_hz,
-        gop_on_demand: orbiscreen_encode::gop_on_demand_from_env(),
+        gop_on_demand,
     })?;
     let encoder_name = encoder.kind().as_str();
     let mut encoded_rx = encoder.subscribe().ok_or("encoder returned no rx")?;
