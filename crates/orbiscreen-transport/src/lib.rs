@@ -31,7 +31,9 @@ use tokio::sync::mpsc;
 use tower_http::services::ServeDir;
 use tracing::{debug, info, warn};
 
-use crate::session::{now_ns, AnnexBPreparer, KeyframeGate, SessionAttachment, IDR_DEBOUNCE};
+use crate::session::{
+    now_ns, KeyframeGate, PumpAction, SessionAttachment, VideoPump, IDR_DEBOUNCE,
+};
 
 #[derive(Debug, Clone)]
 pub struct ServiceDescriptor {
@@ -1850,8 +1852,7 @@ async fn annexb_byte_stream(
     let stats = state.stats.clone();
     tokio::spawn(async move {
         let _guard = ClientGuard(stats);
-        let mut gate = KeyframeGate::new();
-        let mut preparer = AnnexBPreparer::default();
+        let mut pump = VideoPump::new();
         control.request_idr();
         loop {
             if tx.is_closed() {
@@ -1860,20 +1861,20 @@ async fn annexb_byte_stream(
             let packet = match video_rx.recv().await {
                 Ok(packet) => packet,
                 Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
-                    gate.reset();
+                    let _ = pump.lagged();
                     control.request_idr();
                     continue;
                 }
                 Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
             };
-            if keys_only && !packet.is_keyframe {
-                continue;
-            }
-            if !gate.admit(&packet) {
-                control.request_idr();
-                continue;
-            }
-            let packet = preparer.prepare(packet);
+            let packet = match pump.accept(packet, keys_only) {
+                PumpAction::Packet(packet) => packet,
+                PumpAction::Skip => continue,
+                PumpAction::RequestIdr => {
+                    control.request_idr();
+                    continue;
+                }
+            };
             let Ok(frame) = wt_protocol::encode_video(&packet, now_ns()) else {
                 continue;
             };

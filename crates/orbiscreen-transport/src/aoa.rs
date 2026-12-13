@@ -15,6 +15,7 @@ use crate::aoa_video::{
     FRAME_FLAG_VIDEO, FRAME_HEADER_LEN, MAX_PAYLOAD_LEN, VIDEO_QUEUE_CAP,
 };
 use crate::display::DisplayCtl;
+use crate::session::{IdrCoalescer, PumpAction, VideoPump};
 
 #[repr(C)]
 struct UsbDevFsCtrlTransfer {
@@ -143,7 +144,7 @@ fn send_control(tx: &std::sync::mpsc::SyncSender<Vec<u8>>, frame: Vec<u8>) -> Re
     }
 }
 
-const IDR_DEBOUNCE: Duration = Duration::from_millis(1000);
+const AOA_IDR_DEBOUNCE: Duration = Duration::from_millis(1000);
 const STALL_IDR_LIMIT: u32 = 64;
 
 #[derive(Clone, Debug)]
@@ -536,10 +537,6 @@ fn write_aoa_chunk(fd: i32, ep: u32, chunk: &[u8], running: &AtomicBool) -> bool
     true
 }
 
-fn idr_due(last: Instant, now: Instant) -> bool {
-    now.saturating_duration_since(last) >= IDR_DEBOUNCE
-}
-
 fn prio_slot_free(prio_rx: &Mutex<std::sync::mpsc::Receiver<Vec<u8>>>) -> bool {
     let rx = prio_rx.lock().unwrap_or_else(|p| p.into_inner());
     rx.try_recv().is_ok()
@@ -616,15 +613,12 @@ async fn run_native_video(
     displays.idr(&sid).await;
     info!("AOA native Annex-B video attached session={sid}");
 
-    let mut wait_key = true;
-    let mut cached = None;
+    let mut pump = VideoPump::new();
+    let mut idr = IdrCoalescer::new(AOA_IDR_DEBOUNCE);
     let mut dropped_keyframes: u32 = 0;
     let mut dropped_stale_aus: u32 = 0;
     let mut dropped_fresh_aus: u32 = 0;
     let mut consecutive_evictions: u32 = 0;
-    let mut last_idr = Instant::now()
-        .checked_sub(IDR_DEBOUNCE)
-        .unwrap_or_else(Instant::now);
     let mut clock_tick = tokio::time::interval(Duration::from_secs(1));
     clock_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
@@ -645,10 +639,8 @@ async fn run_native_video(
                 Ok(p) => p,
                 Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
                     debug!("AOA native video lagged {n}; wait for keyframe");
-                    wait_key = true;
-                    let now = Instant::now();
-                    if idr_due(last_idr, now) {
-                        last_idr = now;
+                    pump.lagged();
+                    if idr.due(Instant::now()) {
                         displays.idr(&sid).await;
                     }
                     continue;
@@ -676,8 +668,8 @@ async fn run_native_video(
                                 }
                                 sid = new_sid;
                                 video_rx = a.video;
-                                wait_key = true;
-                                last_idr = Instant::now();
+                                pump.reset();
+                                idr.reset();
                                 let _ = send_control(&prio_tx, encode_video_open_ack(crate::session::now_ns()));
                                 displays.idr(&sid).await;
                                 info!("AOA native video re-attached session={sid}");
@@ -700,18 +692,17 @@ async fn run_native_video(
         if stop.load(Ordering::Relaxed) || !running.load(Ordering::Relaxed) {
             break;
         }
-        if wait_key {
-            if !pkt.is_keyframe {
-                let now = Instant::now();
-                if idr_due(last_idr, now) {
-                    last_idr = now;
+        let pkt = match pump.accept(pkt, false) {
+            PumpAction::Packet(pkt) => pkt,
+            PumpAction::Skip => continue,
+            PumpAction::RequestIdr => {
+                if idr.due(Instant::now()) {
                     displays.idr(&sid).await;
                 }
                 continue;
             }
-            wait_key = false;
-        }
-        let Some(packed) = pack_h264_packet(&pkt, crate::session::now_ns(), &mut cached) else {
+        };
+        let Some(packed) = pack_h264_packet(&pkt, crate::session::now_ns()) else {
             continue;
         };
         match lane_for(pkt.is_keyframe) {
@@ -728,10 +719,8 @@ async fn run_native_video(
                                 "AOA keyframe queue full; dropping the frame"
                             );
                         }
-                        wait_key = true;
-                        let now = Instant::now();
-                        if idr_due(last_idr, now) {
-                            last_idr = now;
+                        pump.reset();
+                        if idr.due(Instant::now()) {
                             displays.idr(&sid).await;
                         }
                     }
@@ -765,13 +754,9 @@ async fn run_native_video(
                             "AOA video lane full; discarded the oldest queued frame"
                         );
                     }
-                    wait_key = true;
-                    if consecutive_evictions <= STALL_IDR_LIMIT {
-                        let now = Instant::now();
-                        if idr_due(last_idr, now) {
-                            last_idr = now;
-                            displays.idr(&sid).await;
-                        }
+                    pump.reset();
+                    if consecutive_evictions <= STALL_IDR_LIMIT && idr.due(Instant::now()) {
+                        displays.idr(&sid).await;
                     }
                 }
                 if admitted {
@@ -788,10 +773,8 @@ async fn run_native_video(
                         );
                     }
                     if pkt.is_keyframe {
-                        wait_key = true;
-                        let now = Instant::now();
-                        if idr_due(last_idr, now) {
-                            last_idr = now;
+                        pump.reset();
+                        if idr.due(Instant::now()) {
                             displays.idr(&sid).await;
                         }
                     }

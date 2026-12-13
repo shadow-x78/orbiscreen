@@ -21,8 +21,7 @@ pub struct SessionControl {
     id: Option<String>,
     displays: Option<DisplayCtl>,
     global_idr: Option<mpsc::Sender<()>>,
-    idr_debounce: Duration,
-    last_idr: std::sync::Arc<Mutex<Instant>>,
+    idr: std::sync::Arc<Mutex<IdrCoalescer>>,
 }
 
 impl SessionControl {
@@ -31,13 +30,11 @@ impl SessionControl {
     }
 
     pub fn request_idr(&self) {
-        let now = Instant::now();
-        let mut last = self.last_idr.lock().unwrap_or_else(|e| e.into_inner());
-        if now.duration_since(*last) < self.idr_debounce {
+        let mut idr = self.idr.lock().unwrap_or_else(|e| e.into_inner());
+        if !idr.due(Instant::now()) {
             return;
         }
-        *last = now;
-        drop(last);
+        drop(idr);
         if let (Some(ctl), Some(id)) = (&self.displays, &self.id) {
             let ctl = ctl.clone();
             let id = id.clone();
@@ -90,9 +87,6 @@ impl SessionAttachment {
             }
             None => (None, video_tx.subscribe(), None, None),
         };
-        let last_idr = Instant::now()
-            .checked_sub(idr_debounce)
-            .unwrap_or_else(Instant::now);
         Ok(Self {
             info,
             video,
@@ -100,14 +94,85 @@ impl SessionAttachment {
                 id,
                 displays,
                 global_idr,
-                idr_debounce,
-                last_idr: std::sync::Arc::new(Mutex::new(last_idr)),
+                idr: std::sync::Arc::new(Mutex::new(IdrCoalescer::new(idr_debounce))),
             },
         })
     }
 
     pub fn split(self) -> (broadcast::Receiver<H264Packet>, SessionControl) {
         (self.video, self.control)
+    }
+}
+
+#[derive(Debug)]
+pub struct IdrCoalescer {
+    last: Instant,
+    debounce: Duration,
+}
+
+impl IdrCoalescer {
+    pub fn new(debounce: Duration) -> Self {
+        Self {
+            last: Instant::now()
+                .checked_sub(debounce)
+                .unwrap_or_else(Instant::now),
+            debounce,
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.last = Instant::now()
+            .checked_sub(self.debounce)
+            .unwrap_or_else(Instant::now);
+    }
+
+    pub fn due(&mut self, now: Instant) -> bool {
+        if now.saturating_duration_since(self.last) < self.debounce {
+            return false;
+        }
+        self.last = now;
+        true
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum PumpAction {
+    Packet(H264Packet),
+    Skip,
+    RequestIdr,
+}
+
+#[derive(Debug, Default)]
+pub struct VideoPump {
+    gate: KeyframeGate,
+    preparer: AnnexBPreparer,
+}
+
+impl VideoPump {
+    pub fn new() -> Self {
+        Self {
+            gate: KeyframeGate::new(),
+            preparer: AnnexBPreparer::default(),
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.gate.reset();
+    }
+
+    pub fn lagged(&mut self) -> PumpAction {
+        self.gate.reset();
+        PumpAction::RequestIdr
+    }
+
+    pub fn accept(&mut self, packet: H264Packet, keys_only: bool) -> PumpAction {
+        if keys_only && !packet.is_keyframe {
+            return PumpAction::Skip;
+        }
+        if !self.gate.admit(&packet) {
+            return PumpAction::RequestIdr;
+        }
+        PumpAction::Packet(self.preparer.prepare(packet))
     }
 }
 
@@ -166,6 +231,44 @@ mod tests {
             is_keyframe,
             pts_ns: 0,
         }
+    }
+
+    #[test]
+    fn video_pump_requests_an_idr_until_a_keyframe_arrives() {
+        let mut pump = VideoPump::new();
+        assert!(matches!(
+            pump.accept(packet(false), false),
+            PumpAction::RequestIdr
+        ));
+        assert!(matches!(
+            pump.accept(packet(true), false),
+            PumpAction::Packet(_)
+        ));
+        assert!(matches!(
+            pump.accept(packet(false), false),
+            PumpAction::Packet(_)
+        ));
+    }
+
+    #[test]
+    fn video_pump_skips_non_keyframes_when_keys_only() {
+        let mut pump = VideoPump::new();
+        assert!(matches!(pump.accept(packet(false), true), PumpAction::Skip));
+        assert!(matches!(
+            pump.accept(packet(true), true),
+            PumpAction::Packet(_)
+        ));
+    }
+
+    #[test]
+    fn idr_coalescer_debounces_and_resets() {
+        let mut idr = IdrCoalescer::new(Duration::from_millis(250));
+        let start = Instant::now();
+        assert!(idr.due(start));
+        assert!(!idr.due(start + Duration::from_millis(249)));
+        assert!(idr.due(start + Duration::from_millis(250)));
+        idr.reset();
+        assert!(idr.due(Instant::now()));
     }
 
     #[test]

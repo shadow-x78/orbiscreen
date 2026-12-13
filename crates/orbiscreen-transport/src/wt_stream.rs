@@ -18,7 +18,7 @@ use wtransport::{Endpoint, ServerConfig as WtServerConfig};
 use x509_parser::prelude::FromDer as _;
 
 use super::annexb;
-use super::session::{now_ns, AnnexBPreparer, KeyframeGate, SessionAttachment, IDR_DEBOUNCE};
+use super::session::{now_ns, PumpAction, SessionAttachment, VideoPump, IDR_DEBOUNCE};
 use super::wt_protocol::{
     advance_datagram_seq, decode_message, encode_hello_ack, encode_pong, fragment_video_datagrams,
     video_carrier, Message, VideoCarrier, DEFAULT_DATAGRAM, MAX_FRAME,
@@ -502,8 +502,7 @@ async fn stream_session(
 
     control.request_idr();
 
-    let mut gate = KeyframeGate::new();
-    let mut preparer = AnnexBPreparer::default();
+    let mut pump = VideoPump::new();
     let mut seq: u16 = 0;
     let mut max_datagram = connection
         .max_datagram_size()
@@ -539,7 +538,7 @@ async fn stream_session(
                 let pkt = match pkt {
                     Ok(p) => p,
                     Err(broadcast::error::RecvError::Lagged(_)) => {
-                        gate.reset();
+                        let _ = pump.lagged();
                         control.request_idr();
                         continue;
                     }
@@ -548,17 +547,20 @@ async fn stream_session(
                 if !annexb::is_annexb(&pkt.bytes) {
                     continue;
                 }
-                if !gate.admit(&pkt) {
-                    control.request_idr();
-                    continue;
-                }
-                let pkt = preparer.prepare(pkt);
+                let pkt = match pump.accept(pkt, false) {
+                    PumpAction::Packet(pkt) => pkt,
+                    PumpAction::Skip => continue,
+                    PumpAction::RequestIdr => {
+                        control.request_idr();
+                        continue;
+                    }
+                };
                 match video_carrier(pkt.is_keyframe, use_datagrams) {
                     VideoCarrier::Reliable => {
                         let frame = match super::wt_protocol::encode_video(&pkt, now_ns()) {
                             Ok(f) => f,
                             Err(super::wt_protocol::CodecError::TooLarge(_)) => {
-                                gate.reset();
+                                pump.reset();
                                 control.request_idr();
                                 continue;
                             }
@@ -584,7 +586,7 @@ async fn stream_session(
                                 Err(wtransport::error::SendDatagramError::TooLarge) => {
                                     max_datagram = max_datagram.saturating_sub(64).max(256);
                                     drop_rest = true;
-                                    gate.reset();
+                                    pump.reset();
                                     control.request_idr();
                                     break;
                                 }

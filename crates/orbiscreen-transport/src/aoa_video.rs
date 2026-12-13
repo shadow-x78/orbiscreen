@@ -1,4 +1,3 @@
-use super::annexb::{self, SpsPps};
 use super::wt_protocol;
 use super::H264Packet;
 
@@ -130,20 +129,8 @@ pub fn video_pump_should_release(event: VideoPumpEvent) -> bool {
     matches!(event, VideoPumpEvent::BridgeStopped)
 }
 
-pub fn pack_h264_packet(
-    pkt: &H264Packet,
-    sent_ns: u64,
-    cached_sps_pps: &mut Option<SpsPps>,
-) -> Option<Vec<u8>> {
-    let mut pkt = pkt.clone();
-    if pkt.is_keyframe {
-        let found = annexb::extract_sps_pps(&pkt.bytes);
-        if !found.sps.is_empty() && !found.pps.is_empty() {
-            *cached_sps_pps = Some(found);
-        }
-        pkt.bytes = annexb::with_parameter_sets(&pkt.bytes, cached_sps_pps.as_ref());
-    }
-    let framed = wt_protocol::encode_video(&pkt, sent_ns).ok()?;
+pub fn pack_h264_packet(pkt: &H264Packet, sent_ns: u64) -> Option<Vec<u8>> {
+    let framed = wt_protocol::encode_video(pkt, sent_ns).ok()?;
     Some(pack_video_bytes(VIDEO_STREAM_ID, &framed))
 }
 
@@ -210,7 +197,7 @@ mod tests {
     fn pack_splits_large_au_on_urb_boundary() {
         for key in [true, false] {
             let pkt = sample_au(key, 40_000);
-            let packed = pack_h264_packet(&pkt, 99, &mut None).unwrap();
+            let packed = pack_h264_packet(&pkt, 99).unwrap();
             let (frames, used) = drain_aoa_frames(&packed);
             assert_eq!(used, packed.len());
             assert!(frames.len() >= 2);
