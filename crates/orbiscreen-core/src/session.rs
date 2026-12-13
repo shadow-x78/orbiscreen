@@ -206,6 +206,18 @@ pub enum CaptureStep {
 }
 
 impl CaptureStep {
+    pub fn backend_id(self) -> crate::backend::BackendId {
+        use crate::backend::BackendId;
+        match self {
+            Self::KwinVirtual => BackendId::KwinVirtual,
+            Self::WlrootsVirtual => BackendId::WlrVirtual,
+            Self::WlrScreencopy => BackendId::WlrScreencopy,
+            Self::Portal { .. } => BackendId::Portal,
+            Self::Evdi => BackendId::Evdi,
+            Self::X11Root => BackendId::X11,
+        }
+    }
+
     pub fn as_str(self) -> &'static str {
         match self {
             Self::KwinVirtual => "kwin-virtual",

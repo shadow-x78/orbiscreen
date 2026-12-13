@@ -108,7 +108,6 @@ mod tests {
         let desc = ServiceDescriptor {
             instance: "test-laptop".into(),
             port: 8788,
-            token: None,
         };
         assert_eq!(desc.port, 8788);
         assert_eq!(desc.instance, "test-laptop");

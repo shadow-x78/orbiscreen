@@ -93,17 +93,6 @@ impl DisplayCtl {
             .await;
     }
 
-    pub async fn acquire(
-        &self,
-        name: String,
-        key: Option<String>,
-        width: u32,
-        height: u32,
-    ) -> Result<DisplayInfo, String> {
-        self.acquire_with_bitrate(name, key, width, height, None, None)
-            .await
-    }
-
     pub async fn acquire_with_bitrate(
         &self,
         name: String,

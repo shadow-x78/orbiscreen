@@ -302,14 +302,11 @@ impl FrameSource {
 
     fn backend_name(&self) -> &'static str {
         match self {
-            FrameSource::Evdi(_, _) => "evdi",
-            FrameSource::WlrVirtual { .. } => "wlr-virtual",
-            FrameSource::Capture(c) => match c.backend() {
-                orbiscreen_capture::CaptureBackend::X11 => "x11",
-                orbiscreen_capture::CaptureBackend::Wayland => "wayland-portal",
-                orbiscreen_capture::CaptureBackend::KwinVirtual => "kwin-virtual",
-                orbiscreen_capture::CaptureBackend::WlrScreencopy => "wlr-screencopy",
-            },
+            FrameSource::Evdi(_, _) => orbiscreen_core::backend::BackendId::Evdi.as_str(),
+            FrameSource::WlrVirtual { .. } => {
+                orbiscreen_core::backend::BackendId::WlrVirtual.as_str()
+            }
+            FrameSource::Capture(c) => c.backend().backend_id().as_str(),
         }
     }
 
@@ -1640,7 +1637,6 @@ async fn run_start_per_client(
                     .and_then(|h| h.into_string().ok())
                     .unwrap_or_else(|| "orbiscreen-host".into()),
                 port: cfg.transport.signaling_port,
-                token: Some(token.clone()),
             },
         ) {
             Ok(a) => Some(a),
@@ -3120,7 +3116,6 @@ async fn run_start(
                     .and_then(|h| h.into_string().ok())
                     .unwrap_or_else(|| "orbiscreen-host".into()),
                 port: cfg.transport.signaling_port,
-                token: Some(token.clone()),
             },
         ) {
             Ok(a) => Some(a),

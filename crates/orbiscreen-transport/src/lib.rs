@@ -39,7 +39,6 @@ use crate::session::{
 pub struct ServiceDescriptor {
     pub instance: String,
     pub port: u16,
-    pub token: Option<String>,
 }
 
 #[derive(Debug, Error)]
@@ -3175,7 +3174,6 @@ mod tests {
         let svc = ServiceDescriptor {
             instance: "my-laptop".into(),
             port: 8788,
-            token: None,
         };
         assert_eq!(svc.port, 8788);
         assert_eq!(svc.instance, "my-laptop");

@@ -53,14 +53,7 @@ pub struct DoctorReport {
 }
 
 pub fn backend_label(id: &str) -> &'static str {
-    match id {
-        "kwin-virtual" | "kwin" => "KWin Virtual",
-        "wlr-virtual" | "wlr-screencopy" | "wlroots" => "wlroots",
-        "x11" => "X11",
-        "portal" | "wayland-portal" => "XDG Portal",
-        "evdi" => "EVdi",
-        _ => "Virtual",
-    }
+    crate::backend::label(id)
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]

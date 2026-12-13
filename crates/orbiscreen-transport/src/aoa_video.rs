@@ -121,7 +121,6 @@ pub fn lane_for(is_keyframe: bool) -> Lane {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VideoPumpEvent {
     BridgeStopped,
-    BroadcastClosed,
     SendFailed,
 }
 
@@ -270,7 +269,6 @@ mod tests {
     #[test]
     fn video_pump_keeps_viewer_on_transient_failure() {
         assert!(video_pump_should_release(VideoPumpEvent::BridgeStopped));
-        assert!(!video_pump_should_release(VideoPumpEvent::BroadcastClosed));
         assert!(!video_pump_should_release(VideoPumpEvent::SendFailed));
     }
 

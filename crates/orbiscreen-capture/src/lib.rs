@@ -23,6 +23,18 @@ pub enum CaptureBackend {
     WlrScreencopy,
 }
 
+impl CaptureBackend {
+    pub fn backend_id(self) -> orbiscreen_core::backend::BackendId {
+        use orbiscreen_core::backend::BackendId;
+        match self {
+            Self::X11 => BackendId::X11,
+            Self::Wayland => BackendId::Portal,
+            Self::KwinVirtual => BackendId::KwinVirtual,
+            Self::WlrScreencopy => BackendId::WlrScreencopy,
+        }
+    }
+}
+
 #[derive(Debug, Error)]
 pub enum CaptureError {
     #[error("capture backend unavailable: {0}")]

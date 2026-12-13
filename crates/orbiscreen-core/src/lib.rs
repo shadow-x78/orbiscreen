@@ -1,3 +1,4 @@
+pub mod backend;
 pub mod encoder;
 pub mod frame;
 pub mod frame_pool;
