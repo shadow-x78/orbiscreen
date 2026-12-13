@@ -539,16 +539,10 @@ class UdpPlayer(
         requestIdr()
     }
 
-    private fun drainOutputs(c: MediaCodec, sentNs: Long) {
-        val info = MediaCodec.BufferInfo()
-        var outIx = c.dequeueOutputBuffer(info, 0)
-        while (outIx >= 0) {
-            outputSeen = true
-            val presentedSent = sentQueue.removeFirstOrNull() ?: sentNs
-            stats.notePresented(presentedSent)
-            c.releaseOutputBuffer(outIx, true)
-            outIx = c.dequeueOutputBuffer(info, 0)
-        }
+    private fun drainOutputs(c: MediaCodec, sentNs: Long): Boolean {
+        val seen = AvcIo.drainOutputs(c, sentQueue, stats, sentNs)
+        if (seen) outputSeen = true
+        return seen
     }
 
     @Synchronized

@@ -452,40 +452,27 @@ class UsbPlayer(
             return
         }
         try {
-            var inIx = c.dequeueInputBuffer(8_000)
-            if (inIx < 0) inIx = c.dequeueInputBuffer(INPUT_WAIT_US)
-            if (inIx < 0) {
-                Log.w(TAG, "codec input full; hold until IDR")
-                stats.noteDropped()
-                enterWaitKey()
-                return
-            }
-            val inBuf = c.getInputBuffer(inIx) ?: return
-            if (inBuf.remaining() < au.size) {
-                c.queueInputBuffer(inIx, 0, 0, 0, 0)
-                stats.noteDropped()
-                Log.w(TAG, "AU ${au.size}B exceeds input buffer ${inBuf.capacity()}B key=$key")
-                if (key) {
-                    oversizedKeyframes++
-                    if (oversizedKeyframes >= 2) {
-                        requestDownscale()
-                    }
+            when (AvcIo.queueInput(c, au, key, sentNs, INPUT_WAIT_US, sentQueue)) {
+                AvcQueueResult.Queued -> {
+                    if (key) oversizedKeyframes = 0
                 }
-                enterWaitKey()
-                return
+                AvcQueueResult.Full -> {
+                    Log.w(TAG, "codec input full; hold until IDR")
+                    stats.noteDropped()
+                    enterWaitKey()
+                    return
+                }
+                AvcQueueResult.TooSmall -> {
+                    stats.noteDropped()
+                    Log.w(TAG, "AU ${au.size}B exceeds the decoder input buffer key=$key")
+                    if (key) {
+                        oversizedKeyframes++
+                        if (oversizedKeyframes >= 2) requestDownscale()
+                    }
+                    enterWaitKey()
+                    return
+                }
             }
-            inBuf.clear()
-            inBuf.put(au)
-            val flags = if (key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
-            if (key) {
-                oversizedKeyframes = 0
-            }
-            val ptsUs = System.nanoTime() / 1000L
-            if (sentNs > 0L) synchronized(sentQueue) {
-                sentQueue.addLast(sentNs)
-                while (sentQueue.size > 120) sentQueue.removeFirst()
-            }
-            c.queueInputBuffer(inIx, 0, au.size, ptsUs, flags)
         } catch (e: Exception) {
             Log.w(TAG, "codec feed: ${e.message}")
             stats.noteDropped()
@@ -577,10 +564,8 @@ class UsbPlayer(
                     break
                 }
                 if (outIx < 0) continue
-                val presentedSent = synchronized(sentQueue) { sentQueue.removeFirstOrNull() }
-                if (presentedSent != null) stats.notePresented(presentedSent)
                 try {
-                    c.releaseOutputBuffer(outIx, true)
+                    AvcIo.releaseOne(c, outIx, info, sentQueue, stats, null)
                 } catch (_: IllegalStateException) {
                     break
                 }
