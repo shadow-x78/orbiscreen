@@ -1,0 +1,1 @@
+HTTP AU latency now syncs with /api/clock over USB tethering and LAN, so the readout no longer shows the host-versus-phone clock difference. Native AOA keeps its 1 Hz clock frame.

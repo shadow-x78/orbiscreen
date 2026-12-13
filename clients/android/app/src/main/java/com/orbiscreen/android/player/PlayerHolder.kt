@@ -243,11 +243,6 @@ class PlayerHolder(
         } catch (_: Exception) {
             null
         }
-        val clockOffsetNs = try {
-            com.orbiscreen.android.net.HostApi().clockOffset(host, port)
-        } catch (_: Exception) {
-            null
-        }
         val streamW = session?.width ?: info?.width ?: 1920
         val streamH = session?.height ?: info?.height ?: 1080
         val aoaProxy = com.orbiscreen.android.net.UsbLoopback.isAccessoryProxy(
@@ -295,6 +290,11 @@ class PlayerHolder(
                     kotlinx.coroutines.delay(50)
                 }
             }
+            val clockOffsetNs = try {
+                com.orbiscreen.android.net.HostApi().clockOffset(host, port)
+            } catch (_: Exception) {
+                null
+            }
             val usb = UsbPlayer(stats) { postIdr() }
             usb.forceSoftware = prefs.forceSoftwareDecoder
             usb.onResolutionFallback = { w, h -> onResolutionFallback?.invoke(w, h) }
@@ -335,6 +335,11 @@ class PlayerHolder(
         }
 
         run {
+            val clockOffsetNs = try {
+                com.orbiscreen.android.net.HostApi().clockOffset(host, port)
+            } catch (_: Exception) {
+                null
+            }
             val au = UsbPlayer(stats) { postIdr() }
             au.forceSoftware = prefs.forceSoftwareDecoder
             au.onResolutionFallback = { w, h -> onResolutionFallback?.invoke(w, h) }

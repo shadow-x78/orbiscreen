@@ -17,8 +17,8 @@ android {
         applicationId = "com.orbiscreen.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 232
-        versionName = "0.49.0"
+        versionCode = 233
+        versionName = "0.49.1"
     }
 
     signingConfigs {

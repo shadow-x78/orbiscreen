@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.49.0
+%global version 0.49.1
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -154,6 +154,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Sun Dec 13 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.1-1
+- Release 0.49.1: sync the HTTP AU clock so the latency readout is accurate over USB tethering
+
 * Sat Dec 12 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.0-1
 - Release 0.49.0: fix the AOA latency readout and keep PTS age independent of the host clock
 

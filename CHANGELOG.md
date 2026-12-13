@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.49.1] - 2026-12-13
+
+### Fixed
+
+- USB tethering and LAN `/au` clients now fetch the host clock from `/api/clock` and seed the latency offset using the request round trip. The readout no longer shows the raw host-versus-phone wall-clock difference when AOA clock frames are not in use.
+- Native AOA keeps the 1 Hz clock frame and uses the HTTP seed until the first frame arrives. The video path is unchanged.
+
+### Changed
+
+- Version bumped to 0.49.1 across the Cargo workspace, Android (`versionCode` 233), Qt GUI, PKGBUILD, Debian, COPR, Nix, Flatpak metadata, and documentation badges.
+- The Flatpak manifest remains on v0.48.7 pending the manual tag/commit update; Flathub manifest edits are left to the submitter.
+
 ## [v0.49.0] - 2026-12-12
 
 ### Fixed

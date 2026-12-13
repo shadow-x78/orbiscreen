@@ -18,6 +18,7 @@ LC_ALL=C git ls-files -z \
     | LC_ALL=C sort -z \
     | tar --null --files-from=- \
         --format=gnu \
+        --mode='u+rwX,go+rX' \
         --mtime='@0' \
         --owner=0 --group=0 --numeric-owner \
         --sort=name \
