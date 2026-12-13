@@ -23,7 +23,7 @@ use std::sync::{Arc, RwLock};
 use axum::extract::{ConnectInfo, FromRequest, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{Html, IntoResponse, Json};
-use axum::routing::{get, post};
+use axum::routing::{get, post, MethodRouter};
 use axum::{middleware, Router};
 use thiserror::Error;
 use tokio::net::TcpListener;
@@ -528,30 +528,159 @@ async fn alt_svc_h3(
     response
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Route {
+    Stream,
+    Audio,
+    AudioInputWs,
+    Au,
+    Idr,
+    Input,
+    InputWs,
+    Control,
+    Session,
+    UdpKey,
+    PairRequest,
+    PairStatus,
+    Pair,
+    Root,
+    Health,
+    Info,
+    Clock,
+    ClientConfig,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct RoutePolicy {
+    auth: bool,
+    tls: bool,
+    browser: bool,
+}
+
+const AUTH_TLS: RoutePolicy = RoutePolicy {
+    auth: true,
+    tls: true,
+    browser: false,
+};
+const PUBLIC_TLS: RoutePolicy = RoutePolicy {
+    auth: false,
+    tls: true,
+    browser: false,
+};
+const PUBLIC: RoutePolicy = RoutePolicy {
+    auth: false,
+    tls: false,
+    browser: false,
+};
+const BROWSER: RoutePolicy = RoutePolicy {
+    auth: false,
+    tls: false,
+    browser: true,
+};
+
+impl Route {
+    const ALL: &'static [Self] = &[
+        Self::Stream,
+        Self::Audio,
+        Self::AudioInputWs,
+        Self::Au,
+        Self::Idr,
+        Self::Input,
+        Self::InputWs,
+        Self::Control,
+        Self::Session,
+        Self::UdpKey,
+        Self::PairRequest,
+        Self::PairStatus,
+        Self::Pair,
+        Self::Root,
+        Self::Health,
+        Self::Info,
+        Self::Clock,
+        Self::ClientConfig,
+    ];
+
+    fn from_path(path: &str) -> Option<Self> {
+        Self::ALL.iter().copied().find(|route| route.path() == path)
+    }
+
+    fn path(self) -> &'static str {
+        match self {
+            Self::Stream => "/stream",
+            Self::Audio => "/audio",
+            Self::AudioInputWs => "/audio/input/ws",
+            Self::Au => "/au",
+            Self::Idr => "/idr",
+            Self::Input => "/input",
+            Self::InputWs => "/input/ws",
+            Self::Control => "/api/control",
+            Self::Session => "/api/session",
+            Self::UdpKey => "/api/udp-key",
+            Self::PairRequest => "/api/pair/request",
+            Self::PairStatus => "/api/pair/status",
+            Self::Pair => "/api/pair",
+            Self::Root => "/",
+            Self::Health => "/health",
+            Self::Info => "/api/info",
+            Self::Clock => "/api/clock",
+            Self::ClientConfig => "/client/config.json",
+        }
+    }
+
+    fn policy(self) -> RoutePolicy {
+        match self {
+            Self::Stream
+            | Self::Audio
+            | Self::AudioInputWs
+            | Self::Au
+            | Self::Idr
+            | Self::Input
+            | Self::InputWs
+            | Self::Control
+            | Self::Session
+            | Self::UdpKey => AUTH_TLS,
+            Self::ClientConfig | Self::PairRequest | Self::PairStatus | Self::Pair => PUBLIC_TLS,
+            Self::Root => BROWSER,
+            Self::Health | Self::Info | Self::Clock => PUBLIC,
+        }
+    }
+
+    fn method_router(self) -> MethodRouter<AppState> {
+        match self {
+            Self::Stream => get(stream_handler).head(stream_head_handler),
+            Self::Audio => get(audio_handler).head(audio_head_handler),
+            Self::AudioInputWs => get(audio_input_ws),
+            Self::Au => get(au_handler),
+            Self::Idr => get(idr_handler),
+            Self::Input => post(input_post),
+            Self::InputWs => get(input_ws),
+            Self::Control => post(api_control),
+            Self::Session => post(api_session_open).delete(api_session_close),
+            Self::UdpKey => post(api_udp_key),
+            Self::PairRequest => post(api_pair_request),
+            Self::PairStatus => get(api_pair_status),
+            Self::Pair => get(api_pair_list).post(api_pair_manage),
+            Self::Root => get(root_handler),
+            Self::Health => get(health_handler),
+            Self::Info => get(api_info),
+            Self::Clock => get(api_clock),
+            Self::ClientConfig => get(client_config),
+        }
+    }
+}
+
 fn build_router(state: AppState) -> Router {
-    Router::new()
-        .route("/stream", get(stream_handler).head(stream_head_handler))
-        .route("/audio", get(audio_handler).head(audio_head_handler))
-        .route("/audio/input/ws", get(audio_input_ws))
-        .route("/au", get(au_handler))
-        .route("/idr", get(idr_handler))
-        .route("/input", post(input_post))
-        .route("/input/ws", get(input_ws))
-        .route("/api/control", post(api_control))
-        .route(
-            "/api/session",
-            post(api_session_open).delete(api_session_close),
-        )
-        .route("/api/udp-key", post(api_udp_key))
-        .route_layer(middleware::from_fn_with_state(state.clone(), auth_check))
-        .route("/api/pair/request", post(api_pair_request))
-        .route("/api/pair/status", get(api_pair_status))
-        .route("/api/pair", get(api_pair_list).post(api_pair_manage))
-        .route("/", get(root_handler))
-        .route("/health", get(health_handler))
-        .route("/api/info", get(api_info))
-        .route("/api/clock", get(api_clock))
-        .route("/client/config.json", get(client_config))
+    let mut router = Router::new();
+    for route in Route::ALL {
+        let method = route.method_router();
+        let method = if route.policy().auth {
+            method.layer(middleware::from_fn_with_state(state.clone(), auth_check))
+        } else {
+            method
+        };
+        router = router.route(route.path(), method);
+    }
+    router
         .nest_service("/client", ServeDir::new(&state.config.client_web_dir))
         .with_state(state)
 }
@@ -569,21 +698,7 @@ pub(crate) fn should_redirect_browser_to_https(path: &str) -> bool {
 }
 
 fn should_redirect_to_https(path: &str) -> bool {
-    const TLS_ONLY: &[&str] = &[
-        "/api/session",
-        "/api/control",
-        "/api/udp-key",
-        "/api/pair",
-        "/api/pair/request",
-        "/api/pair/status",
-        "/client/config.json",
-        "/idr",
-        "/input",
-        "/input/ws",
-        "/stream",
-        "/au",
-    ];
-    TLS_ONLY.contains(&path)
+    Route::from_path(path).is_some_and(|route| route.policy().tls)
 }
 
 pub(crate) fn hostname_from_host_header(host: &str) -> &str {

@@ -829,7 +829,7 @@ fn open_proxy_stream(
         Ok(stream) => {
             finish_proxy_stream(stream, stream_id, tcp_streams, prio_tx, video_tx, running)
         }
-        Err(e) if daemon_port != 8788 => {
+        Err(e) => {
             debug!("AOA proxy connect to {addr} failed: {e}; retrying in the background");
             let tcp_streams = tcp_streams.clone();
             let prio_tx = prio_tx.clone();
@@ -1627,9 +1627,6 @@ mod tests {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
         let port = listener.local_addr().expect("addr").port();
         drop(listener);
-        if port == 8788 {
-            return;
-        }
         let (prio_tx, prio_rx) = std::sync::mpsc::sync_channel::<Vec<u8>>(8);
         let (video_tx, _video_rx) = std::sync::mpsc::sync_channel::<Vec<u8>>(8);
         let streams: StreamMap = Arc::new(Mutex::new(HashMap::new()));
