@@ -198,7 +198,7 @@ class UsbPlayer(
                     }
                     if (running.get()) {
                         running.set(false)
-                        _event.value = StreamEvent.Disconnected("Host stopped or the stream ended")
+                        _event.value = StreamEvent.Disconnected(DisconnectKind.StreamEnded, "Host stopped or the stream ended")
                     }
                 }
             } catch (e: Exception) {
@@ -348,7 +348,7 @@ class UsbPlayer(
         running.set(false)
         openLatch?.countDown()
         if (_event.value is StreamEvent.Playing || _event.value is StreamEvent.Buffering) {
-            _event.value = StreamEvent.Disconnected("Host closed the USB video stream")
+            _event.value = StreamEvent.Disconnected(DisconnectKind.HostClosedSession, "Host closed the USB video stream")
         }
     }
 
@@ -362,7 +362,7 @@ class UsbPlayer(
                 if (android.os.SystemClock.elapsedRealtime() - last > STALL_TIMEOUT_MS) {
                     Log.w(TAG, "no video for ${STALL_TIMEOUT_MS}ms; treating as host disconnect")
                     running.set(false)
-                    _event.value = StreamEvent.Disconnected("Host stopped or the stream stalled")
+                    _event.value = StreamEvent.Disconnected(DisconnectKind.Stalled, "Host stopped or the stream stalled")
                     return@launch
                 }
             }

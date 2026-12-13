@@ -10,6 +10,7 @@ import com.orbiscreen.android.audio.MicStreamer
 import com.orbiscreen.android.data.PrefsStore
 import com.orbiscreen.android.input.InputDispatcher
 import com.orbiscreen.android.net.HostApi
+import com.orbiscreen.android.player.DisconnectKind
 import com.orbiscreen.android.player.IdrRequester
 import com.orbiscreen.android.player.PlayerHolder
 import com.orbiscreen.android.player.StreamEvent
@@ -367,7 +368,7 @@ class StreamViewModel(
                     healthFailures = 0
                     playerHolder.release()
                     _state.value = _state.value.copy(
-                        event = StreamEvent.Disconnected("Host daemon stopped or disconnected")
+                        event = StreamEvent.Disconnected(DisconnectKind.DaemonStopped, "Host daemon stopped or disconnected")
                     )
                 }
             }

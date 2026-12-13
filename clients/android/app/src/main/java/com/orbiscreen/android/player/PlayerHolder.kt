@@ -59,7 +59,16 @@ sealed interface StreamEvent {
     data object Buffering : StreamEvent
     data object Playing : StreamEvent
     data class Error(val code: Int, val message: String) : StreamEvent
-    data class Disconnected(val reason: String) : StreamEvent
+    data class Disconnected(val kind: DisconnectKind, val reason: String) : StreamEvent
+}
+
+enum class DisconnectKind {
+    HostClosedSession,
+    HostTimedOut,
+    DaemonStopped,
+    StreamEnded,
+    Stalled,
+    Other,
 }
 
 internal fun StreamEvent.isTerminalOrPlaying(): Boolean =
@@ -267,8 +276,8 @@ class PlayerHolder(
                     udpPlayer.event.collect { ev ->
                         if (ev is StreamEvent.Disconnected) {
                             when {
-                                ev.reason.contains("Host closed session") -> onUdpSessionClosed()
-                                ev.reason.contains("UDP host timed out") -> handleFailure(-1, ev.reason)
+                                ev.kind == DisconnectKind.HostClosedSession -> onUdpSessionClosed()
+                                ev.kind == DisconnectKind.HostTimedOut -> handleFailure(-1, ev.reason)
                                 else -> _event.value = ev
                             }
                         } else {
@@ -528,7 +537,7 @@ class PlayerHolder(
             if (!isHostAlive) {
                 reconnectJob?.cancel()
                 reconnectJob = null
-                _event.value = StreamEvent.Disconnected("Host daemon stopped or disconnected")
+                _event.value = StreamEvent.Disconnected(DisconnectKind.DaemonStopped, "Host daemon stopped or disconnected")
                 return@launch
             }
             if (retryCount >= maxRetries) {
@@ -772,13 +781,13 @@ class PlayerHolder(
     private fun onUdpSessionClosed() {
         val target = lastTarget
         if (target == null) {
-            _event.value = StreamEvent.Disconnected("Host closed session")
+            _event.value = StreamEvent.Disconnected(DisconnectKind.HostClosedSession, "Host closed session")
             return
         }
         scope.launch {
             val isHostAlive = checkHostAlive(target.host, target.port)
             if (!isHostAlive) {
-                _event.value = StreamEvent.Disconnected("Host daemon stopped or disconnected")
+                _event.value = StreamEvent.Disconnected(DisconnectKind.DaemonStopped, "Host daemon stopped or disconnected")
                 return@launch
             }
             retryCount = 0

@@ -185,8 +185,8 @@ class UdpPlayer(
         teardown(StreamEvent.Idle, sendBye)
     }
 
-    private fun fail(reason: String) {
-        teardown(StreamEvent.Disconnected(reason), sendBye = true)
+    private fun fail(reason: String, kind: DisconnectKind = DisconnectKind.Other) {
+        teardown(StreamEvent.Disconnected(kind, reason), sendBye = true)
     }
 
     private fun teardown(event: StreamEvent, sendBye: Boolean = true) {
@@ -241,7 +241,7 @@ class UdpPlayer(
             delay(500)
             if (System.currentTimeMillis() - lastHeardMs.get() > HOST_TIMEOUT_MS) {
                 Log.w(TAG, "host timed out")
-                fail("UDP host timed out")
+                fail("UDP host timed out", DisconnectKind.HostTimedOut)
                 return
             }
         }
@@ -317,7 +317,7 @@ class UdpPlayer(
             }
             Protocol.UDP_TYPE_BYE -> {
                 Log.i(TAG, "received BYE from host")
-                fail("Host closed session")
+                fail("Host closed session", DisconnectKind.HostClosedSession)
             }
             Protocol.UDP_TYPE_HELLO_ACK -> {}
             else -> {}
