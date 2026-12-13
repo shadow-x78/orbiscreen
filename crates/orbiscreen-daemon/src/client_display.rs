@@ -200,7 +200,10 @@ async fn handle_cmd(
             reply,
         } => {
             let (target_w, target_h) = target_resolution(cfg, width, height);
-            let target_refresh = refresh_hz.unwrap_or(cfg.refresh_hz).clamp(30, 240);
+            let target_refresh = refresh_hz.unwrap_or(cfg.refresh_hz).clamp(
+                orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ,
+                orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ,
+            );
             if let Some(ref k) = key {
                 if let Some((existing_id, existing_session)) = sessions
                     .iter_mut()
@@ -369,7 +372,10 @@ async fn handle_cmd(
                 let _ = reply.send(Err("unknown session".into()));
                 return;
             };
-            let new_refresh = refresh_hz.unwrap_or(cfg.refresh_hz).clamp(30, 240);
+            let new_refresh = refresh_hz.unwrap_or(cfg.refresh_hz).clamp(
+                orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ,
+                orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ,
+            );
             if old.info.width == width && old.info.height == height && old.refresh_hz == new_refresh
             {
                 let _ = reply.send(Ok(old.info.clone()));
@@ -578,8 +584,14 @@ async fn open_session(
     bitrate_kbps: Option<u32>,
     refresh_hz: u32,
 ) -> Result<Session, String> {
-    let width = width.clamp(320, 7680);
-    let height = height.clamp(240, 4320);
+    let width = width.clamp(
+        orbiscreen_core::DisplayConfig::MIN_WIDTH,
+        orbiscreen_core::DisplayConfig::MAX_WIDTH,
+    );
+    let height = height.clamp(
+        orbiscreen_core::DisplayConfig::MIN_HEIGHT,
+        orbiscreen_core::DisplayConfig::MAX_HEIGHT,
+    );
     let (description, names) = client_protocol_names(&name, key.as_deref());
     let spec = KwinVirtualSpec {
         width,

@@ -88,8 +88,8 @@ impl DisplayConfig {
     pub const MIN_HEIGHT: u32 = 240;
     pub const MAX_WIDTH: u32 = 7680;
     pub const MAX_HEIGHT: u32 = 4320;
-    pub const MIN_REFRESH_RATE_HZ: u32 = 1;
-    pub const MAX_REFRESH_RATE_HZ: u32 = 480;
+    pub const MIN_REFRESH_RATE_HZ: u32 = 30;
+    pub const MAX_REFRESH_RATE_HZ: u32 = 240;
 
     pub fn sanitize(&mut self) {
         self.width = self.width.clamp(Self::MIN_WIDTH, Self::MAX_WIDTH);
@@ -117,8 +117,8 @@ impl Default for EncodeConfig {
 }
 
 impl EncodeConfig {
-    pub const MIN_BITRATE_KBPS: u32 = 100;
-    pub const MAX_BITRATE_KBPS: u32 = 100_000;
+    pub const MIN_BITRATE_KBPS: u32 = 1_000;
+    pub const MAX_BITRATE_KBPS: u32 = 120_000;
 
     pub fn sanitize(&mut self) {
         self.bitrate_kbps = self
@@ -215,7 +215,10 @@ mdns_advertise = true
         let cfg = load_config(toml).expect("parse bad config");
         assert_eq!(cfg.display.width, DisplayConfig::MIN_WIDTH);
         assert_eq!(cfg.display.height, DisplayConfig::MIN_HEIGHT);
-        assert_eq!(cfg.display.refresh_rate_hz, 1);
+        assert_eq!(
+            cfg.display.refresh_rate_hz,
+            DisplayConfig::MIN_REFRESH_RATE_HZ
+        );
         assert_eq!(cfg.encode.bitrate_kbps, EncodeConfig::MAX_BITRATE_KBPS);
         assert_eq!(cfg.encode.preferred_encoder, "auto");
         assert_eq!(cfg.transport.signaling_port, 8788);

@@ -1008,21 +1008,34 @@ async fn api_session_open(
         .get("width")
         .and_then(|v| v.as_u64())
         .unwrap_or(u64::from(state.display_width))
-        .clamp(320, 7680) as u32;
+        .clamp(
+            u64::from(orbiscreen_core::DisplayConfig::MIN_WIDTH),
+            u64::from(orbiscreen_core::DisplayConfig::MAX_WIDTH),
+        ) as u32;
     let height = payload
         .get("height")
         .and_then(|v| v.as_u64())
         .unwrap_or(u64::from(state.display_height))
-        .clamp(240, 4320) as u32;
+        .clamp(
+            u64::from(orbiscreen_core::DisplayConfig::MIN_HEIGHT),
+            u64::from(orbiscreen_core::DisplayConfig::MAX_HEIGHT),
+        ) as u32;
 
     let bitrate_kbps = payload
         .get("bitrate_kbps")
         .and_then(|v| v.as_u64())
-        .map(|v| v.clamp(1_000, 120_000) as u32);
-    let refresh_hz = payload
-        .get("refresh_hz")
-        .and_then(|v| v.as_u64())
-        .map(|v| v.clamp(30, 240) as u32);
+        .map(|v| {
+            v.clamp(
+                u64::from(orbiscreen_core::EncodeConfig::MIN_BITRATE_KBPS),
+                u64::from(orbiscreen_core::EncodeConfig::MAX_BITRATE_KBPS),
+            ) as u32
+        });
+    let refresh_hz = payload.get("refresh_hz").and_then(|v| v.as_u64()).map(|v| {
+        v.clamp(
+            u64::from(orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ),
+            u64::from(orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ),
+        ) as u32
+    });
     let owner_id = supplied_credential
         .as_deref()
         .and_then(|c| state.pairing.verify(c))
@@ -1578,17 +1591,26 @@ async fn api_control(
                 .get("width")
                 .and_then(|v| v.as_u64())
                 .unwrap_or(1920)
-                .clamp(320, 7680) as u32;
+                .clamp(
+                    u64::from(orbiscreen_core::DisplayConfig::MIN_WIDTH),
+                    u64::from(orbiscreen_core::DisplayConfig::MAX_WIDTH),
+                ) as u32;
             let height = payload
                 .get("height")
                 .and_then(|v| v.as_u64())
                 .unwrap_or(1080)
-                .clamp(240, 4320) as u32;
+                .clamp(
+                    u64::from(orbiscreen_core::DisplayConfig::MIN_HEIGHT),
+                    u64::from(orbiscreen_core::DisplayConfig::MAX_HEIGHT),
+                ) as u32;
             let fps = payload
                 .get("fps")
                 .and_then(|v| v.as_u64())
                 .unwrap_or(60)
-                .clamp(30, 240) as u32;
+                .clamp(
+                    u64::from(orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ),
+                    u64::from(orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ),
+                ) as u32;
             info!("host control: requested resolution change to {width}x{height}@{fps}Hz");
             if let Some(ctl) = &state.displays {
                 let mut session = payload

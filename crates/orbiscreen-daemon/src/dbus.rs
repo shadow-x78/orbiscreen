@@ -285,9 +285,18 @@ impl OrbiscreenDbusServer {
     }
 
     async fn apply_resolution(&self, width: u32, height: u32, fps: u32) -> String {
-        let width = width.clamp(320, 7680);
-        let height = height.clamp(240, 4320);
-        let fps = fps.clamp(30, 240);
+        let width = width.clamp(
+            orbiscreen_core::DisplayConfig::MIN_WIDTH,
+            orbiscreen_core::DisplayConfig::MAX_WIDTH,
+        );
+        let height = height.clamp(
+            orbiscreen_core::DisplayConfig::MIN_HEIGHT,
+            orbiscreen_core::DisplayConfig::MAX_HEIGHT,
+        );
+        let fps = fps.clamp(
+            orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ,
+            orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ,
+        );
 
         if let Ok(mut cfg) = self.handles.config.write() {
             cfg.display.width = width;

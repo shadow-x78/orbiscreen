@@ -1436,6 +1436,12 @@ fn resolve_client_dir() -> PathBuf {
 
 fn load_or_create_token() -> String {
     let token_path = orbiscreen_core::default_token_path();
+    if let Ok(existing) = std::fs::read_to_string(&token_path) {
+        let existing = existing.trim().to_string();
+        if existing.len() >= 32 {
+            return existing;
+        }
+    }
     let t = orbiscreen_transport::generate_token();
     if let Some(parent) = token_path.parent() {
         if let Err(e) = std::fs::create_dir_all(parent) {
@@ -3233,72 +3239,8 @@ async fn run_start(
         }
     });
 
-    let client_dir = std::env::var_os("ORBISCREEN_CLIENT_DIR")
-        .map(PathBuf::from)
-        .filter(|p| p.exists())
-        .or_else(|| {
-            if std::env::var_os("ORBISCREEN_CLIENT_DIR").is_some() {
-                warn!("ORBISCREEN_CLIENT_DIR does not exist; falling back to defaults");
-            }
-            let mut paths = vec![
-                std::env::current_dir()
-                    .unwrap_or_default()
-                    .join("clients")
-                    .join("web"),
-                PathBuf::from("/usr/share/orbiscreen/client"),
-                PathBuf::from("/app/share/orbiscreen/client"),
-            ];
-            if let Ok(home) = std::env::var("HOME") {
-                paths.insert(
-                    1,
-                    PathBuf::from(home).join(".local/share/orbiscreen/client"),
-                );
-            }
-            paths.into_iter().find(|p| p.exists())
-        })
-        .unwrap_or_else(|| PathBuf::from("clients/web"));
-    let token_path = orbiscreen_core::default_token_path();
-    let saved_token = std::fs::read_to_string(&token_path)
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| s.len() >= 32);
-    let token_to_use = saved_token.unwrap_or_else(|| {
-        let t = orbiscreen_transport::generate_token();
-        if let Some(parent) = token_path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt as _;
-                let _ = std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700));
-            }
-        }
-        #[cfg(unix)]
-        {
-            use std::io::Write as _;
-            use std::os::unix::fs::OpenOptionsExt as _;
-            if let Ok(mut file) = std::fs::OpenOptions::new()
-                .create(true)
-                .write(true)
-                .truncate(true)
-                .mode(0o600)
-                .open(&token_path)
-            {
-                let _ = file.write_all(t.as_bytes());
-            }
-        }
-        #[cfg(not(unix))]
-        {
-            let _ = std::fs::write(&token_path, &t);
-        }
-        t
-    });
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        if token_path.exists() {
-            let _ = std::fs::set_permissions(&token_path, std::fs::Permissions::from_mode(0o600));
-        }
-    }
+    let client_dir = resolve_client_dir();
+    let token_to_use = load_or_create_token();
 
     let transport = Transport::with_token(
         ServerConfig {
