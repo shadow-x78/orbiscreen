@@ -1,6 +1,7 @@
 
 package com.orbiscreen.android.player
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -49,6 +50,22 @@ class H264Test {
         val pps = withStart(byteArrayOf(0x68, 0xEE.toByte(), 0x3C))
         val idr = withStart(byteArrayOf(0x65, 0x88.toByte()))
         assertEquals(FrameKind.I, H264.classifyAccessUnit(sps + pps + idr))
+    }
+
+    @Test
+    fun parameterSetsAreExtractedWithStartCodes() {
+        val sps = withStart(byteArrayOf(0x67, 0x64, 0x00, 0x28))
+        val pps = withStart(byteArrayOf(0x68, 0xEE.toByte(), 0x3C))
+        val idr = withStart(byteArrayOf(0x65, 0x88.toByte()))
+        val (foundSps, foundPps) = H264.extractParameterSets(sps + pps + idr, null, null)
+        assertArrayEquals(sps, foundSps)
+        assertArrayEquals(pps, foundPps)
+    }
+
+    @Test
+    fun stripStartCodeLeavesTheNalPayload() {
+        val nal = byteArrayOf(0x67, 0x64)
+        assertArrayEquals(nal, H264.stripStartCode(withStart(nal)))
     }
 
     @Test

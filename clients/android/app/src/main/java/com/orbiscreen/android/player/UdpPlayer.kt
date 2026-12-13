@@ -393,25 +393,9 @@ class UdpPlayer(
     }
 
     private fun extractSpsPps(au: ByteArray) {
-        var i = 0
-        while (i + 4 < au.size) {
-            val sc = startCodeLen(au, i) ?: break
-            val nalStart = i + sc
-            var next = nalStart
-            while (next < au.size) {
-                val n = startCodeLen(au, next)
-                if (n != null && next > nalStart) break
-                next++
-            }
-            val nal = au.copyOfRange(nalStart, next.coerceAtMost(au.size))
-            if (nal.isNotEmpty()) {
-                when (nal[0].toInt() and 0x1F) {
-                    7 -> sps = withStartCode(nal)
-                    8 -> pps = withStartCode(nal)
-                }
-            }
-            i = next
-        }
+        val (s, p) = H264.extractParameterSets(au, sps, pps)
+        sps = s
+        pps = p
     }
 
     @Synchronized
@@ -517,8 +501,8 @@ class UdpPlayer(
         pps0: ByteArray,
         surf: Surface,
     ): MediaCodec {
-        val spsNo = stripStartCode(sps0)
-        val ppsNo = stripStartCode(pps0)
+        val spsNo = H264.stripStartCode(sps0)
+        val ppsNo = H264.stripStartCode(pps0)
         if (codecKind != "sw" && !forceSoftware) {
             val variants = listOf(
                 Triple("hw", sps0 to pps0, true),
@@ -620,21 +604,6 @@ class UdpPlayer(
             }
         }
         return null
-    }
-
-    private fun stripStartCode(nal: ByteArray): ByteArray {
-        var i = 0
-        if (nal.size >= 4 &&
-            nal[0] == 0.toByte() && nal[1] == 0.toByte() &&
-            nal[2] == 0.toByte() && nal[3] == 1.toByte()
-        ) {
-            i = 4
-        } else if (nal.size >= 3 &&
-            nal[0] == 0.toByte() && nal[1] == 0.toByte() && nal[2] == 1.toByte()
-        ) {
-            i = 3
-        }
-        return if (i == 0) nal else nal.copyOfRange(i, nal.size)
     }
 
     @Synchronized
@@ -801,13 +770,6 @@ class UdpPlayer(
                 x = x ushr 8
             }
         }
-        fun startCodeLen(d: ByteArray, i: Int): Int? {
-            if (i + 3 < d.size && d[i] == 0.toByte() && d[i + 1] == 0.toByte() && d[i + 2] == 1.toByte()) return 3
-            if (i + 4 < d.size && d[i] == 0.toByte() && d[i + 1] == 0.toByte() && d[i + 2] == 0.toByte() && d[i + 3] == 1.toByte()) return 4
-            return null
-        }
-        fun withStartCode(nal: ByteArray): ByteArray =
-            byteArrayOf(0, 0, 0, 1) + nal
         fun seqDelta(cur: Int, prev: Int): Int = (cur - prev) and 0xFFFF
     }
 }

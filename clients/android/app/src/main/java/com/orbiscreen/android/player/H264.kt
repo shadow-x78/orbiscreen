@@ -83,7 +83,7 @@ object H264 {
         return if (o == out.size) out else out.copyOf(o)
     }
 
-    private fun startCodeLen(d: ByteArray, i: Int): Int? {
+    internal fun startCodeLen(d: ByteArray, i: Int): Int? {
         if (i + 3 < d.size && d[i] == 0.toByte() && d[i + 1] == 0.toByte() && d[i + 2] == 1.toByte()) {
             return 3
         }
@@ -96,6 +96,31 @@ object H264 {
             return 4
         }
         return null
+    }
+
+    internal fun withStartCode(nal: ByteArray): ByteArray = byteArrayOf(0, 0, 0, 1) + nal
+
+    internal fun stripStartCode(nal: ByteArray): ByteArray {
+        val n = startCodeLen(nal, 0) ?: return nal
+        return nal.copyOfRange(n, nal.size)
+    }
+
+    internal fun extractParameterSets(
+        au: ByteArray,
+        initialSps: ByteArray?,
+        initialPps: ByteArray?,
+    ): Pair<ByteArray?, ByteArray?> {
+        var sps = initialSps
+        var pps = initialPps
+        forEachNal(au) { nal ->
+            if (nal.isNotEmpty()) {
+                when (nal[0].toInt() and 0x1F) {
+                    7 -> sps = withStartCode(nal)
+                    8 -> pps = withStartCode(nal)
+                }
+            }
+        }
+        return sps to pps
     }
 
     private class BitReader(private val data: ByteArray) {

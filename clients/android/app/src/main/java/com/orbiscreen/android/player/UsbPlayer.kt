@@ -411,25 +411,9 @@ class UsbPlayer(
     }
 
     private fun extractSpsPps(au: ByteArray) {
-        var i = 0
-        while (i + 4 < au.size) {
-            val sc = startCodeLen(au, i) ?: break
-            val nalStart = i + sc
-            var next = nalStart
-            while (next < au.size) {
-                val n = startCodeLen(au, next)
-                if (n != null && next > nalStart) break
-                next++
-            }
-            val nal = au.copyOfRange(nalStart, next.coerceAtMost(au.size))
-            if (nal.isNotEmpty()) {
-                when (nal[0].toInt() and 0x1F) {
-                    7 -> sps = withStartCode(nal)
-                    8 -> pps = withStartCode(nal)
-                }
-            }
-            i = next
-        }
+        val (s, p) = H264.extractParameterSets(au, sps, pps)
+        sps = s
+        pps = p
     }
 
     @Synchronized
@@ -515,8 +499,8 @@ class UsbPlayer(
 
     private fun createConfiguredCodec(sps0: ByteArray, pps0: ByteArray, surf: Surface): MediaCodec {
         logAvcCapabilities()
-        val spsNo = stripStartCode(sps0)
-        val ppsNo = stripStartCode(pps0)
+        val spsNo = H264.stripStartCode(sps0)
+        val ppsNo = H264.stripStartCode(pps0)
         val variants: List<Triple<String, Pair<ByteArray, ByteArray>, Boolean>> = listOf(
             Triple("hw", sps0 to pps0, true),
             Triple("hw-plain", sps0 to pps0, false),
@@ -638,21 +622,6 @@ class UsbPlayer(
         }
     }
 
-    private fun stripStartCode(nal: ByteArray): ByteArray {
-        var i = 0
-        if (nal.size >= 4 &&
-            nal[0] == 0.toByte() && nal[1] == 0.toByte() &&
-            nal[2] == 0.toByte() && nal[3] == 1.toByte()
-        ) {
-            i = 4
-        } else if (nal.size >= 3 &&
-            nal[0] == 0.toByte() && nal[1] == 0.toByte() && nal[2] == 1.toByte()
-        ) {
-            i = 3
-        }
-        return if (i == 0) nal else nal.copyOfRange(i, nal.size)
-    }
-
     private fun avcFormat(
         w: Int,
         h: Int,
@@ -710,26 +679,6 @@ class UsbPlayer(
         drainThread = null
         try { c?.stop() } catch (_: Exception) {}
         try { c?.release() } catch (_: Exception) {}
-    }
-
-    private fun startCodeLen(au: ByteArray, i: Int): Int? {
-        if (i + 3 < au.size && au[i] == 0.toByte() && au[i + 1] == 0.toByte() && au[i + 2] == 1.toByte()) {
-            return 3
-        }
-        if (i + 4 < au.size &&
-            au[i] == 0.toByte() && au[i + 1] == 0.toByte() &&
-            au[i + 2] == 0.toByte() && au[i + 3] == 1.toByte()
-        ) {
-            return 4
-        }
-        return null
-    }
-
-    private fun withStartCode(nal: ByteArray): ByteArray {
-        val out = ByteArray(4 + nal.size)
-        out[3] = 1
-        System.arraycopy(nal, 0, out, 4, nal.size)
-        return out
     }
 
     private companion object {
