@@ -62,11 +62,7 @@ rustPlatform.buildRustPackage rec {
     install -Dm755 target/release/orbiscreen "$out/bin/orbiscreen"
     install -Dm755 build-gui/orbiscreen-gui "$out/bin/orbiscreen-gui"
 
-    install -d "$out/share/orbiscreen/client/fonts"
-    for file in index.html style.css app.js protocol.js annexb.js stats.js favicon.svg favicon.png apple-touch-icon.png; do
-      install -m644 "clients/web/$file" "$out/share/orbiscreen/client/$file"
-    done
-    install -m644 clients/web/fonts/*.ttf "$out/share/orbiscreen/client/fonts/"
+    scripts/stage-web-client.sh "$out/share/orbiscreen/client"
 
     install -Dm644 data/com.orbiscreen.host.desktop "$out/share/applications/com.orbiscreen.host.desktop"
     install -Dm644 data/com.orbiscreen.host.metainfo.xml \
