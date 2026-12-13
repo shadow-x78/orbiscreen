@@ -101,7 +101,7 @@ class UsbPlayer(
         synchronized(sentQueue) { sentQueue.clear() }
     }
 
-    fun start(sessionId: String?, width: Int, height: Int): Boolean {
+    fun start(sessionId: String?, width: Int, height: Int, seededOffsetNs: Long? = null): Boolean {
         prepareStart(width, height)
         aoaMode = true
         val latch = CountDownLatch(1)
@@ -118,11 +118,15 @@ class UsbPlayer(
             stop()
             return false
         }
+        if (seededOffsetNs != null) {
+            clockOffsetNs = seededOffsetNs
+            stats.clockOffsetNs = seededOffsetNs
+        }
         val hostNs = openAck.get()
         if (hostNs != Long.MIN_VALUE) {
             val now = System.currentTimeMillis() * 1_000_000L
             synchronized(this) {
-                if (clockSampleCount == 0) {
+                if (clockSampleCount == 0 && seededOffsetNs == null) {
                     clockOffsetNs = AoaFrames.clockOffsetNs(hostNs, t0, now)
                     stats.clockOffsetNs = clockOffsetNs
                 }
@@ -143,8 +147,13 @@ class UsbPlayer(
         session: String?,
         width: Int,
         height: Int,
+        seededOffsetNs: Long? = null,
     ): Boolean {
         prepareStart(width, height)
+        if (seededOffsetNs != null) {
+            clockOffsetNs = seededOffsetNs
+            stats.clockOffsetNs = seededOffsetNs
+        }
         aoaMode = false
         running.set(true)
         val url = StringBuilder("http://$host:$port/au")

@@ -211,6 +211,29 @@ class HostApi {
         }
     }
 
+    suspend fun clockOffset(host: String, port: Int): Long? = withContext(Dispatchers.IO) {
+        withTimeoutOrNull(800) {
+            try {
+                val t0 = System.currentTimeMillis() * 1_000_000L
+                val req = Request.Builder()
+                    .url(HostSpec.of(host, port).httpUrl(Protocol.PATH_CLOCK))
+                    .cacheControl(okhttp3.CacheControl.FORCE_NETWORK)
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@withTimeoutOrNull null
+                    val body = readBoundedBody(resp) ?: return@withTimeoutOrNull null
+                    val hostNs = JSONObject(body).optLong("host_ns", 0L)
+                    if (hostNs <= 0L) return@withTimeoutOrNull null
+                    val now = System.currentTimeMillis() * 1_000_000L
+                    hostNs + (now - t0) / 2 - now
+                }
+            } catch (e: Exception) {
+                Log.v(TAG, "clock failed: ${e.message}")
+                null
+            }
+        }
+    }
+
     suspend fun openSession(
         host: String,
         port: Int,

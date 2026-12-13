@@ -243,6 +243,11 @@ class PlayerHolder(
         } catch (_: Exception) {
             null
         }
+        val clockOffsetNs = try {
+            com.orbiscreen.android.net.HostApi().clockOffset(host, port)
+        } catch (_: Exception) {
+            null
+        }
         val streamW = session?.width ?: info?.width ?: 1920
         val streamH = session?.height ?: info?.height ?: 1080
         val aoaProxy = com.orbiscreen.android.net.UsbLoopback.isAccessoryProxy(
@@ -296,7 +301,7 @@ class PlayerHolder(
             val started = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 val aoa = com.orbiscreen.android.usb.UsbAccessoryManager.isAoaActive
                 val native = if (aoa) {
-                    usb.start(session?.id, streamW, streamH)
+                    usb.start(session?.id, streamW, streamH, clockOffsetNs)
                 } else {
                     false
                 }
@@ -304,7 +309,7 @@ class PlayerHolder(
                     android.util.Log.i("OrbiPlayer", "USB Annex-B player started kind=Aoa")
                     true
                 } else if (aoa) {
-                    val http = usb.startHttp(host, port, token, session?.id, streamW, streamH)
+                    val http = usb.startHttp(host, port, token, session?.id, streamW, streamH, clockOffsetNs)
                     if (http) {
                         android.util.Log.i("OrbiPlayer", "USB Annex-B player started kind=HttpAu")
                     }
@@ -335,7 +340,7 @@ class PlayerHolder(
             au.onResolutionFallback = { w, h -> onResolutionFallback?.invoke(w, h) }
             au.overLan = true
             val started = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                au.startHttp(host, port, token, session?.id, streamW, streamH)
+                au.startHttp(host, port, token, session?.id, streamW, streamH, clockOffsetNs)
             }
             if (started) {
                 android.util.Log.i("OrbiPlayer", "LAN Annex-B player started kind=HttpAu")

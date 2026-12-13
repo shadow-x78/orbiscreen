@@ -550,6 +550,7 @@ fn build_router(state: AppState) -> Router {
         .route("/", get(root_handler))
         .route("/health", get(health_handler))
         .route("/api/info", get(api_info))
+        .route("/api/clock", get(api_clock))
         .route("/client/config.json", get(client_config))
         .nest_service("/client", ServeDir::new(&state.config.client_web_dir))
         .with_state(state)
@@ -803,6 +804,10 @@ async fn auth_check(
         "unauthorized",
     )
         .into_response()
+}
+
+async fn api_clock() -> impl IntoResponse {
+    Json(serde_json::json!({ "host_ns": now_ns() }))
 }
 
 async fn api_info(State(state): State<AppState>) -> impl IntoResponse {
@@ -2933,6 +2938,7 @@ mod tests {
             "/api/pair/status",
             "/health",
             "/api/info",
+            "/api/clock",
         ] {
             let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", port))
                 .await
@@ -2990,6 +2996,7 @@ mod tests {
         for path in [
             "/health",
             "/api/info",
+            "/api/clock",
             "/client/index.html",
             "/client/app.js",
         ] {
