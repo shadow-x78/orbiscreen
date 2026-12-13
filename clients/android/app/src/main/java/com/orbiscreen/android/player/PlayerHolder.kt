@@ -120,6 +120,7 @@ class PlayerHolder(
     )
 
     private var reconnectJob: Job? = null
+    private var eventCollectorJob: Job? = null
     private var reconnectDelayMs = 1_000L
     private var retryCount = 0
     private val maxRetries = 3
@@ -267,17 +268,11 @@ class PlayerHolder(
                 _usb.value = null
                 _player.value = null
                 startAudio(host, port, token, session, identityKey, wifi = true)
-                scope.launch {
-                    udpPlayer.event.collect { ev ->
-                        if (ev is StreamEvent.Disconnected) {
-                            when {
-                                ev.kind == DisconnectKind.HostClosedSession -> onUdpSessionClosed()
-                                ev.kind == DisconnectKind.HostTimedOut -> handleFailure(-1, ev.reason)
-                                else -> _event.value = ev
-                            }
-                        } else {
-                            _event.value = ev
-                        }
+                collectEvents(udpPlayer.event) { ev ->
+                    when {
+                        ev.kind == DisconnectKind.HostClosedSession -> onUdpSessionClosed()
+                        ev.kind == DisconnectKind.HostTimedOut -> handleFailure(-1, ev.reason)
+                        else -> _event.value = ev
                     }
                 }
                 return null
@@ -327,9 +322,7 @@ class PlayerHolder(
                 _usb.value = usb
                 _udp.value = null
                 _player.value = null
-                scope.launch {
-                    usb.event.collect { ev -> _event.value = ev }
-                }
+                collectEvents(usb.event)
                 startAudio(host, port, token, session, identityKey)
                 return null
             }
@@ -357,9 +350,7 @@ class PlayerHolder(
                 _udp.value = null
                 _player.value = null
                 startAudio(host, port, token, session, identityKey, wifi = true)
-                scope.launch {
-                    au.event.collect { ev -> _event.value = ev }
-                }
+                collectEvents(au.event)
                 return null
             }
             android.util.Log.w("OrbiPlayer", "LAN /au failed; falling back to MPEG-TS")
@@ -819,8 +810,26 @@ class PlayerHolder(
         shutdownHttpClient()
     }
 
+    private fun collectEvents(
+        flow: kotlinx.coroutines.flow.StateFlow<StreamEvent>,
+        onDisconnected: ((StreamEvent.Disconnected) -> Unit)? = null,
+    ) {
+        eventCollectorJob?.cancel()
+        eventCollectorJob = scope.launch {
+            flow.collect { ev ->
+                if (ev is StreamEvent.Disconnected && onDisconnected != null) {
+                    onDisconnected(ev)
+                } else {
+                    _event.value = ev
+                }
+            }
+        }
+    }
+
     private fun releaseInternal() {
         stopAudio()
+        eventCollectorJob?.cancel()
+        eventCollectorJob = null
         bufferingWatchdogJob?.cancel()
         bufferingWatchdogJob = null
         _udp.value?.stop()
