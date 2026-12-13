@@ -740,7 +740,7 @@ class PlayerHolder(
                 val player = audioPlayer ?: continue
                 if (player.playbackState != Player.STATE_READY) continue
                 val videoPresentedNs = stats.lastPresentedSentNs
-                if (_udp.value == null || videoPresentedNs <= 0L) {
+                if (videoPresentedNs <= 0L) {
                     val liveOffset = player.currentLiveOffset
                     if (liveOffset != C.TIME_UNSET && liveOffset > 350) {
                         player.seekTo(player.currentPosition + (liveOffset - 150))

@@ -59,6 +59,8 @@ class StreamStats(
             presentedSentLocal = false
             livePtsOriginUs = Long.MIN_VALUE
             liveWallOriginMs = 0L
+            clockOffsetNs = 0L
+            decoderState = ""
         }
     }
 
