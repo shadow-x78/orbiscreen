@@ -24,8 +24,12 @@ metadata.
 
 The manifest targets `org.kde.Platform` 6.11 and builds both the daemon and the
 Qt control panel against the runtime. `cargo-sources.json` vendors every crate
-from `Cargo.lock`, so the build is offline. The Flatpak-aware autostart is in
-v0.49.2, so the manifest needs no patch.
+from `Cargo.lock`, so the build is offline.
+
+The manifest currently pins `v0.48.7`. Updating its `tag`/`commit` to the current
+release is a manual submitter step: Flathub's policy forbids AI agents from
+editing the submission manifest. Rebuild after that update to pick up the
+v0.49.2 daemon, GUI, autostart and metadata.
 
 Requirements and caveats:
 
