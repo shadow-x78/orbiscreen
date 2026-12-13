@@ -311,62 +311,45 @@ object UsbAccessoryManager {
             accLen += bytesRead
 
             var offset = 0
-            while (accLen - offset >= FRAME_HEADER_LEN) {
-                val streamId = (((accBuf[offset].toInt() and 0xFF) shl 8) or (accBuf[offset + 1].toInt() and 0xFF)).toShort()
-                val flags = accBuf[offset + 2]
-                val payloadLen = ((accBuf[offset + 3].toInt() and 0xFF) shl 8) or (accBuf[offset + 4].toInt() and 0xFF)
-                val totalFrameLen = FRAME_HEADER_LEN + payloadLen
-
-                if (accLen - offset < totalFrameLen) break
-
-                if ((flags.toInt() and FRAME_FLAG_RESET.toInt()) != 0) {
-                    stopAccessory()
-                    break
-                }
-
-                if ((flags.toInt() and FRAME_FLAG_CLOCK.toInt()) != 0) {
-                    if (payloadLen == 8) {
-                        val clock = ByteArray(8)
-                        System.arraycopy(accBuf, offset + FRAME_HEADER_LEN, clock, 0, 8)
-                        AoaFrames.decodeOpenAck(clock)?.let { videoSink?.onHostClock(it) }
+            while (true) {
+                val (frame, used) = AoaFrames.parse(accBuf, offset, accLen - offset) ?: break
+                when {
+                    frame.isReset -> {
+                        stopAccessory()
+                        break
                     }
-                } else if ((flags.toInt() and FRAME_FLAG_VIDEO.toInt()) != 0) {
-                    val sink = videoSink
-                    when {
-                        (flags.toInt() and FRAME_FLAG_OPEN.toInt()) != 0 -> {
-                            if (payloadLen == 8) {
-                                var hostNs = 0L
-                                var shift = 0
-                                for (i in 0 until 8) {
-                                    hostNs = hostNs or ((accBuf[offset + FRAME_HEADER_LEN + i].toLong() and 0xffL) shl shift)
-                                    shift += 8
-                                }
-                                sink?.onVideoOpenAck(hostNs)
+                    frame.isClock -> {
+                        if (frame.payload.size == 8) {
+                            AoaFrames.decodeOpenAck(frame.payload)?.let { videoSink?.onHostClock(it) }
+                        }
+                    }
+                    frame.isVideo -> {
+                        val sink = videoSink
+                        when {
+                            frame.isVideoOpen -> AoaFrames.decodeOpenAck(frame.payload)?.let {
+                                sink?.onVideoOpenAck(it)
+                            }
+                            frame.isVideoClose -> sink?.onVideoClose()
+                            frame.payload.isNotEmpty() -> sink?.onVideoPayload(frame.payload)
+                        }
+                    }
+                    (frame.flags and FRAME_FLAG_DATA.toInt()) != 0 && frame.payload.isNotEmpty() -> {
+                        val sock = activeStreams[frame.streamId]
+                        if (sock != null && !sock.isClosed) {
+                            try {
+                                sock.getOutputStream().write(frame.payload)
+                            } catch (_: Exception) {
+                                activeStreams.remove(frame.streamId)
+                                try { sock.close() } catch (_: Exception) {}
                             }
                         }
-                        (flags.toInt() and FRAME_FLAG_CLOSE.toInt()) != 0 -> sink?.onVideoClose()
-                        payloadLen > 0 -> {
-                            val copy = ByteArray(payloadLen)
-                            System.arraycopy(accBuf, offset + FRAME_HEADER_LEN, copy, 0, payloadLen)
-                            sink?.onVideoPayload(copy)
-                        }
                     }
-                } else if ((flags.toInt() and FRAME_FLAG_DATA.toInt()) != 0 && payloadLen > 0) {
-                    val sock = activeStreams[streamId]
-                    if (sock != null && !sock.isClosed) {
-                        try {
-                            sock.getOutputStream().write(accBuf, offset + FRAME_HEADER_LEN, payloadLen)
-                        } catch (_: Exception) {
-                            activeStreams.remove(streamId)
-                            try { sock.close() } catch (_: Exception) {}
-                        }
+                    (frame.flags and FRAME_FLAG_CLOSE.toInt()) != 0 -> {
+                        val sock = activeStreams.remove(frame.streamId)
+                        try { sock?.close() } catch (_: Exception) {}
                     }
-                } else if ((flags.toInt() and FRAME_FLAG_CLOSE.toInt()) != 0) {
-                    val sock = activeStreams.remove(streamId)
-                    try { sock?.close() } catch (_: Exception) {}
                 }
-
-                offset += totalFrameLen
+                offset += used
             }
 
             if (offset > 0) {
