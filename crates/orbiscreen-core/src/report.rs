@@ -52,6 +52,17 @@ pub struct DoctorReport {
     pub usb: UsbReport,
 }
 
+pub fn backend_label(id: &str) -> &'static str {
+    match id {
+        "kwin-virtual" | "kwin" => "KWin Virtual",
+        "wlr-virtual" | "wlr-screencopy" | "wlroots" => "wlroots",
+        "x11" => "X11",
+        "portal" | "wayland-portal" => "XDG Portal",
+        "evdi" => "EVdi",
+        _ => "Virtual",
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
 pub struct StatusReport {
