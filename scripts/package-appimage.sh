@@ -51,11 +51,7 @@ install -m755 target/release/orbiscreen "$APP/usr/bin/orbiscreen"
 if [ "$GUI_BUILT" = 1 ] && [ -f build-gui/orbiscreen-gui ]; then
     install -m755 build-gui/orbiscreen-gui "$APP/usr/bin/orbiscreen-gui"
 fi
-for f in index.html style.css app.js protocol.js annexb.js stats.js favicon.svg favicon.png apple-touch-icon.png; do
-    install -m644 "clients/web/$f" "$APP/usr/share/orbiscreen/client/$f"
-done
-install -m644 -D clients/web/fonts/noto_kufi_arabic_regular.ttf "$APP/usr/share/orbiscreen/client/fonts/noto_kufi_arabic_regular.ttf"
-install -m644 -D clients/web/fonts/noto_kufi_arabic_bold.ttf "$APP/usr/share/orbiscreen/client/fonts/noto_kufi_arabic_bold.ttf"
+scripts/stage-web-client.sh "$APP/usr/share/orbiscreen/client"
 
 # ── Runtime dependency helpers ──
 # Host libraries that must come from the target system. Everything else that the
