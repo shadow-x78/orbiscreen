@@ -139,3 +139,10 @@ Verification at the end of this pass:
 - Web tests pass (32), `gen-protocol --check`, `check-versions`, `check-comments` and `check-release-tag v0.49.1` pass.
 - Site build: 35 pages, 0 warnings, 0 errors.
 - The repository comment policy already rejects comments in code; no restating comments were left to remove. Tests added for ClockSync, VideoPump/IdrCoalescer, H264 helpers and token permissions; the test-only `httpsUrl` test and implementation were removed.
+
+## CVE scan and final E2E — 2026-12-13
+
+- CVE MCP 0.2.0: no known vulnerabilities in 1 root npm package, 11 site packages, 23 direct Rust crates or the Android Maven set. Full `cargo audit`: no vulnerabilities; only the allowed unmaintained `derivative` warning and yanked `serde` 1.0.229. Details in `cve-scan.md`.
+- Full host→app stream was tested with the connected PPA-LX2 (Android 10): mDNS found the host, pairing was approved, and the device displayed the host desktop. The running host was v0.48.8, so this validated the current app against the previous host build, not the current host source.
+- The on-device instrumentation test decodes an H.264 IDR through `AvcCodecConfig` and `AvcIo`; `StreamConnection` is implemented by both players and PlayerHolder has one active connection/stop path.
+- Remaining: Flatpak manifest tag/commit is manual by Flathub policy. The host should be rebuilt and restarted from the current source for a final host-side E2E before a Flathub submission.
