@@ -83,6 +83,16 @@ No account deletion flow is needed because there is no account and no server-sid
 - Phone screenshots: `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` and `2.png`
   (1080x1920)
 - Default listing language: English (United States). Add Arabic metadata separately if desired.
+- Category: **Tools** (Productivity is a reasonable alternative).
+- Contact email: `shadow-x7@red-shadows-rs.com`
+- Website: `https://orbiscreen.com`
+- Privacy policy: `https://orbiscreen.com/privacy`
+- The internal-test build currently shows `com.orbiscreen.android (unreviewed)` until the store
+  listing/App content review completes; this is expected for a new app.
+
+When installing the Play internal-test build on a device that has the GitHub/debug APK, uninstall
+`com.orbiscreen.android` first: the debug build is signed with the debug key, while the Play build
+uses the upload/app-signing identity. Local app data is removed by the uninstall.
 
 ## Play App Signing
 
