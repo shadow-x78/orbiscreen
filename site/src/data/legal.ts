@@ -374,6 +374,7 @@ export const privacyPage: Record<Lang, SimplePage> = {
           'Browser to the Cloudflare edge to a static asset from Cloudflare Pages. Cloudflare records the request metadata described above.',
           'Host to your LAN to the Android or browser client. No project server is involved.',
           'Host to the GitHub releases endpoint, only for the update check, unless you disable it.',
+          'Optional Host microphone: device microphone to the paired Linux host over USB. No project server, storage, or analytics.',
         ],
       },
       {
@@ -385,7 +386,13 @@ export const privacyPage: Record<Lang, SimplePage> = {
       {
         title: 'Android client permissions',
         body: [
-          'The Android client asks for network access for streaming and LAN discovery, and the battery-optimization exemption so a session can stay alive when you grant it. The GitHub build also declares the install-packages permission for an update APK you choose yourself; the F-Droid build removes that permission and the in-app update check. It does not request contacts, location, camera, microphone, storage, or notification access.',
+          'The Android client asks for network access for streaming and local discovery, Wi-Fi multicast for discovery, and the optional microphone permission for the Host microphone feature. When you enable that feature, the device microphone is sent to your paired Linux host over USB; it is not sent to the project, stored, or used for analytics. The GitHub build also declares the battery-optimization exemption and install-packages permission; the F-Droid build removes the install-packages permission and the in-app update check. The app does not request contacts, location, camera, storage, or notification access.',
+        ],
+      },
+      {
+        title: 'Host microphone (optional)',
+        body: [
+          'The Host microphone setting is off by default. If you turn it on, Android asks for RECORD_AUDIO and the app streams microphone audio only to the Linux host you paired with, over USB. The audio is not sent to the Orbiscreen project, not stored by the app, and not used for advertising or analytics. Turning the setting off or revoking the permission stops the capture.',
         ],
       },
       {
@@ -442,6 +449,7 @@ export const privacyPage: Record<Lang, SimplePage> = {
           'المتصفح إلى حافة Cloudflare إلى ملف ثابت من Cloudflare Pages. وتسجل Cloudflare بيانات الطلب المذكورة أعلاه.',
           'المضيف إلى شبكتك المحلية إلى عميل Android أو المتصفح. ولا يشارك أي خادم تابع للمشروع.',
           'المضيف إلى نقطة إصدارات GitHub، لفحص التحديث فقط، ما لم تعطله.',
+          'ميكروفون المضيف الاختياري: من ميكروفون الجهاز إلى مضيف Linux المقترن عبر USB. بلا خادم للمشروع أو تخزين أو تحليلات.',
         ],
       },
       {
@@ -453,7 +461,13 @@ export const privacyPage: Record<Lang, SimplePage> = {
       {
         title: 'أذونات عميل Android',
         body: [
-          'يطلب عميل Android الوصول إلى الشبكة للبث واكتشاف الشبكة المحلية، وإعفاء تحسين البطارية لإبقاء الجلسة حية عند منحه. كما يعلن بناء GitHub إذن تثبيت الحزم لتحديث APK تختاره بنفسك؛ بينما يحذف بناء F-Droid هذا الإذن وفحص التحديث داخل التطبيق. ولا يطلب جهات الاتصال أو الموقع أو الكاميرا أو الميكروفون أو التخزين أو الإشعارات.',
+          'يطلب عميل Android الوصول إلى الشبكة للبث واكتشاف الشبكة المحلية، وبث Wi-Fi المتعدد للاكتشاف، وإذن الميكروفون الاختياري لميزة «ميكروفون المضيف». عند تفعيلها يُرسل ميكروفون الجهاز إلى مضيف Linux المقترن عبر USB فقط؛ ولا يُرسل إلى مشروع Orbiscreen ولا يُخزّن ولا يُستخدم للتحليلات. كما يعلن بناء GitHub إعفاء تحسين البطارية وإذن تثبيت الحزم؛ ويحذف F-Droid إذن تثبيت الحزم وفحص التحديث. ولا يطلب جهات الاتصال أو الموقع أو الكاميرا أو التخزين أو الإشعارات.',
+        ],
+      },
+      {
+        title: 'ميكروفون المضيف (اختياري)',
+        body: [
+          'إعداد «ميكروفون المضيف» متوقف افتراضياً. عند تفعيله يطلب Android إذن RECORD_AUDIO ويبث صوت الميكروفون فقط إلى مضيف Linux المقترن عبر USB. لا يُرسل الصوت إلى مشروع Orbiscreen ولا يُخزّن في التطبيق ولا يُستخدم للإعلانات أو التحليلات. إيقاف الإعداد أو سحب الإذن يوقف الالتقاط.',
         ],
       },
       {
