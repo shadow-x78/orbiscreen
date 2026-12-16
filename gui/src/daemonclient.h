@@ -35,6 +35,12 @@ public:
     void denyPairing(const QString &requestId);
     void revokePairing(const QString &clientId);
     void closeScreen(const QString &screenId);
+    void refreshProfiles();
+    void applyProfile(const QString &sessionId, const QString &profileId);
+    void saveCurrentProfile(const QString &sessionId, const QString &name, bool autoApply);
+    void createProfile(const QString &json);
+    void updateProfile(const QString &json);
+    void deleteProfile(const QString &profileId);
     void checkForUpdates();
 
     static QString token();
@@ -56,6 +62,9 @@ signals:
     void screensFailed(const QString &error);
     void pairingsReady(const QByteArray &payload);
     void pairingsFailed(const QString &error);
+    void profilesReady(const QByteArray &payload);
+    void profileActionFinished(const QString &message);
+    void profileActionFailed(const QString &error);
     void updateReady(const QString &current, const QString &latest, const QString &url,
                      bool available);
 
@@ -69,6 +78,8 @@ private:
     static QStringList detectLocalIps();
     void runAction(const QString &method, const QVariantList &arguments,
                    const QString &successMessage);
+    void runProfileAction(const QString &method, const QVariantList &arguments,
+                          const QString &successMessage);
 
     QDBusInterface *m_interface = nullptr;
     QTimer *m_pollTimer = nullptr;

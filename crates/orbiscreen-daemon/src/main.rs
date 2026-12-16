@@ -123,6 +123,11 @@ enum Command {
         #[command(subcommand)]
         action: Option<PairAction>,
     },
+    #[command(about = "Manage per-device display layout and mirror profiles")]
+    Profile {
+        #[command(subcommand)]
+        action: Option<ProfileAction>,
+    },
     #[command(about = "Run comprehensive system diagnostics and check compatibility")]
     Doctor {
         #[arg(long, help = "Output diagnostic report in JSON format")]
@@ -201,6 +206,67 @@ enum DisplayAction {
         height: Option<u32>,
         #[arg(long, help = "Refresh rate in Hz")]
         fps: Option<u32>,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum ProfileAction {
+    #[command(about = "List saved display profiles")]
+    List {
+        #[arg(long, help = "Output profile information in JSON format")]
+        json: bool,
+    },
+    #[command(about = "Apply a saved profile to an active display session")]
+    Apply {
+        #[arg(value_name = "PROFILE", help = "Profile id or name, or 'default'")]
+        profile: String,
+        #[arg(
+            long,
+            help = "Active session id or device key (optional when one session is active)"
+        )]
+        session: Option<String>,
+    },
+    #[command(about = "Save the current layout of the active virtual display as a profile")]
+    Save {
+        #[arg(value_name = "NAME", help = "New profile name")]
+        name: String,
+        #[arg(long, help = "Active session id or device key")]
+        session: Option<String>,
+        #[arg(
+            long,
+            help = "Do not apply this profile automatically for the current monitor layout"
+        )]
+        no_auto: bool,
+    },
+    #[command(about = "Create a mirror profile replicating a physical monitor")]
+    Mirror {
+        #[arg(value_name = "NAME", help = "New profile name")]
+        name: String,
+        #[arg(
+            long,
+            default_value = "primary",
+            help = "Source monitor: primary, output name or UUID"
+        )]
+        source: String,
+        #[arg(long, help = "Device key the profile belongs to")]
+        device: Option<String>,
+        #[arg(
+            long,
+            help = "Do not apply this profile automatically for the current monitor layout"
+        )]
+        no_auto: bool,
+    },
+    #[command(about = "Delete a saved profile")]
+    Delete {
+        #[arg(value_name = "PROFILE", help = "Profile id or name")]
+        profile: String,
+    },
+    #[command(about = "Rename a saved profile")]
+    Rename {
+        #[arg(value_name = "PROFILE", help = "Profile id or name")]
+        profile: String,
+        #[arg(value_name = "NAME", help = "New profile name")]
+        name: String,
     },
 }
 
@@ -503,6 +569,7 @@ async fn main() -> ExitCode {
         Some(Command::Display { action }) => run_display(&config_path, action).await,
         Some(Command::Devices { json }) => run_devices(json).await,
         Some(Command::Pair { action }) => run_pair(action).await,
+        Some(Command::Profile { action }) => run_profile(action).await,
         Some(Command::Doctor { json, fix, yes }) => {
             if fix {
                 run_doctor_fix(yes).await
@@ -1475,6 +1542,320 @@ async fn run_pair(action: Option<PairAction>) -> ExitCode {
     }
 }
 
+fn print_profile_failure(json: &str) -> ExitCode {
+    match serde_json::from_str::<serde_json::Value>(json) {
+        Ok(value) => {
+            let error = value["error"]
+                .as_str()
+                .unwrap_or("profile operation failed");
+            println!("{} {error}", ui::badge_warn());
+        }
+        Err(_) => println!("{} Unexpected daemon reply: {json}", ui::badge_warn()),
+    }
+    ExitCode::from(1)
+}
+
+async fn run_profile(action: Option<ProfileAction>) -> ExitCode {
+    let action = action.unwrap_or(ProfileAction::List { json: false });
+    let conn = match zbus::connection::Builder::session().build().await {
+        Ok(conn) => conn,
+        Err(e) => {
+            eprintln!("{} Cannot reach the session bus: {e}", ui::badge_warn());
+            return ExitCode::from(1);
+        }
+    };
+    match action {
+        ProfileAction::List { json } => match dbus::call_profile_list(&conn).await {
+            Ok(reply) => {
+                if json {
+                    println!("{reply}");
+                    return ExitCode::SUCCESS;
+                }
+                let Ok(value) = serde_json::from_str::<serde_json::Value>(&reply) else {
+                    println!("{reply}");
+                    return ExitCode::SUCCESS;
+                };
+                if value["ok"] != serde_json::Value::Bool(true) {
+                    return print_profile_failure(&reply);
+                }
+                if value["supported"] != serde_json::Value::Bool(true) {
+                    println!(
+                        "{} Display profiles require KDE Plasma Wayland per-client displays.",
+                        ui::badge_warn()
+                    );
+                    return ExitCode::from(1);
+                }
+                let profiles = value["profiles"].as_array().cloned().unwrap_or_default();
+                if profiles.is_empty() {
+                    println!("{} No display profiles saved.", ui::badge_info());
+                    println!("   Save the current layout with: orbiscreen profile save <name>");
+                    return ExitCode::SUCCESS;
+                }
+                let active = value["active"].as_array().cloned().unwrap_or_default();
+                println!("{} Display profiles:", ui::badge_info());
+                for profile in profiles {
+                    let id = profile["id"].as_str().unwrap_or("");
+                    let name = profile["name"].as_str().unwrap_or("Profile");
+                    let device = profile["device_label"]
+                        .as_str()
+                        .filter(|label| !label.is_empty())
+                        .or_else(|| profile["device_key"].as_str())
+                        .unwrap_or("device");
+                    let mode = profile["mode"].as_str().unwrap_or("extended");
+                    let width = profile["width"].as_u64().unwrap_or(0);
+                    let height = profile["height"].as_u64().unwrap_or(0);
+                    let refresh = profile["refresh_hz"].as_u64().unwrap_or(60);
+                    let auto = profile["auto_apply"].as_bool().unwrap_or(false);
+                    let is_active = active
+                        .iter()
+                        .any(|entry| entry["profile_id"].as_str() == Some(id));
+                    println!(
+                        "   {} {name} [{id}] — {device} · {mode} · {width}x{height}@{refresh}Hz{} {}",
+                        if is_active { "●" } else { "○" },
+                        if auto { "· auto" } else { "" },
+                        if is_active { "(active)" } else { "" },
+                    );
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                println!("{} Profiles call failed: {e}", ui::badge_warn());
+                ExitCode::from(1)
+            }
+        },
+        ProfileAction::Apply { profile, session } => {
+            let reply =
+                dbus::call_profile_apply(&conn, session.as_deref().unwrap_or(""), &profile).await;
+            match reply {
+                Ok(reply) => match serde_json::from_str::<serde_json::Value>(&reply) {
+                    Ok(value) if value["ok"] == serde_json::Value::Bool(true) => {
+                        let screen = &value["screen"];
+                        println!(
+                            "{} Profile applied: {}x{} on {}.",
+                            ui::badge_ok(),
+                            screen["width"].as_u64().unwrap_or(0),
+                            screen["height"].as_u64().unwrap_or(0),
+                            screen["connector"].as_str().unwrap_or("display")
+                        );
+                        ExitCode::SUCCESS
+                    }
+                    _ => print_profile_failure(&reply),
+                },
+                Err(e) => {
+                    println!("{} Apply profile failed: {e}", ui::badge_warn());
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ProfileAction::Save {
+            name,
+            session,
+            no_auto,
+        } => {
+            match dbus::call_profile_save(&conn, session.as_deref().unwrap_or(""), &name, !no_auto)
+                .await
+            {
+                Ok(reply) => match serde_json::from_str::<serde_json::Value>(&reply) {
+                    Ok(value) if value["ok"] == serde_json::Value::Bool(true) => {
+                        let profile = &value["profile"];
+                        println!(
+                            "{} Saved profile '{}' ({}).",
+                            ui::badge_ok(),
+                            profile["name"].as_str().unwrap_or(&name),
+                            profile["id"].as_str().unwrap_or("")
+                        );
+                        ExitCode::SUCCESS
+                    }
+                    _ => print_profile_failure(&reply),
+                },
+                Err(e) => {
+                    println!("{} Save profile failed: {e}", ui::badge_warn());
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ProfileAction::Mirror {
+            name,
+            source,
+            device,
+            no_auto,
+        } => {
+            let Ok(listing) = dbus::call_profile_list(&conn).await else {
+                println!("{} Could not query physical outputs.", ui::badge_warn());
+                return ExitCode::from(1);
+            };
+            let Ok(value) = serde_json::from_str::<serde_json::Value>(&listing) else {
+                return print_profile_failure(&listing);
+            };
+            if value["supported"] != serde_json::Value::Bool(true) {
+                println!(
+                    "{} Display profiles require KDE Plasma Wayland per-client displays.",
+                    ui::badge_warn()
+                );
+                return ExitCode::from(1);
+            }
+            let outputs = value["physical_outputs"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default();
+            let chosen = if source.eq_ignore_ascii_case("primary") {
+                outputs
+                    .iter()
+                    .find(|o| o["primary"] == serde_json::Value::Bool(true))
+            } else {
+                outputs.iter().find(|o| {
+                    o["name"].as_str() == Some(source.as_str())
+                        || o["uuid"].as_str() == Some(source.as_str())
+                })
+            };
+            let Some(chosen) = chosen else {
+                println!(
+                    "{} Physical output '{source}' was not found.",
+                    ui::badge_warn()
+                );
+                return ExitCode::from(1);
+            };
+            let output_name = chosen["name"].as_str().unwrap_or("primary").to_string();
+            let output_uuid = chosen["uuid"].as_str().map(str::to_string);
+            let active = value["active"].as_array().cloned().unwrap_or_default();
+            let device_key = match device {
+                Some(raw) => {
+                    if raw.starts_with("key:")
+                        || raw.starts_with("paired:")
+                        || raw.starts_with("name:")
+                    {
+                        raw
+                    } else {
+                        orbiscreen_core::profiles::normalize_device_key(Some(&raw), None, &raw)
+                    }
+                }
+                None => active
+                    .first()
+                    .and_then(|entry| entry["device_key"].as_str())
+                    .map(str::to_string)
+                    .unwrap_or_default(),
+            };
+            if device_key.is_empty() {
+                println!(
+                    "{} No active device found; pass --device <client key>.",
+                    ui::badge_warn()
+                );
+                return ExitCode::from(1);
+            }
+            let width = chosen["width"].as_u64().unwrap_or(1920) as u32;
+            let height = chosen["height"].as_u64().unwrap_or(1080) as u32;
+            let refresh = chosen["refresh_hz"].as_u64().map(|v| v as u32);
+            let draft = orbiscreen_core::profiles::DisplayProfileDraft {
+                name,
+                device_key,
+                device_label: String::new(),
+                mode: orbiscreen_core::profiles::ProfileMode::Mirror,
+                width: Some(width),
+                height: Some(height),
+                refresh_hz: refresh,
+                scale: None,
+                rotation: None,
+                placement: None,
+                mirror_source: Some(orbiscreen_core::profiles::OutputRef::new(
+                    output_name,
+                    output_uuid,
+                )),
+                auto_apply: !no_auto,
+                topology_fingerprint: value["topology_fingerprint"].as_str().map(str::to_string),
+            };
+            let payload = serde_json::to_string(&draft).unwrap_or_default();
+            match dbus::call_profile_create(&conn, &payload).await {
+                Ok(reply) => match serde_json::from_str::<serde_json::Value>(&reply) {
+                    Ok(value) if value["ok"] == serde_json::Value::Bool(true) => {
+                        let profile = &value["profile"];
+                        println!(
+                            "{} Created mirror profile '{}' ({}).",
+                            ui::badge_ok(),
+                            profile["name"].as_str().unwrap_or("profile"),
+                            profile["id"].as_str().unwrap_or("")
+                        );
+                        ExitCode::SUCCESS
+                    }
+                    _ => print_profile_failure(&reply),
+                },
+                Err(e) => {
+                    println!("{} Create profile failed: {e}", ui::badge_warn());
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ProfileAction::Delete { profile } => {
+            let id = match dbus::call_profile_list(&conn).await {
+                Ok(reply) => serde_json::from_str::<serde_json::Value>(&reply)
+                    .ok()
+                    .and_then(|value| {
+                        value["profiles"].as_array().and_then(|profiles| {
+                            profiles
+                                .iter()
+                                .find(|entry| {
+                                    entry["id"].as_str() == Some(profile.as_str())
+                                        || entry["name"].as_str() == Some(profile.as_str())
+                                })
+                                .and_then(|entry| entry["id"].as_str())
+                                .map(str::to_string)
+                        })
+                    })
+                    .unwrap_or(profile),
+                Err(_) => profile,
+            };
+            match dbus::call_profile_delete(&conn, &id).await {
+                Ok(reply) => match serde_json::from_str::<serde_json::Value>(&reply) {
+                    Ok(value) if value["ok"] == serde_json::Value::Bool(true) => {
+                        println!("{} Profile deleted.", ui::badge_ok());
+                        ExitCode::SUCCESS
+                    }
+                    _ => print_profile_failure(&reply),
+                },
+                Err(e) => {
+                    println!("{} Delete profile failed: {e}", ui::badge_warn());
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ProfileAction::Rename { profile, name } => {
+            let Ok(reply) = dbus::call_profile_list(&conn).await else {
+                println!("{} Could not list profiles.", ui::badge_warn());
+                return ExitCode::from(1);
+            };
+            let Ok(value) = serde_json::from_str::<serde_json::Value>(&reply) else {
+                return print_profile_failure(&reply);
+            };
+            let Some(mut entry) = value["profiles"].as_array().and_then(|profiles| {
+                profiles
+                    .iter()
+                    .find(|entry| {
+                        entry["id"].as_str() == Some(profile.as_str())
+                            || entry["name"].as_str() == Some(profile.as_str())
+                    })
+                    .cloned()
+            }) else {
+                println!("{} Profile '{profile}' was not found.", ui::badge_warn());
+                return ExitCode::from(1);
+            };
+            entry["name"] = serde_json::Value::String(name);
+            let payload = serde_json::to_string(&entry).unwrap_or_default();
+            match dbus::call_profile_update(&conn, &payload).await {
+                Ok(reply) => match serde_json::from_str::<serde_json::Value>(&reply) {
+                    Ok(value) if value["ok"] == serde_json::Value::Bool(true) => {
+                        println!("{} Profile renamed.", ui::badge_ok());
+                        ExitCode::SUCCESS
+                    }
+                    _ => print_profile_failure(&reply),
+                },
+                Err(e) => {
+                    println!("{} Rename profile failed: {e}", ui::badge_warn());
+                    ExitCode::from(1)
+                }
+            }
+        }
+    }
+}
+
 fn print_pair_unreachable(e: zbus::Error) -> ExitCode {
     let err_str = e.to_string();
     if err_str.contains("ServiceUnknown")
@@ -1583,6 +1964,7 @@ async fn run_start_per_client(
         default_height: cfg.display.height,
         stats: std::sync::Arc::clone(&stats),
         encoder_in_use: std::sync::Arc::clone(&encoder_in_use),
+        profiles_path: orbiscreen_core::paths::default_profiles_path(),
     });
 
     let (shutdown_tx, mut shutdown_rx) = tokio::sync::watch::channel(false);

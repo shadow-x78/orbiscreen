@@ -837,6 +837,25 @@ void MainWindow::connectSignals()
     connect(m_display, &DisplayPage::resolutionApplyRequested, this,
             &MainWindow::applyResolution);
     connect(m_display, &DisplayPage::autostartChanged, this, &MainWindow::applyAutostart);
+    connect(m_display, &DisplayPage::profilesRefreshRequested, m_client,
+            &DaemonClient::refreshProfiles);
+    connect(m_display, &DisplayPage::profileApplyRequested, m_client,
+            &DaemonClient::applyProfile);
+    connect(m_display, &DisplayPage::profileSaveRequested, m_client,
+            &DaemonClient::saveCurrentProfile);
+    connect(m_display, &DisplayPage::profileCreateRequested, m_client,
+            &DaemonClient::createProfile);
+    connect(m_display, &DisplayPage::profileDeleteRequested, m_client,
+            &DaemonClient::deleteProfile);
+    connect(m_client, &DaemonClient::profilesReady, m_display, &DisplayPage::setProfiles);
+    connect(m_client, &DaemonClient::profileActionFinished, this,
+            [this](const QString &message) {
+                showToast(message, Theme::Tone::Success);
+                m_client->refreshProfiles();
+                m_client->refreshScreens();
+            });
+    connect(m_client, &DaemonClient::profileActionFailed, this,
+            [this](const QString &error) { showToast(error, Theme::Tone::Danger); });
     connect(m_doctor, &DoctorPage::scanRequested, this, &MainWindow::scan);
     connect(m_doctor, &DoctorPage::fixRequested, this, &MainWindow::fix);
 

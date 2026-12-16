@@ -847,6 +847,9 @@ mod tests {
                             width: 640,
                             height: 480,
                             encoder: "test".into(),
+                            profile_id: None,
+                            profile_name: None,
+                            profile_mode: None,
                         },
                         video: video.subscribe(),
                     }))

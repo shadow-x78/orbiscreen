@@ -590,7 +590,15 @@ html, body {
 
 .chipsRow {
     display: flex;
-    gap: 6px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.profileHint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.72;
 }
 
 .chipBtn {

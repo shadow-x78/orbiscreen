@@ -28,6 +28,7 @@ private slots:
     void connectPageStates();
     void connectPageScreensAndPairings();
     void displayPageStates();
+    void displayProfilesCard();
     void doctorPageStates();
     void navTabsAndWordOwnership();
     void animationsSmoke();
@@ -231,6 +232,45 @@ void UiTests::displayPageStates()
     QCOMPARE(autoSpy.takeFirst().at(0).toBool(), false);
     page.setAutostart(true);
     QVERIFY(toggle->isChecked());
+}
+
+void UiTests::displayProfilesCard()
+{
+    DisplayPage page;
+    QSignalSpy applySpy(&page, &DisplayPage::profileApplyRequested);
+    QSignalSpy deleteSpy(&page, &DisplayPage::profileDeleteRequested);
+    const QByteArray catalog = QByteArrayLiteral(
+        "{\"ok\":true,\"supported\":true,\"topology_fingerprint\":\"abc\","
+        "\"profiles\":[{\"id\":\"p1\",\"name\":\"Portable\",\"device_key\":\"key:abcd\","
+        "\"device_label\":\"Tablet\",\"mode\":\"extended\",\"width\":1920,\"height\":1080,"
+        "\"refresh_hz\":60,\"auto_apply\":true,\"placement\":{\"reference\":{\"name\":\"eDP-1\"},\"offset_x\":1920,\"offset_y\":0}},"
+        "{\"id\":\"p2\",\"name\":\"Draw\",\"device_key\":\"key:abcd\",\"device_label\":\"Tablet\","
+        "\"mode\":\"mirror\",\"width\":1920,\"height\":1200,\"refresh_hz\":60,\"auto_apply\":false,"
+        "\"mirror_source\":{\"name\":\"eDP-1\"}}],"
+        "\"physical_outputs\":[{\"name\":\"eDP-1\",\"primary\":true,\"width\":1920,\"height\":1200}],"
+        "\"active\":[{\"session_id\":\"s1\",\"device_key\":\"key:abcd\",\"profile_id\":\"p1\","
+        "\"profile_name\":\"Portable\",\"profile_mode\":\"extended\"}]}");
+    page.setProfiles(catalog);
+    UiKit::OrbiButton *apply = buttonWithText(&page, QStringLiteral("Apply"));
+    UiKit::OrbiButton *remove = buttonWithText(&page, QStringLiteral("Delete"));
+    QVERIFY(apply != nullptr);
+    QVERIFY(remove != nullptr);
+    int profileApplies = 0;
+    for (UiKit::OrbiButton *button : page.findChildren<UiKit::OrbiButton *>()) {
+        if (button->text() == QStringLiteral("Apply") && button->isEnabled()) {
+            button->click();
+            profileApplies++;
+        }
+    }
+    QVERIFY(profileApplies >= 1);
+    QCOMPARE(applySpy.count(), 1);
+    QCOMPARE(applySpy.takeFirst().at(0).toString(), QStringLiteral("s1"));
+    QCOMPARE(deleteSpy.count(), 0);
+    remove->click();
+    QCOMPARE(deleteSpy.count(), 1);
+
+    page.setProfiles(QByteArrayLiteral("{\"ok\":true,\"supported\":false}"));
+    QVERIFY(!buttonWithText(&page, QStringLiteral("Save Current Layout"))->isEnabled());
 }
 
 void UiTests::doctorPageStates()

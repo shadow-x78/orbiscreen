@@ -33,6 +33,7 @@
         control: "/api/control",
         session: "/api/session",
         info: "/api/info",
+        profiles: "/api/profiles",
         clock: "/api/clock",
         health: "/health",
         udpKey: "/api/udp-key",

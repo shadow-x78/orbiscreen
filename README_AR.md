@@ -8,7 +8,7 @@
 
 شاشة ثانية لنظام Linux باستخدام جهاز لوحي أو هاتف Android.
 
-[![الإصدار](https://img.shields.io/badge/version-0.50.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.51.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
@@ -192,6 +192,10 @@ orbiscreen doctor                             # التشخيص
 orbiscreen doctor --fix                       # تثبيت الاعتماديات الناقصة
 orbiscreen pair list                          # مراجعة طلبات اقتران الأجهزة
 orbiscreen pair approve                       # قبول أحدث طلب اقتران
+orbiscreen profile list                       # عرض ملفات تعريف العرض المحفوظة
+orbiscreen profile save Desk                  # حفظ تخطيط العرض الافتراضي الحالي
+orbiscreen profile mirror Drawing --source primary
+orbiscreen profile apply Desk                 # تبديل الجهاز النشط إلى ملف تعريف
 orbiscreen stop                               # إيقاف الخدمة الجارية
 orbiscreen update                             # التحقق من توفر إصدار أحدث
 orbiscreen update --json                      # نفس الفحص بصيغة آلية
@@ -214,6 +218,23 @@ preferred_encoder = "auto"   # auto أو nvenc أو vaapi أو x264
 </div>
 
 افتح تطبيق Android واختر المضيف المكتشف، ثم أدخل توكن الجلسة (يصل عبر mDNS أو يُقرأ بأمر <code dir="ltr">orbiscreen doctor</code>).
+
+### ملفات تعريف العرض (Display Profiles)
+
+على KDE Plasma Wayland (عروض KWin المستقلة لكل عميل)، يستطيع Orbiscreen حفظ ملفات تعريف لكل جهاز: الوضع (`extended` أو `mirror`)، الدقة ومعدل التحديث، التكبير، الدوران، وموضع الشاشة الافتراضية نسبةً إلى شاشة فيزيائية مرجعية. تُخزَّن بصمة للجهاز وبصمة لتخطيط شاشات المضيف بحيث يُطبَّق الملف المطابق تلقائياً عند اتصال الجهاز مجدداً. يمكن إدارة الملفات من واجهة الهوست (العرض ← ملفات تعريف العرض) أو الطرفية أو اختيارها من إعدادات تطبيق أندرويد والويب. تُخزَّن في `~/.config/orbiscreen/profiles.toml`.
+
+<div dir="ltr" align="left">
+
+```bash
+orbiscreen profile save Portable --no-auto
+orbiscreen profile mirror Drawing --source eDP-1
+orbiscreen profile list
+orbiscreen profile apply Portable
+```
+
+</div>
+
+ملفات تعريف المرآة تستخدم نسخ مخرجات KWin (`kscreen-doctor output.<virtual>.mirror.<source>`) وتتطلب KDE Plasma 6.7 أو أحدث. باقي بيئات سطح المكتب (GNOME/portal وevdi وwlroots وX11) لا تدعمها وتعيد `profiles_unsupported`. يمكن حذف الملفات أو إعادة تسميتها عبر `orbiscreen profile delete` و`orbiscreen profile rename`.
 
 <a id="faq"></a>
 ## الأسئلة الشائعة

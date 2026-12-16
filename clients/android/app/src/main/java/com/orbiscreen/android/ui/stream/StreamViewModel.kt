@@ -90,6 +90,8 @@ internal fun resolveSelectedResolution(
 internal const val DEFAULT_STREAM_W = 1920
 internal const val DEFAULT_STREAM_H = 1080
 
+data class ProfileOption(val id: String, val name: String, val mode: String)
+
 data class StreamState(
     val host: String,
     val port: Int,
@@ -100,6 +102,9 @@ data class StreamState(
     val scaleMode: Int = 0,
     val resolutionLabel: String = "1920x1080",
     val notice: String? = null,
+    val profiles: List<ProfileOption> = emptyList(),
+    val activeProfileId: String? = null,
+    val activeProfileMode: String? = null,
 )
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -532,7 +537,13 @@ class StreamViewModel(
             val (requestedW, requestedH) = selectedResolution()
             val identity = identityForSession(requestedW, requestedH)
             val session = if (token.isNotBlank()) {
-                hostApi.openSession(transportHost, transportPort, token, identity)
+                hostApi.openSession(
+                    transportHost,
+                    transportPort,
+                    token,
+                    identity,
+                    prefs.profileId.takeIf { it.isNotBlank() },
+                )
             } else {
                 null
             }
@@ -544,6 +555,7 @@ class StreamViewModel(
             }
             displaySessionId = session?.id
             inputDispatcher?.sessionId = session?.id
+            if (session != null) refreshProfiles()
             val hostInfo = info.second
             if (!isLan && session == null) {
                 _state.value = _state.value.copy(
@@ -712,12 +724,19 @@ class StreamViewModel(
         val (requestedW, requestedH) = selectedResolution()
         val identity = identityForSession(requestedW, requestedH)
         val session = if (token.isNotBlank()) {
-            hostApi.openSession(transportHost, transportPort, token, identity)
+            hostApi.openSession(
+                transportHost,
+                transportPort,
+                token,
+                identity,
+                prefs.profileId.takeIf { it.isNotBlank() },
+            )
         } else {
             null
         }
         displaySessionId = session?.id
         inputDispatcher?.sessionId = session?.id
+        if (session != null) refreshProfiles()
         if (session != null) {
             _state.value = _state.value.copy(
                 displayWidth = session.width,
@@ -790,6 +809,99 @@ class StreamViewModel(
                 put("height", clampedH)
                 put("fps", fps)
                 displaySessionId?.let { put("session", it) }
+            })
+            prefs.profileId = ""
+            refreshProfiles()
+        }
+    }
+
+    fun refreshProfiles() {
+        val sessionId = displaySessionId ?: return
+        viewModelScope.launch {
+            val token = freshToken()
+            if (token.isBlank()) return@launch
+            val clientKey = try {
+                com.orbiscreen.android.net.ClientIdentity.from(context).key
+            } catch (_: Exception) {
+                ""
+            }
+            val json = withContext(Dispatchers.IO) {
+                hostApi.listProfiles(transportHost, transportPort, token, clientKey, sessionId)
+            } ?: return@launch
+            if (!json.optBoolean("ok", false) || !json.optBoolean("supported", false)) {
+                _state.value = _state.value.copy(
+                    profiles = emptyList(),
+                    activeProfileId = null,
+                    activeProfileMode = null,
+                )
+                return@launch
+            }
+            val list = mutableListOf<ProfileOption>()
+            json.optJSONArray("profiles")?.let { array ->
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val id = item.optString("id")
+                    if (id.isBlank()) continue
+                    list += ProfileOption(
+                        id = id,
+                        name = item.optString("name", id),
+                        mode = item.optString("mode", "extended"),
+                    )
+                }
+            }
+            var activeId: String? = null
+            var activeMode: String? = null
+            json.optJSONArray("active")?.let { array ->
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    if (item.optString("session_id") != sessionId && activeId == null) {
+                        activeId = item.optString("profile_id").takeIf { it.isNotBlank() }
+                        activeMode = item.optString("profile_mode").takeIf { it.isNotBlank() }
+                    }
+                    if (item.optString("session_id") == sessionId) {
+                        activeId = item.optString("profile_id").takeIf { it.isNotBlank() }
+                        activeMode = item.optString("profile_mode").takeIf { it.isNotBlank() }
+                        break
+                    }
+                }
+            }
+            _state.value = _state.value.copy(
+                profiles = list,
+                activeProfileId = activeId,
+                activeProfileMode = activeMode,
+            )
+        }
+    }
+
+    fun applyProfile(profileId: String?) {
+        val sessionId = displaySessionId ?: return
+        viewModelScope.launch {
+            val token = freshToken()
+            if (token.isBlank()) return@launch
+            val selected = if (profileId.isNullOrBlank()) "default" else profileId
+            val json = withContext(Dispatchers.IO) {
+                hostApi.setProfile(transportHost, transportPort, token, sessionId, selected)
+            }
+            if (json == null || !json.optBoolean("ok", false)) {
+                val error = json?.optString("error")?.takeIf { it.isNotBlank() }
+                    ?: "Could not apply profile"
+                _state.value = _state.value.copy(notice = error)
+                return@launch
+            }
+            prefs.profileId = profileId.orEmpty()
+            val width = json.optInt("width", _state.value.displayWidth)
+            val height = json.optInt("height", _state.value.displayHeight)
+            if (width > 0 && height > 0) {
+                inputDispatcher?.resize(width, height)
+                _state.value = _state.value.copy(
+                    displayWidth = width,
+                    displayHeight = height,
+                    resolutionLabel = "${width}x$height",
+                )
+            }
+            refreshProfiles()
+            ensureInput().control("idr", org.json.JSONObject().apply {
+                put("session", sessionId)
             })
         }
     }

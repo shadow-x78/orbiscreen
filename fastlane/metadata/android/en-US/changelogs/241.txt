@@ -1,0 +1,1 @@
+Display Profiles: save per-device virtual display layouts and settings on KDE Plasma Wayland, create mirror profiles, and switch profiles from the host, Android or web.

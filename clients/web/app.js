@@ -11,6 +11,10 @@ const I18N = {
         btnShowControls: "Menu",
         btnCloseKeyboard: "Close",
         settingsTitle: "Settings",
+        profileTitle: "Display Profile",
+        profileDefault: "Auto / Default",
+        profileManagedHint: "Resolution and capture mode are managed by this host profile.",
+        profileApplyFailed: "Could not apply profile",
         themeTitle: "Theme",
         themeDark: "Dark",
         themeLight: "Light",
@@ -65,6 +69,10 @@ const I18N = {
         btnDisconnect: "قطع الاتصال",
         btnCloseKeyboard: "إغلاق",
         settingsTitle: "الإعدادات",
+        profileTitle: "ملف تعريف العرض",
+        profileDefault: "تلقائي / افتراضي",
+        profileManagedHint: "تُدار الدقة ووضع الالتقاط بواسطة ملف التعريف هذا على المضيف.",
+        profileApplyFailed: "تعذّر تطبيق ملف التعريف",
         themeTitle: "المظهر (الثيم)",
         themeDark: "داكن",
         themeLight: "فاتح",
@@ -115,7 +123,8 @@ const STORAGE = {
     lang: { key: "orbiscreen_lang", legacy: "orbiscreen_web_lang" },
     theme: { key: "orbiscreen_theme", legacy: "orbiscreen_web_theme" },
     statsVisible: { key: "orbiscreen_stats_visible", legacy: "orbiscreen.statsVisible" },
-    deviceKey: { key: "orbiscreen_device_key", session: true },
+    deviceKey: { key: "orbiscreen_device_key" },
+    profileId: { key: "orbiscreen_profile_id" },
 };
 
 function storeFor(name) {
@@ -181,6 +190,7 @@ function applyTranslations() {
     document.querySelectorAll("#webLangChips .chipBtn").forEach((btn) => {
         btn.classList.toggle("active", btn.getAttribute("data-lang") === currentLang);
     });
+    if (profilesFetched) renderProfileChips();
 }
 
 function setLanguage(lang) {
@@ -960,6 +970,7 @@ if (btnSettings) {
     btnSettings.addEventListener("click", (e) => {
         e.stopPropagation();
         settingsModal.classList.remove("hidden");
+        fetchProfiles();
     });
 }
 
@@ -1096,6 +1107,96 @@ function authHeaders(extra = {}) {
     const headers = { ...extra };
     if (authToken) headers.Authorization = `Bearer ${authToken}`;
     return headers;
+}
+
+let profileItems = [];
+let profilesSupported = false;
+let profilesFetched = false;
+let activeProfileId = "";
+let activeProfileMode = "";
+
+function renderProfileChips() {
+    const group = document.getElementById("profileGroup");
+    const container = document.getElementById("webProfileChips");
+    const hint = document.getElementById("profileManagedHint");
+    if (!group || !container) return;
+    if (!profilesSupported) {
+        group.classList.add("hidden");
+        return;
+    }
+    group.classList.remove("hidden");
+    container.replaceChildren();
+    const addChip = (label, value) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chipBtn" + ((activeProfileId || "") === value ? " active" : "");
+        btn.dataset.profile = value;
+        btn.textContent = label;
+        btn.addEventListener("click", () => applyWebProfile(value));
+        container.appendChild(btn);
+    };
+    addChip(t("profileDefault"), "");
+    for (const profile of profileItems) {
+        const suffix = profile.mode === "mirror" ? " · Mirror" : " · Extended";
+        addChip(`${profile.name || "Profile"}${suffix}`, profile.id);
+    }
+    if (hint) hint.classList.toggle("hidden", !activeProfileId);
+}
+
+async function fetchProfiles() {
+    if (!displaySessionId || !authToken) return;
+    try {
+        const url = `${OrbiProtocol.ENDPOINTS.profiles}?session=${encodeURIComponent(displaySessionId)}`;
+        const res = await fetch(url, {
+            headers: authHeaders({ "x-orbiscreen-client-key": webDeviceKey() }),
+            cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        profilesFetched = true;
+        profilesSupported = !!(data && data.ok && data.supported);
+        profileItems = Array.isArray(data?.profiles) ? data.profiles : [];
+        const active = Array.isArray(data?.active) ? data.active : [];
+        const entry = active.find((item) => item.session_id === displaySessionId) || active[0];
+        activeProfileId = entry?.profile_id || "";
+        activeProfileMode = entry?.profile_mode || "";
+        if (!activeProfileId) writeStore("profileId", "");
+        renderProfileChips();
+    } catch (err) {
+        console.warn("profiles fetch failed:", err);
+    }
+}
+
+async function applyWebProfile(profileId) {
+    if (!displaySessionId) return;
+    try {
+        const res = await fetch(OrbiProtocol.ENDPOINTS.control, {
+            method: "POST",
+            headers: authHeaders({ "content-type": "application/json" }),
+            body: JSON.stringify({
+                action: "set_profile",
+                session: displaySessionId,
+                profile_id: profileId || "default",
+            }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+            showToast(data.error || t("profileApplyFailed"));
+            return;
+        }
+        if (Number.isFinite(data.width) && Number.isFinite(data.height)) {
+            displayWidth = data.width;
+            displayHeight = data.height;
+        }
+        writeStore("profileId", profileId || "");
+        activeProfileId = profileId || "";
+        activeProfileMode = data.profile?.mode || "";
+        updateInfoDisplay();
+        await fetchProfiles();
+        requestIdr();
+    } catch (err) {
+        showToast(t("profileApplyFailed"));
+    }
 }
 
 async function sendHostAction(action, extra = {}) {
@@ -2056,6 +2157,7 @@ function nativeScreenSize() {
 async function openDisplaySession() {
     if (!authToken) return;
     try {
+        const storedProfile = readStore("profileId");
         const body = {
             name: (typeof navigator !== "undefined" && navigator.userAgent)
                 ? navigator.userAgent.split(/[()]/)[0].trim() || "web"
@@ -2063,6 +2165,7 @@ async function openDisplaySession() {
             key: webDeviceKey(),
             ...nativeScreenSize(),
         };
+        if (storedProfile) body.profile_id = storedProfile;
         const response = await fetch(OrbiProtocol.ENDPOINTS.session, {
             method: "POST",
             headers: {
@@ -2163,6 +2266,7 @@ async function start() {
     if (!displaySessionId) {
         console.warn("no per-client display session; using the shared stream");
     }
+    if (displaySessionId) fetchProfiles();
     updateInfoDisplay();
     startStream();
 }

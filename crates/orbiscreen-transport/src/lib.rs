@@ -13,7 +13,10 @@ pub mod udp_stream;
 pub mod wt_protocol;
 pub mod wt_stream;
 
-pub use display::{AttachedDisplay, DisplayCommand, DisplayCtl, DisplayInfo};
+pub use display::{
+    ActiveProfileState, AttachedDisplay, DisplayCommand, DisplayCtl, DisplayInfo,
+    PhysicalOutputInfo, ProfileCatalog,
+};
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -547,6 +550,7 @@ enum Route {
     Root,
     Health,
     Info,
+    Profiles,
     Clock,
     ClientConfig,
 }
@@ -597,6 +601,7 @@ impl Route {
         Self::Root,
         Self::Health,
         Self::Info,
+        Self::Profiles,
         Self::Clock,
         Self::ClientConfig,
     ];
@@ -623,6 +628,7 @@ impl Route {
             Self::Root => "/",
             Self::Health => protocol::PATH_HEALTH,
             Self::Info => protocol::PATH_INFO,
+            Self::Profiles => protocol::PATH_PROFILES,
             Self::Clock => protocol::PATH_CLOCK,
             Self::ClientConfig => protocol::PATH_CLIENT_CONFIG,
         }
@@ -639,7 +645,8 @@ impl Route {
             | Self::InputWs
             | Self::Control
             | Self::Session
-            | Self::UdpKey => AUTH_TLS,
+            | Self::UdpKey
+            | Self::Profiles => AUTH_TLS,
             Self::ClientConfig | Self::PairRequest | Self::PairStatus | Self::Pair => PUBLIC_TLS,
             Self::Root => BROWSER,
             Self::Health | Self::Info | Self::Clock => PUBLIC,
@@ -664,6 +671,7 @@ impl Route {
             Self::Root => get(root_handler),
             Self::Health => get(health_handler),
             Self::Info => get(api_info),
+            Self::Profiles => get(api_profiles),
             Self::Clock => get(api_clock),
             Self::ClientConfig => get(client_config),
         }
@@ -954,8 +962,81 @@ async fn api_info(State(state): State<AppState>) -> impl IntoResponse {
         "transport": ["http-mpegts", "udp-annexb", "webtransport-annexb"],
         "idr_path": "/idr",
         "audio_path": "/audio",
+        "profiles_supported": state.displays.is_some(),
     });
     Json(envelope)
+}
+
+async fn api_profiles(
+    State(state): State<AppState>,
+    request: axum::extract::Request,
+) -> impl IntoResponse {
+    let Some(ctl) = &state.displays else {
+        return Json(serde_json::json!({
+            "ok": true,
+            "supported": false,
+            "topology_fingerprint": "",
+            "profiles": [],
+            "physical_outputs": [],
+            "active": [],
+        }))
+        .into_response();
+    };
+    let query = request.uri().query();
+    let credential = request_credential(&request).unwrap_or_default();
+    let session = query_value(query, "session").map(str::to_string);
+    if let Some(id) = session.as_deref() {
+        if !session_action_allowed(&state, &credential, id) {
+            state.stats.note_auth_failure();
+            return (
+                StatusCode::FORBIDDEN,
+                Json(serde_json::json!({"ok": false, "error": "not your session"})),
+            )
+                .into_response();
+        }
+    } else {
+        let master = !credential.is_empty()
+            && (token_eq(&credential, &state.token)
+                || token_eq(&credential, &state.loopback_token));
+        if !master {
+            state.stats.note_auth_failure();
+            return (
+                StatusCode::FORBIDDEN,
+                Json(serde_json::json!({"ok": false, "error": "session or host token required"})),
+            )
+                .into_response();
+        }
+    }
+    let device_key = request
+        .headers()
+        .get("x-orbiscreen-client-key")
+        .and_then(|value| value.to_str().ok())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(|key| format!("key:{}", orbiscreen_core::output::sanitize_client_name(key)))
+        .or_else(|| {
+            query_value(query, "key")
+                .map(|key| format!("key:{}", orbiscreen_core::output::sanitize_client_name(key)))
+        });
+    match ctl.profiles(session, device_key).await {
+        Ok(catalog) => (
+            StatusCode::OK,
+            Json(serde_json::json!({
+                "ok": true,
+                "supported": catalog.supported,
+                "topology_fingerprint": catalog.topology_fingerprint,
+                "profiles": catalog.profiles,
+                "physical_outputs": catalog.physical_outputs,
+                "active": catalog.active,
+            })),
+        )
+            .into_response(),
+        Err(error) => (
+            StatusCode::BAD_GATEWAY,
+            Json(serde_json::json!({"ok": false, "error": error})),
+        )
+            .into_response(),
+    }
 }
 
 fn query_value<'a>(uri_query: Option<&'a str>, key: &str) -> Option<&'a str> {
@@ -1037,12 +1118,27 @@ async fn api_session_open(
             u64::from(orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ),
         ) as u32
     });
+    let profile_id = payload
+        .get("profile_id")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
     let owner_id = supplied_credential
         .as_deref()
         .and_then(|c| state.pairing.verify(c))
         .map(|client| client.client_id);
     match ctl
-        .acquire_with_bitrate(name, key, width, height, bitrate_kbps, refresh_hz)
+        .acquire_with_profile(
+            name,
+            key,
+            owner_id.clone(),
+            width,
+            height,
+            bitrate_kbps,
+            refresh_hz,
+            profile_id,
+        )
         .await
     {
         Ok(info) => {
@@ -1069,6 +1165,11 @@ async fn api_session_open(
                     "udp_port": udp_stream::default_udp_port(state.config.signaling_port),
                     "refresh_hz": state.refresh_hz,
                     "bitrate_kbps": bitrate_kbps,
+                    "profile": info.profile_id.as_ref().map(|id| serde_json::json!({
+                        "id": id,
+                        "name": info.profile_name,
+                        "mode": info.profile_mode,
+                    })),
                 })),
             )
                 .into_response()
@@ -1587,6 +1688,90 @@ async fn api_control(
             info!(session = ?session, "host control: IDR requested");
             (StatusCode::OK, Json(serde_json::json!({"ok": true})))
         }
+        Some("set_profile") => {
+            let mut session_id = payload
+                .get("session")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let profile_id = payload
+                .get("profile_id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            let Some(ctl) = &state.displays else {
+                return (
+                    StatusCode::NOT_IMPLEMENTED,
+                    Json(serde_json::json!({
+                        "ok": false,
+                        "error": "profiles_unsupported",
+                    })),
+                );
+            };
+            if session_id.is_empty() {
+                session_id = ctl
+                    .lookup(None)
+                    .await
+                    .map(|info| info.id)
+                    .unwrap_or_default();
+            }
+            if session_id.is_empty() || !session_action_allowed(&state, &credential, &session_id) {
+                state.stats.note_auth_failure();
+                return (
+                    StatusCode::FORBIDDEN,
+                    Json(serde_json::json!({"ok": false, "error": "not your session"})),
+                );
+            }
+            let key = headers
+                .get("x-orbiscreen-client-key")
+                .and_then(|value| value.to_str().ok())
+                .map(str::to_string);
+            let selected =
+                (!profile_id.is_empty() && profile_id != "default").then(|| profile_id.clone());
+            match ctl
+                .apply_profile(Some(session_id.clone()), key, selected)
+                .await
+            {
+                Ok(info) => (
+                    StatusCode::OK,
+                    Json(serde_json::json!({
+                        "ok": true,
+                        "id": info.id,
+                        "name": info.name,
+                        "connector": info.connector,
+                        "width": info.width,
+                        "height": info.height,
+                        "profile": info.profile_id.as_ref().map(|id| serde_json::json!({
+                            "id": id,
+                            "name": info.profile_name,
+                            "mode": info.profile_mode,
+                        })),
+                    })),
+                ),
+                Err(error) => {
+                    let status = if error.contains("profiles_unsupported") {
+                        StatusCode::NOT_IMPLEMENTED
+                    } else if error.contains("mirror_unsupported")
+                        || error.contains("profile_controls_resolution")
+                    {
+                        StatusCode::CONFLICT
+                    } else if error.contains("belongs to another device")
+                        || error.contains("not owned")
+                    {
+                        StatusCode::FORBIDDEN
+                    } else if error.contains("unknown profile") {
+                        StatusCode::NOT_FOUND
+                    } else {
+                        StatusCode::BAD_GATEWAY
+                    };
+                    (
+                        status,
+                        Json(serde_json::json!({"ok": false, "error": error})),
+                    )
+                }
+            }
+        }
         Some("set_resolution") => {
             let width = payload
                 .get("width")
@@ -1647,10 +1832,12 @@ async fn api_control(
                         );
                     }
                     Err(e) => {
-                        return (
-                            StatusCode::BAD_GATEWAY,
-                            Json(serde_json::json!({"ok": false, "error": e})),
-                        );
+                        let status = if e.contains("profile_controls_resolution") {
+                            StatusCode::CONFLICT
+                        } else {
+                            StatusCode::BAD_GATEWAY
+                        };
+                        return (status, Json(serde_json::json!({"ok": false, "error": e})));
                     }
                 }
             }

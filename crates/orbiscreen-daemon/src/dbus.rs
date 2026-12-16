@@ -252,6 +252,9 @@ impl OrbiscreenDbusServer {
                     "width": screen.width,
                     "height": screen.height,
                     "encoder": screen.encoder,
+                    "profile_id": screen.profile_id,
+                    "profile_name": screen.profile_name,
+                    "profile_mode": screen.profile_mode,
                 })
             })
             .collect();
@@ -276,6 +279,195 @@ impl OrbiscreenDbusServer {
         };
         ctl.release(&screen_id).await;
         serde_json::json!({ "ok": true }).to_string()
+    }
+
+    async fn list_profiles(
+        &self,
+        #[zbus(connection)] connection: &zbus::Connection,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+    ) -> String {
+        if let Err(denied) = self.authorize(connection, &header, "ListProfiles").await {
+            return denied;
+        }
+        let Some(ctl) = &self.handles.displays else {
+            return serde_json::json!({
+                "ok": true,
+                "supported": false,
+                "topology_fingerprint": "",
+                "profiles": [],
+                "physical_outputs": [],
+                "active": [],
+            })
+            .to_string();
+        };
+        match ctl.profiles(None, None).await {
+            Ok(catalog) => serde_json::json!({
+                "ok": true,
+                "supported": catalog.supported,
+                "topology_fingerprint": catalog.topology_fingerprint,
+                "profiles": catalog.profiles,
+                "physical_outputs": catalog.physical_outputs,
+                "active": catalog.active,
+            })
+            .to_string(),
+            Err(error) => serde_json::json!({"ok": false, "error": error}).to_string(),
+        }
+    }
+
+    async fn create_profile(
+        &self,
+        #[zbus(connection)] connection: &zbus::Connection,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        payload: String,
+    ) -> String {
+        if let Err(denied) = self.authorize(connection, &header, "CreateProfile").await {
+            return denied;
+        }
+        let Some(ctl) = &self.handles.displays else {
+            return serde_json::json!({
+                "ok": false,
+                "error": "profiles_unsupported: KDE Plasma Wayland per-client displays are required",
+            })
+            .to_string();
+        };
+        let draft: orbiscreen_core::profiles::DisplayProfileDraft =
+            match serde_json::from_str(&payload) {
+                Ok(draft) => draft,
+                Err(error) => {
+                    return serde_json::json!({"ok": false, "error": format!("invalid profile: {error}")})
+                        .to_string()
+                }
+            };
+        match ctl.create_profile(draft).await {
+            Ok(profile) => serde_json::json!({"ok": true, "profile": profile}).to_string(),
+            Err(error) => serde_json::json!({"ok": false, "error": error}).to_string(),
+        }
+    }
+
+    async fn update_profile(
+        &self,
+        #[zbus(connection)] connection: &zbus::Connection,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        payload: String,
+    ) -> String {
+        if let Err(denied) = self.authorize(connection, &header, "UpdateProfile").await {
+            return denied;
+        }
+        let Some(ctl) = &self.handles.displays else {
+            return serde_json::json!({
+                "ok": false,
+                "error": "profiles_unsupported: KDE Plasma Wayland per-client displays are required",
+            })
+            .to_string();
+        };
+        let profile: orbiscreen_core::profiles::DisplayProfile = match serde_json::from_str(&payload)
+        {
+            Ok(profile) => profile,
+            Err(error) => {
+                return serde_json::json!({"ok": false, "error": format!("invalid profile: {error}")})
+                    .to_string()
+            }
+        };
+        match ctl.update_profile(profile).await {
+            Ok(profile) => serde_json::json!({"ok": true, "profile": profile}).to_string(),
+            Err(error) => serde_json::json!({"ok": false, "error": error}).to_string(),
+        }
+    }
+
+    async fn delete_profile(
+        &self,
+        #[zbus(connection)] connection: &zbus::Connection,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        profile_id: String,
+    ) -> String {
+        if let Err(denied) = self.authorize(connection, &header, "DeleteProfile").await {
+            return denied;
+        }
+        let Some(ctl) = &self.handles.displays else {
+            return serde_json::json!({
+                "ok": false,
+                "error": "profiles_unsupported: KDE Plasma Wayland per-client displays are required",
+            })
+            .to_string();
+        };
+        match ctl.delete_profile(&profile_id).await {
+            Ok(()) => serde_json::json!({"ok": true}).to_string(),
+            Err(error) => serde_json::json!({"ok": false, "error": error}).to_string(),
+        }
+    }
+
+    async fn apply_profile(
+        &self,
+        #[zbus(connection)] connection: &zbus::Connection,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        session: String,
+        profile_id: String,
+    ) -> String {
+        if let Err(denied) = self.authorize(connection, &header, "ApplyProfile").await {
+            return denied;
+        }
+        let Some(ctl) = &self.handles.displays else {
+            return serde_json::json!({
+                "ok": false,
+                "error": "profiles_unsupported: KDE Plasma Wayland per-client displays are required",
+            })
+            .to_string();
+        };
+        let session = (!session.trim().is_empty()).then(|| session.trim().to_string());
+        let selected = if profile_id.trim().is_empty() || profile_id.trim() == "default" {
+            None
+        } else {
+            Some(profile_id.trim().to_string())
+        };
+        match ctl.apply_profile(session, None, selected).await {
+            Ok(info) => serde_json::json!({
+                "ok": true,
+                "screen": {
+                    "id": info.id,
+                    "name": info.name,
+                    "connector": info.connector,
+                    "width": info.width,
+                    "height": info.height,
+                    "encoder": info.encoder,
+                    "profile_id": info.profile_id,
+                    "profile_name": info.profile_name,
+                    "profile_mode": info.profile_mode,
+                }
+            })
+            .to_string(),
+            Err(error) => serde_json::json!({"ok": false, "error": error}).to_string(),
+        }
+    }
+
+    async fn save_current_profile(
+        &self,
+        #[zbus(connection)] connection: &zbus::Connection,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        session: String,
+        name: String,
+        auto_apply: bool,
+    ) -> String {
+        if let Err(denied) = self
+            .authorize(connection, &header, "SaveCurrentProfile")
+            .await
+        {
+            return denied;
+        }
+        let Some(ctl) = &self.handles.displays else {
+            return serde_json::json!({
+                "ok": false,
+                "error": "profiles_unsupported: KDE Plasma Wayland per-client displays are required",
+            })
+            .to_string();
+        };
+        let session = (!session.trim().is_empty()).then(|| session.trim().to_string());
+        match ctl
+            .save_current_profile(session, None, name, auto_apply)
+            .await
+        {
+            Ok(profile) => serde_json::json!({"ok": true, "profile": profile}).to_string(),
+            Err(error) => serde_json::json!({"ok": false, "error": error}).to_string(),
+        }
     }
 }
 
@@ -655,6 +847,83 @@ pub async fn request_pair_deny(request_id: &str) -> zbus::Result<String> {
 pub async fn request_pair_revoke(client_id: &str) -> zbus::Result<String> {
     let conn = zbus::connection::Builder::session().build().await?;
     call_pair_revoke(&conn, client_id).await
+}
+
+pub async fn call_profile_list(conn: &zbus::Connection) -> zbus::Result<String> {
+    let proxy = zbus::Proxy::new(
+        conn,
+        "org.shadow-x78.Orbiscreen",
+        "/com/orbiscreen/Daemon",
+        "com.orbiscreen.Daemon",
+    )
+    .await?;
+    proxy.call("ListProfiles", &()).await
+}
+
+pub async fn call_profile_create(conn: &zbus::Connection, payload: &str) -> zbus::Result<String> {
+    let proxy = zbus::Proxy::new(
+        conn,
+        "org.shadow-x78.Orbiscreen",
+        "/com/orbiscreen/Daemon",
+        "com.orbiscreen.Daemon",
+    )
+    .await?;
+    proxy.call("CreateProfile", &(payload)).await
+}
+
+pub async fn call_profile_update(conn: &zbus::Connection, payload: &str) -> zbus::Result<String> {
+    let proxy = zbus::Proxy::new(
+        conn,
+        "org.shadow-x78.Orbiscreen",
+        "/com/orbiscreen/Daemon",
+        "com.orbiscreen.Daemon",
+    )
+    .await?;
+    proxy.call("UpdateProfile", &(payload)).await
+}
+
+pub async fn call_profile_delete(conn: &zbus::Connection, id: &str) -> zbus::Result<String> {
+    let proxy = zbus::Proxy::new(
+        conn,
+        "org.shadow-x78.Orbiscreen",
+        "/com/orbiscreen/Daemon",
+        "com.orbiscreen.Daemon",
+    )
+    .await?;
+    proxy.call("DeleteProfile", &(id)).await
+}
+
+pub async fn call_profile_apply(
+    conn: &zbus::Connection,
+    session: &str,
+    profile_id: &str,
+) -> zbus::Result<String> {
+    let proxy = zbus::Proxy::new(
+        conn,
+        "org.shadow-x78.Orbiscreen",
+        "/com/orbiscreen/Daemon",
+        "com.orbiscreen.Daemon",
+    )
+    .await?;
+    proxy.call("ApplyProfile", &(session, profile_id)).await
+}
+
+pub async fn call_profile_save(
+    conn: &zbus::Connection,
+    session: &str,
+    name: &str,
+    auto_apply: bool,
+) -> zbus::Result<String> {
+    let proxy = zbus::Proxy::new(
+        conn,
+        "org.shadow-x78.Orbiscreen",
+        "/com/orbiscreen/Daemon",
+        "com.orbiscreen.Daemon",
+    )
+    .await?;
+    proxy
+        .call("SaveCurrentProfile", &(session, name, auto_apply))
+        .await
 }
 
 fn render_qr(text: &str) -> String {

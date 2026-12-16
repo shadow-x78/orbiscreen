@@ -6,6 +6,7 @@ pub mod output;
 pub mod paths;
 pub mod portal_state;
 pub mod ports;
+pub mod profiles;
 pub mod report;
 pub mod session;
 pub mod shm;

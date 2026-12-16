@@ -2,7 +2,7 @@
 
 # Troubleshooting - Orbiscreen
 
-[![Version](https://img.shields.io/badge/version-0.50.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.51.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -836,6 +836,14 @@ If none of these fixed it, open a [GitHub Issue](https://github.com/shadow-x78/o
 - Your desktop environment or compositor (KDE Plasma, GNOME, Sway, X11, ...).
 - The relevant lines from `journalctl --user -u orbiscreen -n 100`.
 - For Android, `adb logcat *:E` output if available.
+
+## Display profiles
+
+- Profiles require KDE Plasma Wayland with per-client KWin displays. Other compositors report `profiles_unsupported`.
+- Mirror profiles (`orbiscreen profile mirror`) need KDE Plasma 6.7 or newer and a connected physical monitor. If the source monitor is missing, Orbiscreen falls back to the primary monitor.
+- If a saved profile's reference monitor is not connected, its offset is applied relative to the current primary monitor. Re-apply the profile after changing the monitor layout.
+- A corrupt `~/.config/orbiscreen/profiles.toml` makes profiles read-only until fixed; existing sessions keep working.
+- Use `orbiscreen profile list` and `journalctl --user -u orbiscreen -n 100` for diagnostics.
 
 ---
 

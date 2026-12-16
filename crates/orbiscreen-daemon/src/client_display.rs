@@ -4,11 +4,20 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::pipeline::{CaptureFrame, CapturePumpConfig, CaptureSource, SourceOutcome};
-use orbiscreen_capture::kwin_virtual::{KwinVirtualCapture, KwinVirtualSpec};
+use orbiscreen_capture::kwin_virtual::{
+    topology_fingerprint_from, KscreenOutput, KwinVirtualCapture, KwinVirtualSpec,
+};
 use orbiscreen_core::output::{client_protocol_names, device_label_for, sanitize_client_name};
+use orbiscreen_core::profiles::{
+    generate_profile_id, normalize_device_key, DisplayProfile, OutputRef, Placement, ProfileMode,
+    ProfileStore,
+};
 use orbiscreen_encode::{EncodeParams, Encoder, EncoderKind};
 use orbiscreen_input::{InputInjector, VirtualTouchscreenSpec};
-use orbiscreen_transport::{DisplayCommand, DisplayCtl, DisplayInfo, H264Packet, IncomingInput};
+use orbiscreen_transport::{
+    ActiveProfileState, DisplayCommand, DisplayCtl, DisplayInfo, H264Packet, IncomingInput,
+    PhysicalOutputInfo, ProfileCatalog,
+};
 use tokio::sync::{broadcast, mpsc, watch};
 use tracing::{info, warn};
 
@@ -53,12 +62,14 @@ pub struct HubConfig {
     pub default_height: u32,
     pub stats: std::sync::Arc<orbiscreen_transport::Stats>,
     pub encoder_in_use: Arc<std::sync::RwLock<Option<&'static str>>>,
+    pub profiles_path: std::path::PathBuf,
 }
 
 struct Session {
     info: DisplayInfo,
     client_name: String,
     client_key: Option<String>,
+    device_key: String,
 
     bitrate_kbps: Option<u32>,
     refresh_hz: u32,
@@ -84,6 +95,15 @@ async fn run_hub(mut cfg: HubConfig, mut rx: mpsc::Receiver<DisplayCommand>) {
     let mut sessions: HashMap<String, Session> = HashMap::new();
     let mut idle_at: HashMap<String, tokio::time::Instant> = HashMap::new();
     let mut aliases: HashMap<String, String> = HashMap::new();
+    let mut profile_store = ProfileStore::default();
+    let mut profile_load_error: Option<String> = None;
+    match ProfileStore::load(&cfg.profiles_path) {
+        Ok(store) => profile_store = store,
+        Err(error) => {
+            warn!(path = %cfg.profiles_path.display(), %error, "profiles store is read-only");
+            profile_load_error = Some(error);
+        }
+    }
     let mut idle_tick = tokio::time::interval(Duration::from_millis(250));
     idle_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
@@ -98,7 +118,16 @@ async fn run_hub(mut cfg: HubConfig, mut rx: mpsc::Receiver<DisplayCommand>) {
                     let _ = reply.send(());
                     break;
                 }
-                handle_cmd(&mut cfg, &mut sessions, &mut idle_at, &mut aliases, cmd).await;
+                handle_cmd(
+                    &mut cfg,
+                    &mut sessions,
+                    &mut idle_at,
+                    &mut aliases,
+                    &mut profile_store,
+                    &profile_load_error,
+                    cmd,
+                )
+                .await;
             }
             _ = idle_tick.tick() => {
                 let now = tokio::time::Instant::now();
@@ -174,11 +203,47 @@ pub(crate) fn target_resolution(
     (1920, 1080)
 }
 
+async fn current_outputs() -> Vec<KscreenOutput> {
+    tokio::task::spawn_blocking(orbiscreen_capture::kwin_virtual::list_kscreen_outputs)
+        .await
+        .unwrap_or_default()
+}
+
+fn resolve_requested_profile(
+    store: &ProfileStore,
+    device_key: &str,
+    explicit: Option<&str>,
+    outputs: &[KscreenOutput],
+) -> Result<Option<DisplayProfile>, String> {
+    if let Some(id_or_name) = explicit {
+        let profile = store
+            .get(id_or_name)
+            .or_else(|| store.find_by_name(device_key, id_or_name))
+            .cloned()
+            .ok_or_else(|| format!("unknown profile: {id_or_name}"))?;
+        if profile.device_key != device_key {
+            return Err("profile belongs to another device".into());
+        }
+        return Ok(Some(profile));
+    }
+    let topology = topology_fingerprint_from(outputs);
+    Ok(store.auto_profile(device_key, &topology).cloned())
+}
+
+fn save_profiles(cfg: &HubConfig, store: &ProfileStore) {
+    if let Err(error) = store.save(&cfg.profiles_path) {
+        warn!(path = %cfg.profiles_path.display(), %error, "could not save profiles store");
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 async fn handle_cmd(
     cfg: &mut HubConfig,
     sessions: &mut HashMap<String, Session>,
     idle_at: &mut HashMap<String, tokio::time::Instant>,
     aliases: &mut HashMap<String, String>,
+    profiles: &mut ProfileStore,
+    profile_load_error: &Option<String>,
     cmd: DisplayCommand,
 ) {
     match cmd {
@@ -194,10 +259,12 @@ async fn handle_cmd(
         DisplayCommand::Acquire {
             name,
             key,
+            owner_id,
             width,
             height,
             bitrate_kbps,
             refresh_hz,
+            profile_id,
             reply,
         } => {
             let (target_w, target_h) = target_resolution(cfg, width, height);
@@ -205,14 +272,56 @@ async fn handle_cmd(
                 orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ,
                 orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ,
             );
+            let device_key = normalize_device_key(key.as_deref(), owner_id.as_deref(), &name);
+            let outputs = current_outputs().await;
+            let explicit = profile_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty() && *value != "default");
+            let selected_profile =
+                match resolve_requested_profile(profiles, &device_key, explicit, &outputs) {
+                    Ok(profile) => profile,
+                    Err(error) => {
+                        let _ = reply.send(Err(error));
+                        return;
+                    }
+                };
+            let (plan_w, plan_h, plan_refresh) = match selected_profile.as_ref() {
+                Some(profile) => {
+                    match orbiscreen_capture::kwin_virtual::profile_dimensions(profile, &outputs) {
+                        Ok((w, h, hz)) => (
+                            w.clamp(
+                                orbiscreen_core::DisplayConfig::MIN_WIDTH,
+                                orbiscreen_core::DisplayConfig::MAX_WIDTH,
+                            ),
+                            h.clamp(
+                                orbiscreen_core::DisplayConfig::MIN_HEIGHT,
+                                orbiscreen_core::DisplayConfig::MAX_HEIGHT,
+                            ),
+                            hz.clamp(
+                                orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ,
+                                orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ,
+                            ),
+                        ),
+                        Err(error) => {
+                            let _ = reply.send(Err(error));
+                            return;
+                        }
+                    }
+                }
+                None => (target_w, target_h, target_refresh),
+            };
             if let Some(ref k) = key {
                 if let Some((existing_id, existing_session)) = sessions
                     .iter_mut()
                     .find(|(_, s)| s.client_key.as_ref() == Some(k))
                 {
-                    if existing_session.info.width == target_w
-                        && existing_session.info.height == target_h
-                        && existing_session.refresh_hz == target_refresh
+                    let same_profile = existing_session.info.profile_id
+                        == selected_profile.as_ref().map(|profile| profile.id.clone());
+                    if existing_session.info.width == plan_w
+                        && existing_session.info.height == plan_h
+                        && existing_session.refresh_hz == plan_refresh
+                        && same_profile
                     {
                         if existing_session.viewers == 0 {
                             idle_at.insert(existing_id.clone(), tokio::time::Instant::now());
@@ -255,18 +364,43 @@ async fn handle_cmd(
                     close_session(sessions, aliases, &id).await;
                 }
             }
-            let result = open_session(
+            let mut used_profile = selected_profile.clone();
+            let mut result = open_session(
                 cfg,
-                name,
-                key,
-                target_w,
-                target_h,
+                name.clone(),
+                key.clone(),
+                device_key.clone(),
+                plan_w,
+                plan_h,
                 bitrate_kbps,
-                target_refresh,
+                plan_refresh,
+                used_profile.clone(),
             )
             .await;
+            if result.is_err() && explicit.is_none() && used_profile.is_some() {
+                if let Err(error) = &result {
+                    warn!(%error, device_key = %device_key, "auto profile failed; falling back to the default layout");
+                }
+                used_profile = None;
+                result = open_session(
+                    cfg,
+                    name.clone(),
+                    key.clone(),
+                    device_key.clone(),
+                    target_w,
+                    target_h,
+                    bitrate_kbps,
+                    target_refresh,
+                    None,
+                )
+                .await;
+            }
             if let Ok(session) = result {
                 let info = session.info.clone();
+                if let Some(profile) = used_profile.as_ref() {
+                    profiles.mark_used(&profile.id);
+                    save_profiles(cfg, profiles);
+                }
                 idle_at.insert(info.id.clone(), tokio::time::Instant::now());
                 sessions.insert(info.id.clone(), session);
                 let _ = reply.send(Ok(info));
@@ -294,8 +428,18 @@ async fn handle_cmd(
                     } else {
                         1080
                     };
-                    match open_session(cfg, "default".to_string(), None, w, h, None, cfg.refresh_hz)
-                        .await
+                    match open_session(
+                        cfg,
+                        "default".to_string(),
+                        None,
+                        "name:default".to_string(),
+                        w,
+                        h,
+                        None,
+                        cfg.refresh_hz,
+                        None,
+                    )
+                    .await
                     {
                         Ok(session) => {
                             let sid = session.info.id.clone();
@@ -373,11 +517,20 @@ async fn handle_cmd(
                 let _ = reply.send(Err("unknown session".into()));
                 return;
             };
+            if old.info.profile_mode.as_deref() == Some("mirror") {
+                let _ = reply.send(Err(
+                    "profile_controls_resolution: active mirror profile controls resolution".into(),
+                ));
+                return;
+            }
             let new_refresh = refresh_hz.unwrap_or(cfg.refresh_hz).clamp(
                 orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ,
                 orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ,
             );
-            if old.info.width == width && old.info.height == height && old.refresh_hz == new_refresh
+            if old.info.profile_id.is_none()
+                && old.info.width == width
+                && old.info.height == height
+                && old.refresh_hz == new_refresh
             {
                 let _ = reply.send(Ok(old.info.clone()));
                 return;
@@ -385,6 +538,7 @@ async fn handle_cmd(
             let request = ResizeCarry {
                 name: old.client_name.clone(),
                 key: old.client_key.clone(),
+                device_key: old.device_key.clone(),
                 bitrate_kbps: old.bitrate_kbps,
                 viewers: old.viewers,
                 ever_attached: old.ever_attached,
@@ -393,10 +547,12 @@ async fn handle_cmd(
                 cfg,
                 request.name.clone(),
                 request.key.clone(),
+                request.device_key.clone(),
                 width,
                 height,
                 request.bitrate_kbps,
                 new_refresh,
+                None,
             )
             .await
             {
@@ -448,6 +604,489 @@ async fn handle_cmd(
                     open = sessions.len(),
                     "dropping input; no unambiguous display session"
                 );
+            }
+        }
+        DisplayCommand::Profiles {
+            session,
+            device_key,
+            reply,
+        } => {
+            let outputs = current_outputs().await;
+            let topology = topology_fingerprint_from(&outputs);
+            let primary_name = orbiscreen_capture::kwin_virtual::primary_physical_output(&outputs)
+                .map(|output| output.name.clone());
+            let physical: Vec<PhysicalOutputInfo> =
+                orbiscreen_capture::kwin_virtual::physical_outputs(&outputs)
+                    .into_iter()
+                    .filter_map(|output| {
+                        let (x, y, w, h) = output.geometry?;
+                        Some(PhysicalOutputInfo {
+                            name: output.name.clone(),
+                            uuid: output.uuid.clone(),
+                            x,
+                            y,
+                            width: w,
+                            height: h,
+                            refresh_hz: output.current_mode.map(|(_, _, hz)| hz),
+                            priority: output.priority,
+                            primary: primary_name.as_deref() == Some(output.name.as_str()),
+                        })
+                    })
+                    .collect();
+            let resolved_session = session
+                .as_deref()
+                .and_then(|id| resolve_id(sessions, aliases, Some(id)))
+                .and_then(|sid| sessions.get(&sid));
+            let filter_device = resolved_session
+                .map(|session| session.device_key.clone())
+                .or_else(|| device_key.clone());
+            let list: Vec<DisplayProfile> = profiles
+                .profiles
+                .iter()
+                .filter(|profile| {
+                    filter_device
+                        .as_ref()
+                        .is_none_or(|device| &profile.device_key == device)
+                })
+                .cloned()
+                .collect();
+            let active: Vec<ActiveProfileState> = sessions
+                .values()
+                .filter(|session| {
+                    filter_device
+                        .as_ref()
+                        .is_none_or(|device| &session.device_key == device)
+                })
+                .map(|session| ActiveProfileState {
+                    session_id: session.info.id.clone(),
+                    device_key: session.device_key.clone(),
+                    profile_id: session.info.profile_id.clone(),
+                    profile_name: session.info.profile_name.clone(),
+                    profile_mode: session.info.profile_mode.clone(),
+                })
+                .collect();
+            let _ = reply.send(Ok(ProfileCatalog {
+                supported: true,
+                topology_fingerprint: topology,
+                profiles: list,
+                physical_outputs: physical,
+                active,
+            }));
+        }
+        DisplayCommand::CreateProfile { draft, reply } => {
+            if let Some(error) = profile_load_error {
+                let _ = reply.send(Err(format!("profiles_store_read_only: {error}")));
+                return;
+            }
+            let id = generate_profile_id(&format!("{}:{}", draft.device_key, draft.name));
+            let mut profile = DisplayProfile::from_draft(id, draft);
+            if profile.device_key.trim().is_empty() {
+                let _ = reply.send(Err("profile requires a device key".into()));
+                return;
+            }
+            let now = orbiscreen_core::profiles::now_epoch_secs();
+            profile.updated_at = now;
+            profile.last_used = now;
+            if profile.topology_fingerprint.is_empty() {
+                let outputs = current_outputs().await;
+                profile.topology_fingerprint = topology_fingerprint_from(&outputs);
+            }
+            profile.sanitize();
+            match profiles.insert(profile.clone(), true) {
+                Ok(()) => {
+                    save_profiles(cfg, profiles);
+                    let _ = reply.send(Ok(profile));
+                }
+                Err(error) => {
+                    let _ = reply.send(Err(error));
+                }
+            }
+        }
+        DisplayCommand::UpdateProfile { mut profile, reply } => {
+            if let Some(error) = profile_load_error {
+                let _ = reply.send(Err(format!("profiles_store_read_only: {error}")));
+                return;
+            }
+            if profiles.get(&profile.id).is_none() {
+                let _ = reply.send(Err("unknown profile".into()));
+                return;
+            }
+            profile.updated_at = orbiscreen_core::profiles::now_epoch_secs();
+            match profiles.update(profile.clone(), true) {
+                Ok(()) => {
+                    save_profiles(cfg, profiles);
+                    let _ = reply.send(Ok(profile));
+                }
+                Err(error) => {
+                    let _ = reply.send(Err(error));
+                }
+            }
+        }
+        DisplayCommand::DeleteProfile { id, reply } => {
+            if let Some(error) = profile_load_error {
+                let _ = reply.send(Err(format!("profiles_store_read_only: {error}")));
+                return;
+            }
+            if profiles.remove(&id).is_none() {
+                let _ = reply.send(Err("unknown profile".into()));
+                return;
+            }
+            for session in sessions.values_mut() {
+                if session.info.profile_id.as_deref() == Some(id.as_str()) {
+                    session.info.profile_id = None;
+                    session.info.profile_name = None;
+                    session.info.profile_mode = None;
+                }
+            }
+            save_profiles(cfg, profiles);
+            let _ = reply.send(Ok(()));
+        }
+        DisplayCommand::ApplyProfile {
+            session,
+            key,
+            profile_id,
+            reply,
+        } => {
+            let resolved = session
+                .as_deref()
+                .and_then(|id| resolve_id(sessions, aliases, Some(id)))
+                .or_else(|| {
+                    key.as_deref().and_then(|raw| {
+                        let target = normalize_device_key(Some(raw), None, raw);
+                        sessions
+                            .values()
+                            .find(|s| {
+                                s.device_key == target || s.client_key.as_deref() == Some(raw)
+                            })
+                            .map(|s| s.info.id.clone())
+                    })
+                })
+                .or_else(|| resolve_id(sessions, aliases, None));
+            let Some(resolved) = resolved else {
+                let _ = reply.send(Err("no active display session".into()));
+                return;
+            };
+            let Some(old) = sessions.get(&resolved) else {
+                let _ = reply.send(Err("unknown session".into()));
+                return;
+            };
+            let device_key = old.device_key.clone();
+            let old_name = old.client_name.clone();
+            let old_key = old.client_key.clone();
+            let old_bitrate = old.bitrate_kbps;
+            let old_viewers = old.viewers;
+            let old_ever_attached = old.ever_attached;
+            let old_connector = old.info.connector.clone();
+            let old_width = old.info.width;
+            let old_height = old.info.height;
+            let old_refresh = old.refresh_hz;
+            let old_mode = old.info.profile_mode.clone();
+            let original_id = session.unwrap_or_else(|| resolved.clone());
+
+            let selected = profile_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty() && *value != "default");
+            let profile = match selected {
+                Some(id_or_name) => {
+                    let found = profiles
+                        .get(id_or_name)
+                        .or_else(|| profiles.find_by_name(&device_key, id_or_name))
+                        .cloned();
+                    match found {
+                        Some(profile) if profile.device_key == device_key => Some(profile),
+                        Some(_) => {
+                            let _ = reply.send(Err("profile belongs to another device".into()));
+                            return;
+                        }
+                        None => {
+                            let _ = reply.send(Err("unknown profile".into()));
+                            return;
+                        }
+                    }
+                }
+                None => None,
+            };
+            let outputs = current_outputs().await;
+
+            if let Some(profile) = profile {
+                let (w, h, hz) = match orbiscreen_capture::kwin_virtual::profile_dimensions(
+                    &profile, &outputs,
+                ) {
+                    Ok((w, h, hz)) => (
+                        w.clamp(
+                            orbiscreen_core::DisplayConfig::MIN_WIDTH,
+                            orbiscreen_core::DisplayConfig::MAX_WIDTH,
+                        ),
+                        h.clamp(
+                            orbiscreen_core::DisplayConfig::MIN_HEIGHT,
+                            orbiscreen_core::DisplayConfig::MAX_HEIGHT,
+                        ),
+                        hz.clamp(
+                            orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ,
+                            orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ,
+                        ),
+                    ),
+                    Err(error) => {
+                        let _ = reply.send(Err(error));
+                        return;
+                    }
+                };
+                let needs_reopen = old_width != w
+                    || old_height != h
+                    || old_refresh != hz
+                    || old_mode.as_deref() != Some(profile.mode.as_str());
+                if needs_reopen {
+                    let carry = ResizeCarry {
+                        name: old_name,
+                        key: old_key,
+                        device_key: device_key.clone(),
+                        bitrate_kbps: old_bitrate,
+                        viewers: old_viewers,
+                        ever_attached: old_ever_attached,
+                    };
+                    match open_session(
+                        cfg,
+                        carry.name.clone(),
+                        carry.key.clone(),
+                        carry.device_key.clone(),
+                        w,
+                        h,
+                        carry.bitrate_kbps,
+                        hz,
+                        Some(profile.clone()),
+                    )
+                    .await
+                    {
+                        Ok(new_session) => {
+                            let info = new_session.info.clone();
+                            let sid = info.id.clone();
+                            let carry = adopt_resize_state(new_session, carry, idle_at);
+                            sessions.insert(sid.clone(), carry);
+                            for target in aliases.values_mut() {
+                                if *target == resolved {
+                                    *target = sid.clone();
+                                }
+                            }
+                            aliases.insert(resolved.clone(), sid.clone());
+                            if original_id != resolved {
+                                aliases.insert(original_id.clone(), sid.clone());
+                            }
+                            if let Some(old) = sessions.remove(&resolved) {
+                                close_session_inner(old).await;
+                            }
+                            profiles.mark_used(&profile.id);
+                            save_profiles(cfg, profiles);
+                            let _ = reply.send(Ok(info));
+                        }
+                        Err(error) => {
+                            let _ = reply.send(Err(error));
+                        }
+                    }
+                } else {
+                    if let Err(error) = orbiscreen_capture::kwin_virtual::apply_profile_layout(
+                        &old_connector,
+                        &profile,
+                        &outputs,
+                    )
+                    .await
+                    {
+                        let _ = reply.send(Err(error));
+                        return;
+                    }
+                    let mut info = sessions
+                        .get(&resolved)
+                        .map(|session| session.info.clone())
+                        .unwrap_or_default();
+                    info.profile_id = Some(profile.id.clone());
+                    info.profile_name = Some(profile.name.clone());
+                    info.profile_mode = Some(profile.mode.as_str().to_string());
+                    if let Some(session) = sessions.get_mut(&resolved) {
+                        session.info = info.clone();
+                    }
+                    profiles.mark_used(&profile.id);
+                    save_profiles(cfg, profiles);
+                    let _ = reply.send(Ok(info));
+                }
+            } else {
+                let w = if cfg.default_width > 0 {
+                    cfg.default_width
+                } else {
+                    1920
+                };
+                let h = if cfg.default_height > 0 {
+                    cfg.default_height
+                } else {
+                    1080
+                };
+                let hz = cfg.refresh_hz.clamp(
+                    orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ,
+                    orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ,
+                );
+                if old_width == w && old_height == h && old_refresh == hz {
+                    orbiscreen_capture::kwin_virtual::ensure_output_enabled(
+                        &old_connector,
+                        old_width,
+                        old_height,
+                        old_refresh,
+                    )
+                    .await;
+                    let _ = tokio::process::Command::new("kscreen-doctor")
+                        .arg(format!("output.{old_connector}.mirror.none"))
+                        .stdout(std::process::Stdio::null())
+                        .stderr(std::process::Stdio::null())
+                        .status()
+                        .await;
+                    let mut info = sessions
+                        .get(&resolved)
+                        .map(|session| session.info.clone())
+                        .unwrap_or_default();
+                    info.profile_id = None;
+                    info.profile_name = None;
+                    info.profile_mode = None;
+                    if let Some(session) = sessions.get_mut(&resolved) {
+                        session.info = info.clone();
+                    }
+                    let _ = reply.send(Ok(info));
+                } else {
+                    let carry = ResizeCarry {
+                        name: old_name,
+                        key: old_key,
+                        device_key: device_key.clone(),
+                        bitrate_kbps: old_bitrate,
+                        viewers: old_viewers,
+                        ever_attached: old_ever_attached,
+                    };
+                    match open_session(
+                        cfg,
+                        carry.name.clone(),
+                        carry.key.clone(),
+                        carry.device_key.clone(),
+                        w,
+                        h,
+                        carry.bitrate_kbps,
+                        hz,
+                        None,
+                    )
+                    .await
+                    {
+                        Ok(new_session) => {
+                            let info = new_session.info.clone();
+                            let sid = info.id.clone();
+                            let carry = adopt_resize_state(new_session, carry, idle_at);
+                            sessions.insert(sid.clone(), carry);
+                            for target in aliases.values_mut() {
+                                if *target == resolved {
+                                    *target = sid.clone();
+                                }
+                            }
+                            aliases.insert(resolved.clone(), sid.clone());
+                            if let Some(old) = sessions.remove(&resolved) {
+                                close_session_inner(old).await;
+                            }
+                            let _ = reply.send(Ok(info));
+                        }
+                        Err(error) => {
+                            let _ = reply.send(Err(error));
+                        }
+                    }
+                }
+            }
+        }
+        DisplayCommand::SaveCurrentProfile {
+            session,
+            key,
+            name,
+            auto_apply,
+            reply,
+        } => {
+            if let Some(error) = profile_load_error {
+                let _ = reply.send(Err(format!("profiles_store_read_only: {error}")));
+                return;
+            }
+            let resolved = session
+                .as_deref()
+                .and_then(|id| resolve_id(sessions, aliases, Some(id)))
+                .or_else(|| {
+                    key.as_deref().and_then(|raw| {
+                        let target = normalize_device_key(Some(raw), None, raw);
+                        sessions
+                            .values()
+                            .find(|s| {
+                                s.device_key == target || s.client_key.as_deref() == Some(raw)
+                            })
+                            .map(|s| s.info.id.clone())
+                    })
+                })
+                .or_else(|| resolve_id(sessions, aliases, None));
+            let Some(resolved) = resolved else {
+                let _ = reply.send(Err("no active display session".into()));
+                return;
+            };
+            let Some(active) = sessions.get(&resolved) else {
+                let _ = reply.send(Err("unknown session".into()));
+                return;
+            };
+            let device_key = active.device_key.clone();
+            let device_label = active.client_name.clone();
+            let connector = active.info.connector.clone();
+            let width = active.info.width;
+            let height = active.info.height;
+            let refresh_hz = active.refresh_hz;
+            let outputs = current_outputs().await;
+            let primary = orbiscreen_capture::kwin_virtual::primary_physical_output(&outputs);
+            let reference = primary
+                .map(|output| OutputRef::new(output.name.clone(), output.uuid.clone()))
+                .unwrap_or_else(|| OutputRef::new("primary", None));
+            let (ref_x, ref_y) = primary
+                .and_then(|output| output.geometry)
+                .map(|(x, y, _, _)| (x, y))
+                .unwrap_or((0, 0));
+            let connector_output = outputs.iter().find(|output| output.name == connector);
+            let (conn_x, conn_y) = connector_output
+                .and_then(|output| output.geometry)
+                .map(|(x, y, _, _)| (x, y))
+                .unwrap_or((ref_x, ref_y));
+            let now = orbiscreen_core::profiles::now_epoch_secs();
+            let profile = DisplayProfile {
+                id: generate_profile_id(&format!("{device_key}:{name}")),
+                name,
+                device_key: device_key.clone(),
+                device_label,
+                mode: ProfileMode::Extended,
+                width,
+                height,
+                refresh_hz,
+                scale: connector_output
+                    .and_then(|output| output.scale)
+                    .unwrap_or(1.0),
+                rotation: connector_output
+                    .map(|output| output.rotation)
+                    .unwrap_or_default(),
+                placement: Some(Placement {
+                    reference,
+                    offset_x: conn_x.saturating_sub(ref_x),
+                    offset_y: conn_y.saturating_sub(ref_y),
+                }),
+                mirror_source: None,
+                topology_fingerprint: topology_fingerprint_from(&outputs),
+                auto_apply,
+                updated_at: now,
+                last_used: now,
+            };
+            match profiles.insert(profile.clone(), true) {
+                Ok(()) => {
+                    save_profiles(cfg, profiles);
+                    if let Some(session) = sessions.get_mut(&resolved) {
+                        session.info.profile_id = Some(profile.id.clone());
+                        session.info.profile_name = Some(profile.name.clone());
+                        session.info.profile_mode = Some(profile.mode.as_str().to_string());
+                    }
+                    let _ = reply.send(Ok(profile));
+                }
+                Err(error) => {
+                    let _ = reply.send(Err(error));
+                }
             }
         }
         DisplayCommand::Shutdown { reply } => {
@@ -540,6 +1179,7 @@ fn resolve_id(
 struct ResizeCarry {
     name: String,
     key: Option<String>,
+    device_key: String,
     bitrate_kbps: Option<u32>,
     viewers: usize,
     ever_attached: bool,
@@ -580,18 +1220,40 @@ async fn open_session(
     cfg: &HubConfig,
     name: String,
     key: Option<String>,
+    device_key: String,
     width: u32,
     height: u32,
     bitrate_kbps: Option<u32>,
     refresh_hz: u32,
+    profile: Option<DisplayProfile>,
 ) -> Result<Session, String> {
-    let width = width.clamp(
+    let outputs = current_outputs().await;
+    let (profile_w, profile_h, profile_refresh) = match profile.as_ref() {
+        Some(profile) => {
+            let outputs_for_dimensions = outputs.clone();
+            let profile = profile.clone();
+            tokio::task::spawn_blocking(move || {
+                orbiscreen_capture::kwin_virtual::profile_dimensions(
+                    &profile,
+                    &outputs_for_dimensions,
+                )
+            })
+            .await
+            .map_err(|e| format!("profile dimensions task: {e}"))??
+        }
+        None => (width, height, refresh_hz),
+    };
+    let width = profile_w.clamp(
         orbiscreen_core::DisplayConfig::MIN_WIDTH,
         orbiscreen_core::DisplayConfig::MAX_WIDTH,
     );
-    let height = height.clamp(
+    let height = profile_h.clamp(
         orbiscreen_core::DisplayConfig::MIN_HEIGHT,
         orbiscreen_core::DisplayConfig::MAX_HEIGHT,
+    );
+    let refresh_hz = profile_refresh.clamp(
+        orbiscreen_core::DisplayConfig::MIN_REFRESH_RATE_HZ,
+        orbiscreen_core::DisplayConfig::MAX_REFRESH_RATE_HZ,
     );
     let (description, names) = client_protocol_names(&name, key.as_deref());
     let spec = KwinVirtualSpec {
@@ -623,15 +1285,37 @@ async fn open_session(
     let (actual_w, actual_h) = capture.dimensions();
     info!(connector = %connector, width = actual_w, height = actual_h, "client virtual output created");
 
-    tokio::spawn({
-        let name = connector.clone();
-        async move {
-            orbiscreen_capture::kwin_virtual::ensure_output_enabled(
-                &name, actual_w, actual_h, refresh_hz,
-            )
-            .await;
-        }
-    });
+    let input_target = match profile.as_ref() {
+        Some(profile) if profile.mode == ProfileMode::Mirror => profile
+            .mirror_source
+            .as_ref()
+            .and_then(|reference| {
+                orbiscreen_capture::kwin_virtual::resolve_mirror_source(&outputs, reference)
+            })
+            .map(|output| output.name.clone()),
+        _ => None,
+    };
+    if let Some(profile) = profile.as_ref() {
+        orbiscreen_capture::kwin_virtual::apply_profile_layout(&connector, profile, &outputs)
+            .await
+            .map_err(|error| {
+                if profile.mode == ProfileMode::Mirror && !error.contains("no physical source") {
+                    format!("mirror_unsupported: {error}")
+                } else {
+                    error
+                }
+            })?;
+    } else {
+        tokio::spawn({
+            let name = connector.clone();
+            async move {
+                orbiscreen_capture::kwin_virtual::ensure_output_enabled(
+                    &name, actual_w, actual_h, refresh_hz,
+                )
+                .await;
+            }
+        });
+    }
 
     let suggested_bitrate =
         orbiscreen_encode::suggested_bitrate_kbps(actual_w, actual_h, refresh_hz);
@@ -695,6 +1379,7 @@ async fn open_session(
         connector.clone(),
         name.clone(),
         key.clone(),
+        input_target,
     );
 
     let id = next_id();
@@ -706,9 +1391,15 @@ async fn open_session(
             width: actual_w,
             height: actual_h,
             encoder: encoder_name.to_string(),
+            profile_id: profile.as_ref().map(|value| value.id.clone()),
+            profile_name: profile.as_ref().map(|value| value.name.clone()),
+            profile_mode: profile
+                .as_ref()
+                .map(|value| value.mode.as_str().to_string()),
         },
         client_name: name,
         client_key: key,
+        device_key,
         bitrate_kbps,
         refresh_hz,
         video_tx,
@@ -784,6 +1475,7 @@ fn spawn_input_pump(
     connector: String,
     client_name: String,
     client_key: Option<String>,
+    input_target: Option<String>,
 ) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
         let label = client_key
@@ -795,17 +1487,18 @@ fn spawn_input_pump(
         } else {
             format!("OrbiScreen-{}", sanitize_client_name(label))
         };
+        let target_output = input_target.clone().unwrap_or_else(|| connector.clone());
         let spec = VirtualTouchscreenSpec {
             width,
             height,
-            output_name: Some(connector.clone()),
+            output_name: Some(target_output.clone()),
             device_label: Some(prefix.clone()),
-            pointer_frame: crate::pointer_frame_for(Some(&connector), width, height),
+            pointer_frame: crate::pointer_frame_for(Some(&target_output), width, height),
         };
         let mut injector = match InputInjector::open_async(spec).await {
             Ok(inj) => {
-                info!(connector = %connector, "input injector open for client display");
-                bind_inputs(&connector, &prefix).await;
+                info!(connector = %connector, target = %target_output, "input injector open for client display");
+                bind_inputs(&target_output, &prefix).await;
                 Some(inj)
             }
             Err(e) => {
@@ -827,7 +1520,7 @@ fn spawn_input_pump(
                 _ = frame_check.tick() => {
                     if let Some(inj) = injector.as_mut() {
                         inj.apply_pointer_frame(crate::pointer_frame_for(
-                            Some(&connector),
+                            Some(&target_output),
                             cur_w,
                             cur_h,
                         ));
@@ -1052,6 +1745,7 @@ mod tests {
         ResizeCarry {
             name: name.to_string(),
             key: None,
+            device_key: "name:test".to_string(),
             bitrate_kbps: None,
             viewers,
             ever_attached,
@@ -1072,9 +1766,13 @@ mod tests {
                 width: 1280,
                 height: 720,
                 encoder: "auto".into(),
+                profile_id: None,
+                profile_name: None,
+                profile_mode: None,
             },
             client_name: "test".into(),
             client_key: None,
+            device_key: "name:test".into(),
             bitrate_kbps: None,
             refresh_hz: 60,
             video_tx,
@@ -1256,6 +1954,10 @@ mod tests {
             default_height: h,
             stats: std::sync::Arc::new(orbiscreen_transport::Stats::default()),
             encoder_in_use: std::sync::Arc::new(std::sync::RwLock::new(None)),
+            profiles_path: std::env::temp_dir().join(format!(
+                "orbiscreen-test-profiles-{}.toml",
+                std::process::id()
+            )),
         }
     }
 

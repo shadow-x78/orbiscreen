@@ -319,6 +319,9 @@ void ConnectPage::renderScreens()
                              .arg(screen.value(QStringLiteral("width")).toInt())
                              .arg(screen.value(QStringLiteral("height")).toInt());
         if (!connector.isEmpty()) detail += QStringLiteral(" · %1").arg(connector);
+        const QString profileName =
+            screen.value(QStringLiteral("profile_name")).toString();
+        if (!profileName.isEmpty()) detail += QStringLiteral(" · %1").arg(profileName);
 
         auto *row = insetRow(m_screensCard);
         auto *line = new QHBoxLayout(row);

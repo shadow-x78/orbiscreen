@@ -111,6 +111,10 @@ class PrefsStore(context: Context) {
         get() = prefs.getString(KEY_RESOLUTION_PRESET, "host") ?: "host"
         set(value) { prefs.edit { putString(KEY_RESOLUTION_PRESET, value) } }
 
+    var profileId: String
+        get() = prefs.getString(KEY_PROFILE_ID, "") ?: ""
+        set(value) { prefs.edit { putString(KEY_PROFILE_ID, value) } }
+
     fun migrateResolutionPreset() {
         if (prefs.getBoolean(KEY_RESOLUTION_MIGRATED, false)) return
         val stored = prefs.getString(KEY_RESOLUTION_PRESET, null)
@@ -161,6 +165,7 @@ class PrefsStore(context: Context) {
         private const val KEY_TOUCH_MODE = "touch_mode"
         private const val KEY_SCALE_MODE = "scale_mode"
         private const val KEY_RESOLUTION_PRESET = "resolution_preset"
+        private const val KEY_PROFILE_ID = "profile_id"
         private const val KEY_RESOLUTION_MIGRATED = "resolution_preset_migrated"
         private const val KEY_SHOW_STATS = "show_stats"
         private const val KEY_AUDIO_OUTPUT = "audio_output"

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -454,6 +455,10 @@ fun StreamScreen(
                 currentWidth = state.displayWidth,
                 currentHeight = state.displayHeight,
                 currentPointerSpeed = viewModel.pointerSpeed,
+                profiles = state.profiles,
+                activeProfileId = state.activeProfileId,
+                activeProfileMode = state.activeProfileMode,
+                onSelectProfile = { profileId -> viewModel.applyProfile(profileId) },
                 onApplyDimensions = { w, h, label ->
                     viewModel.updateDimensions(w, h, label)
                     showSettingsSheet = false
@@ -563,6 +568,10 @@ private fun ConnectionSettingsSheet(
     currentWidth: Int,
     currentHeight: Int,
     currentPointerSpeed: Float,
+    profiles: List<ProfileOption>,
+    activeProfileId: String?,
+    activeProfileMode: String?,
+    onSelectProfile: (String?) -> Unit,
     onApplyDimensions: (Int, Int, String) -> Unit,
     onSetResolutionPreset: (String, Int, Int) -> Unit,
     onScaleModeChange: (String) -> Unit,
@@ -635,6 +644,61 @@ private fun ConnectionSettingsSheet(
                 }
             }
 
+            val profileManaged = !activeProfileMode.isNullOrBlank()
+            if (profiles.isNotEmpty()) {
+                ElevatedCard(
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.profile_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            val profileChip: @Composable (String?, String) -> Unit = { id, label ->
+                                val isSel = (activeProfileId ?: "") == (id ?: "")
+                                Surface(
+                                    onClick = { onSelectProfile(id) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (isSel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                    border = if (isSel) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                            profileChip(null, stringResource(R.string.profile_default))
+                            profiles.forEach { profile ->
+                                val suffix = if (profile.mode == "mirror") " · Mirror" else " · Extended"
+                                profileChip(profile.id, profile.name + suffix)
+                            }
+                        }
+                        if (profileManaged) {
+                            Text(
+                                text = stringResource(R.string.profile_managed_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
             var resolutionPreset by remember { mutableStateOf(prefs.resolutionPreset) }
             var customW by remember { mutableStateOf("") }
             var customH by remember { mutableStateOf("") }
@@ -658,12 +722,15 @@ private fun ConnectionSettingsSheet(
                         val isSel = resolutionPreset == key
                         Surface(
                             onClick = {
-                                resolutionPreset = key
-                                onSetResolutionPreset(key, w, h)
+                                if (!profileManaged) {
+                                    resolutionPreset = key
+                                    onSetResolutionPreset(key, w, h)
+                                }
                             },
                             shape = RoundedCornerShape(8.dp),
                             color = if (isSel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                             border = if (isSel) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+                            enabled = !profileManaged,
                             modifier = Modifier.weight(1f).height(32.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
@@ -712,12 +779,13 @@ private fun ConnectionSettingsSheet(
                             onClick = {
                                 val w = customW.toIntOrNull() ?: 0
                                 val h = customH.toIntOrNull() ?: 0
-                                if (w > 0 && h > 0) {
+                                if (!profileManaged && w > 0 && h > 0) {
                                     val key = "custom_${w}x${h}"
                                     resolutionPreset = key
                                     onSetResolutionPreset(key, w, h)
                                 }
                             },
+                            enabled = !profileManaged,
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.height(36.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp)

@@ -225,6 +225,90 @@ void DaemonClient::closeScreen(const QString &screenId)
     QTimer::singleShot(1000, this, &DaemonClient::refreshScreens);
 }
 
+void DaemonClient::refreshProfiles()
+{
+    if (!m_interface) {
+        return;
+    }
+    auto *watcher = new QDBusPendingCallWatcher(
+        m_interface->asyncCall(QStringLiteral("ListProfiles")), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this](QDBusPendingCallWatcher *call) {
+                const QDBusPendingReply<QString> reply = *call;
+                if (!reply.isError()) {
+                    emit profilesReady(reply.value().toUtf8());
+                }
+                call->deleteLater();
+            });
+}
+
+void DaemonClient::runProfileAction(const QString &method, const QVariantList &arguments,
+                                    const QString &successMessage)
+{
+    if (!m_interface) {
+        emit profileActionFailed(QStringLiteral("daemon unavailable"));
+        return;
+    }
+    auto *watcher = new QDBusPendingCallWatcher(
+        m_interface->asyncCallWithArgumentList(method, arguments), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this, successMessage](QDBusPendingCallWatcher *call) {
+                const QDBusPendingReply<QString> reply = *call;
+                if (reply.isError()) {
+                    emit profileActionFailed(reply.error().message());
+                    call->deleteLater();
+                    return;
+                }
+                const QJsonDocument document =
+                    QJsonDocument::fromJson(reply.value().toUtf8());
+                const QJsonObject object = document.object();
+                if (object.value(QStringLiteral("ok")).toBool()) {
+                    emit profileActionFinished(successMessage);
+                } else {
+                    QString message = object.value(QStringLiteral("error")).toString();
+                    if (message.isEmpty()) message = QStringLiteral("profile action failed");
+                    emit profileActionFailed(message);
+                }
+                call->deleteLater();
+            });
+}
+
+void DaemonClient::applyProfile(const QString &sessionId, const QString &profileId)
+{
+    runProfileAction(QStringLiteral("ApplyProfile"), {sessionId, profileId},
+                     QStringLiteral("Profile applied"));
+    QTimer::singleShot(1200, this, &DaemonClient::refreshProfiles);
+}
+
+void DaemonClient::saveCurrentProfile(const QString &sessionId, const QString &name,
+                                      bool autoApply)
+{
+    runProfileAction(QStringLiteral("SaveCurrentProfile"), {sessionId, name, autoApply},
+                     QStringLiteral("Profile saved"));
+    QTimer::singleShot(600, this, &DaemonClient::refreshProfiles);
+}
+
+void DaemonClient::createProfile(const QString &json)
+{
+    runProfileAction(QStringLiteral("CreateProfile"), {json},
+                     QStringLiteral("Profile created"));
+    QTimer::singleShot(600, this, &DaemonClient::refreshProfiles);
+}
+
+void DaemonClient::updateProfile(const QString &json)
+{
+    runProfileAction(QStringLiteral("UpdateProfile"), {json},
+                     QStringLiteral("Profile updated"));
+    QTimer::singleShot(600, this, &DaemonClient::refreshProfiles);
+}
+
+void DaemonClient::deleteProfile(const QString &profileId)
+{
+    runProfileAction(QStringLiteral("DeleteProfile"), {profileId},
+                     QStringLiteral("Profile deleted"));
+    QTimer::singleShot(600, this, &DaemonClient::refreshProfiles);
+}
+
 void DaemonClient::fallbackStatus()
 {
     StatusReport report;

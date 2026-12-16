@@ -8,7 +8,7 @@
 
 Secondary monitor for Linux, powered by an Android tablet or phone.
 
-[![Version](https://img.shields.io/badge/version-0.50.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.51.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
@@ -158,6 +158,10 @@ orbiscreen doctor                             # diagnostics
 orbiscreen doctor --fix                       # install missing dependencies
 orbiscreen pair list                          # review device pairing requests
 orbiscreen pair approve                       # accept the newest pairing request
+orbiscreen profile list                       # list saved display profiles
+orbiscreen profile save Desk                  # save the current virtual display layout
+orbiscreen profile mirror Drawing --source primary
+orbiscreen profile apply Desk                 # switch the active device to a profile
 orbiscreen stop                               # stop a running daemon
 orbiscreen update                             # check for a newer release
 orbiscreen update --json                      # same, machine-readable
@@ -175,6 +179,19 @@ preferred_encoder = "auto"   # auto, nvenc, vaapi, or x264
 ```
 
 Open the Android app, pick the discovered host, and enter the session token (delivered over mDNS or read with `orbiscreen doctor`).
+
+### Display Profiles
+
+On KDE Plasma Wayland (per-client KWin displays), Orbiscreen can save per-device display profiles. A profile stores the capture mode (`extended` or `mirror`), resolution/refresh rate, scale, rotation, and the virtual display's placement relative to a physical reference monitor. Profiles also record a fingerprint of the device and the current host monitor topology, so a matching profile can be applied automatically when the device reconnects. Profiles can be managed from the host GUI (Display → Display Profiles), the CLI, or selected from the Android and web settings sheets.
+
+```bash
+orbiscreen profile save Portable --no-auto     # save the currently active virtual layout
+orbiscreen profile mirror Drawing --source eDP-1
+orbiscreen profile list
+orbiscreen profile apply Portable
+```
+
+Mirror profiles use KWin output replication (`kscreen-doctor output.<virtual>.mirror.<source>`), which requires KDE Plasma 6.7 or newer. Other desktop backends (GNOME/portal, evdi, wlroots, X11) do not support profiles and report `profiles_unsupported`. `orbiscreen profile delete` and `orbiscreen profile rename` manage saved entries. Profiles are stored in `~/.config/orbiscreen/profiles.toml`.
 
 <a id="faq"></a>
 ## FAQ

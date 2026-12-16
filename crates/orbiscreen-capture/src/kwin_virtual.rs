@@ -354,12 +354,28 @@ pub fn forget_saved_virtual_output(path: &Path, connector: &str) -> std::io::Res
     Ok(true)
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct KscreenOutput {
     pub name: String,
     pub uuid: Option<String>,
     pub enabled: bool,
     pub geometry: Option<(i32, i32, u32, u32)>,
+    pub current_mode: Option<(u32, u32, u32)>,
+    pub scale: Option<f64>,
+    pub rotation: orbiscreen_core::profiles::ProfileRotation,
+    pub priority: Option<u32>,
+    pub replication_source: Option<String>,
+}
+
+impl KscreenOutput {
+    pub fn logical_size(&self) -> Option<(u32, u32)> {
+        self.geometry.map(|(_, _, w, h)| (w, h))
+    }
+
+    pub fn physical_mode(&self) -> Option<(u32, u32, u32)> {
+        self.current_mode
+            .or_else(|| self.geometry.map(|(_, _, w, h)| (w, h, 60)))
+    }
 }
 
 fn strip_ansi(text: &str) -> String {
@@ -399,8 +415,7 @@ pub fn parse_kscreen_outputs(text: &str) -> Vec<KscreenOutput> {
                 current = Some(KscreenOutput {
                     name: name.to_string(),
                     uuid,
-                    enabled: false,
-                    geometry: None,
+                    ..KscreenOutput::default()
                 });
             }
         } else if line.trim() == "enabled" {
@@ -414,6 +429,52 @@ pub fn parse_kscreen_outputs(text: &str) -> Vec<KscreenOutput> {
         } else if line.trim() == "disable unsupported" {
             if let Some(cur) = current.as_mut() {
                 cur.enabled = true;
+            }
+        } else if let Some(priority) = line.trim().strip_prefix("priority ") {
+            if let (Some(cur), Ok(value)) = (current.as_mut(), priority.trim().parse::<u32>()) {
+                cur.priority = Some(value);
+            }
+        } else if let Some(scale) = line.trim().strip_prefix("Scale: ") {
+            if let (Some(cur), Ok(value)) = (current.as_mut(), scale.trim().parse::<f64>()) {
+                cur.scale = Some(value);
+            }
+        } else if let Some(rotation) = line.trim().strip_prefix("Rotation: ") {
+            if let Some(cur) = current.as_mut() {
+                cur.rotation = match rotation.trim() {
+                    "2" => orbiscreen_core::profiles::ProfileRotation::Left,
+                    "4" => orbiscreen_core::profiles::ProfileRotation::Inverted,
+                    "8" => orbiscreen_core::profiles::ProfileRotation::Right,
+                    _ => orbiscreen_core::profiles::ProfileRotation::None,
+                };
+            }
+        } else if let Some(source) = line.trim().strip_prefix("replication source:") {
+            if let Some(cur) = current.as_mut() {
+                let value = source.trim();
+                cur.replication_source =
+                    (!value.is_empty() && value != "0").then(|| value.to_string());
+            }
+        } else if let Some(modes) = line.trim().strip_prefix("Modes: ") {
+            if let Some(cur) = current.as_mut() {
+                for token in modes.split_whitespace() {
+                    if !token.contains('*') {
+                        continue;
+                    }
+                    let cleaned = token.trim_end_matches(|c| c == '*' || c == '!');
+                    let Some((_id, rest)) = cleaned.split_once(':') else {
+                        continue;
+                    };
+                    let Some((size, rate)) = rest.split_once('@') else {
+                        continue;
+                    };
+                    let Some((w, h)) = size.split_once('x') else {
+                        continue;
+                    };
+                    if let (Ok(w), Ok(h), Ok(rate)) =
+                        (w.parse::<u32>(), h.parse::<u32>(), rate.parse::<f64>())
+                    {
+                        cur.current_mode = Some((w, h, rate.round() as u32));
+                    }
+                }
             }
         } else if let Some(geom) = line.trim().strip_prefix("Geometry: ") {
             let mut parts = geom.split_whitespace();
@@ -520,6 +581,263 @@ pub fn list_kscreen_outputs() -> Vec<KscreenOutput> {
         }
         _ => Vec::new(),
     }
+}
+
+pub fn physical_outputs(outputs: &[KscreenOutput]) -> Vec<&KscreenOutput> {
+    outputs
+        .iter()
+        .filter(|output| {
+            output.enabled
+                && !orbiscreen_core::output::is_our_connector(&output.name)
+                && !is_portal_virtual_output(&output.name)
+        })
+        .collect()
+}
+
+fn output_key(output: &KscreenOutput) -> String {
+    output
+        .uuid
+        .clone()
+        .filter(|uuid| !uuid.is_empty())
+        .unwrap_or_else(|| output.name.clone())
+}
+
+pub fn primary_physical_output(outputs: &[KscreenOutput]) -> Option<&KscreenOutput> {
+    let physical = physical_outputs(outputs);
+    physical
+        .iter()
+        .copied()
+        .filter(|output| output.priority.is_some())
+        .min_by_key(|output| output.priority.unwrap_or(u32::MAX))
+        .or_else(|| physical.first().copied())
+}
+
+pub fn topology_fingerprint_from(outputs: &[KscreenOutput]) -> String {
+    let primary = primary_physical_output(outputs).map(|output| output.name.clone());
+    let entries: Vec<(String, i32, i32, u32, u32, bool)> = physical_outputs(outputs)
+        .into_iter()
+        .filter_map(|output| {
+            output.geometry.map(|(x, y, w, h)| {
+                (
+                    output_key(output),
+                    x,
+                    y,
+                    w,
+                    h,
+                    primary.as_deref() == Some(output.name.as_str()),
+                )
+            })
+        })
+        .collect();
+    orbiscreen_core::profiles::topology_fingerprint(entries.iter())
+}
+
+pub fn resolve_output_ref<'a>(
+    outputs: &'a [KscreenOutput],
+    reference: &orbiscreen_core::profiles::OutputRef,
+) -> Option<&'a KscreenOutput> {
+    let physical = physical_outputs(outputs);
+    if let Some(uuid) = reference.uuid.as_deref().filter(|uuid| !uuid.is_empty()) {
+        if let Some(output) = physical
+            .iter()
+            .copied()
+            .find(|output| output.uuid.as_deref() == Some(uuid))
+        {
+            return Some(output);
+        }
+    }
+    let name = reference.name.trim();
+    if name.is_empty() || name == "primary" {
+        return None;
+    }
+    physical.into_iter().find(|output| output.name == name)
+}
+
+pub fn resolve_reference_output<'a>(
+    outputs: &'a [KscreenOutput],
+    reference: Option<&orbiscreen_core::profiles::OutputRef>,
+) -> Option<&'a KscreenOutput> {
+    reference
+        .and_then(|reference| resolve_output_ref(outputs, reference))
+        .or_else(|| primary_physical_output(outputs))
+}
+
+pub fn resolve_mirror_source<'a>(
+    outputs: &'a [KscreenOutput],
+    reference: &orbiscreen_core::profiles::OutputRef,
+) -> Option<&'a KscreenOutput> {
+    let name = reference.name.trim();
+    if name.is_empty() || name.eq_ignore_ascii_case("primary") {
+        return primary_physical_output(outputs);
+    }
+    resolve_output_ref(outputs, reference).or_else(|| primary_physical_output(outputs))
+}
+
+pub fn placement_position(
+    outputs: &[KscreenOutput],
+    placement: Option<&orbiscreen_core::profiles::Placement>,
+) -> (i32, i32) {
+    let Some(placement) = placement else {
+        return (0, 0);
+    };
+    let Some(reference) = resolve_reference_output(outputs, Some(&placement.reference)) else {
+        return (placement.offset_x, placement.offset_y);
+    };
+    let Some((x, y, _w, _h)) = reference.geometry else {
+        return (placement.offset_x, placement.offset_y);
+    };
+    (
+        x.saturating_add(placement.offset_x),
+        y.saturating_add(placement.offset_y),
+    )
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LayoutPlan {
+    pub width: u32,
+    pub height: u32,
+    pub refresh_hz: u32,
+    pub custom_mode: Option<Vec<String>>,
+    pub commands: Vec<Vec<String>>,
+}
+
+fn format_scale(scale: f64) -> String {
+    let value = if scale.is_finite() {
+        scale.clamp(0.5, 4.0)
+    } else {
+        1.0
+    };
+    if (value - value.round()).abs() < 0.0001 {
+        format!("{}", value.round() as i64)
+    } else {
+        format!("{value:.4}")
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .to_string()
+    }
+}
+
+pub fn profile_dimensions(
+    profile: &orbiscreen_core::profiles::DisplayProfile,
+    outputs: &[KscreenOutput],
+) -> Result<(u32, u32, u32), String> {
+    if profile.mode == orbiscreen_core::profiles::ProfileMode::Mirror {
+        let source = profile
+            .mirror_source
+            .as_ref()
+            .and_then(|reference| resolve_mirror_source(outputs, reference))
+            .ok_or_else(|| "mirror profile has no physical source output".to_string())?;
+        let (width, height, refresh) = source
+            .physical_mode()
+            .ok_or_else(|| format!("mirror source {} has no active mode", source.name))?;
+        return Ok((width, height, refresh.clamp(1, 240)));
+    }
+    Ok((
+        profile.width,
+        profile.height,
+        profile.refresh_hz.clamp(1, 240),
+    ))
+}
+
+pub fn build_layout_plan(
+    connector: &str,
+    profile: &orbiscreen_core::profiles::DisplayProfile,
+    outputs: &[KscreenOutput],
+) -> Result<LayoutPlan, String> {
+    let (width, height, refresh_hz) = profile_dimensions(profile, outputs)?;
+    match profile.mode {
+        orbiscreen_core::profiles::ProfileMode::Mirror => {
+            let source = profile
+                .mirror_source
+                .as_ref()
+                .and_then(|reference| resolve_mirror_source(outputs, reference))
+                .ok_or_else(|| "mirror profile has no physical source output".to_string())?;
+            let commands = vec![vec![
+                format!("output.{connector}.enable"),
+                format!("output.{connector}.mirror.{}", source.name),
+            ]];
+            Ok(LayoutPlan {
+                width,
+                height,
+                refresh_hz,
+                custom_mode: None,
+                commands,
+            })
+        }
+        orbiscreen_core::profiles::ProfileMode::Extended => {
+            let (x, y) = if profile.placement.is_some() {
+                placement_position(outputs, profile.placement.as_ref())
+            } else {
+                (next_available_output_x_from(outputs, connector), 0)
+            };
+            let custom_mode = (refresh_hz != 60).then(|| {
+                vec![format!(
+                    "output.{connector}.addCustomMode.{width}.{height}.{}.reduced",
+                    refresh_hz.saturating_mul(1000)
+                )]
+            });
+            let commands = vec![vec![
+                format!("output.{connector}.enable"),
+                format!("output.{connector}.scale.{}", format_scale(profile.scale)),
+                format!(
+                    "output.{connector}.rotation.{}",
+                    profile.rotation.as_kscreen()
+                ),
+                format!("output.{connector}.mode.{width}x{height}@{refresh_hz}"),
+                format!("output.{connector}.position.{x},{y}"),
+                format!("output.{connector}.mirror.none"),
+            ]];
+            Ok(LayoutPlan {
+                width,
+                height,
+                refresh_hz,
+                custom_mode,
+                commands,
+            })
+        }
+    }
+}
+
+pub async fn apply_profile_layout(
+    connector: &str,
+    profile: &orbiscreen_core::profiles::DisplayProfile,
+    outputs: &[KscreenOutput],
+) -> Result<(u32, u32, u32), String> {
+    let plan = build_layout_plan(connector, profile, outputs)?;
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    for attempt in 1..=5 {
+        if let Some(custom) = &plan.custom_mode {
+            let _ = tokio::process::Command::new("kscreen-doctor")
+                .args(custom)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .await;
+        }
+        let mut applied = true;
+        for args in &plan.commands {
+            let status = tokio::process::Command::new("kscreen-doctor")
+                .args(args)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .await;
+            if !matches!(status, Ok(status) if status.success()) {
+                applied = false;
+                break;
+            }
+        }
+        if applied {
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            return Ok((plan.width, plan.height, plan.refresh_hz));
+        }
+        if attempt < 5 {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    }
+    Err(format!(
+        "kscreen-doctor did not accept the profile layout for {connector}"
+    ))
 }
 
 pub fn select_tablet_output(outputs: &[KscreenOutput], preferred: Option<&str>) -> Option<String> {
@@ -1089,24 +1407,28 @@ disabled
                     uuid: Some("8d4cd7b2-4072-46fe-9076-a472ff599d3e".into()),
                     enabled: true,
                     geometry: Some((0, 0, 1920, 1200)),
+                    ..KscreenOutput::default()
                 },
                 KscreenOutput {
                     name: "DP-6".into(),
                     uuid: Some("2185e147-5700-4a76-95c7-4ca01c705bea".into()),
                     enabled: true,
                     geometry: Some((1920, 0, 2560, 1440)),
+                    ..KscreenOutput::default()
                 },
                 KscreenOutput {
                     name: "Virtual-virtual-xdp-kde-".into(),
                     uuid: Some("3ab51ad6-f454-4c80-bee1-bb69124801de".into()),
                     enabled: true,
                     geometry: Some((4480, 0, 1920, 1080)),
+                    ..KscreenOutput::default()
                 },
                 KscreenOutput {
                     name: "Virtual-ORBISCREEN".into(),
                     uuid: Some("deadbeef-0000-0000-0000-000000000000".into()),
                     enabled: false,
                     geometry: None,
+                    ..KscreenOutput::default()
                 },
             ]
         );
@@ -1133,6 +1455,7 @@ disabled
             uuid: Some("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee".into()),
             enabled: true,
             geometry: None,
+            ..KscreenOutput::default()
         });
         assert_eq!(
             select_tablet_output(&with_orbi, Some("Virtual-ORBISCREEN-123")).as_deref(),
@@ -1187,6 +1510,119 @@ Geometry: 0,0 1920x1200
         assert_eq!(
             pointer_frame_from(&outs, "Virtual-Orbi-9999", 2560, 1600),
             Some((1920, 0, 4480, 1600))
+        );
+    }
+
+    fn profile_outputs() -> Vec<KscreenOutput> {
+        parse_kscreen_outputs(
+            "
+Output: 1 eDP-1 uuid-laptop
+enabled
+priority 1
+Scale: 1
+Rotation: 1
+Geometry: 0,0 1920x1200
+Modes: 1:1920x1200@60*! 2:2880x1800@120
+Output: 2 DP-1 uuid-desk
+enabled
+priority 2
+Scale: 1.25
+Rotation: 2
+Geometry: 1920,0 2048x1152
+Modes: 1:2560x1440@144*! 2:2560x1440@60
+Output: 3 Virtual-Orbi-abcd uuid-virtual
+enabled
+priority 3
+Geometry: 3968,0 1920x1080
+",
+        )
+    }
+
+    #[test]
+    fn kscreens_parse_modes_priority_and_topology_excludes_virtual_outputs() {
+        let outs = profile_outputs();
+        let laptop = &outs[0];
+        assert_eq!(laptop.current_mode, Some((1920, 1200, 60)));
+        assert_eq!(laptop.priority, Some(1));
+        let desk = &outs[1];
+        assert_eq!(desk.current_mode, Some((2560, 1440, 144)));
+        assert_eq!(desk.scale, Some(1.25));
+        assert_eq!(
+            desk.rotation,
+            orbiscreen_core::profiles::ProfileRotation::Left
+        );
+        assert_eq!(physical_outputs(&outs).len(), 2);
+        assert_eq!(primary_physical_output(&outs).unwrap().name, "eDP-1");
+        assert_eq!(topology_fingerprint_from(&outs).len(), 16);
+    }
+
+    #[test]
+    fn extended_profile_plan_places_relative_to_reference_output() {
+        let outs = profile_outputs();
+        let mut profile = orbiscreen_core::profiles::DisplayProfile::from_draft(
+            "p".into(),
+            orbiscreen_core::profiles::DisplayProfileDraft {
+                name: "Portable".into(),
+                device_key: "key:abcd".into(),
+                device_label: "Tablet".into(),
+                mode: orbiscreen_core::profiles::ProfileMode::Extended,
+                width: Some(1920),
+                height: Some(1080),
+                refresh_hz: Some(60),
+                scale: Some(1.0),
+                rotation: None,
+                placement: Some(orbiscreen_core::profiles::Placement {
+                    reference: orbiscreen_core::profiles::OutputRef::new(
+                        "stale-name",
+                        Some("uuid-desk".into()),
+                    ),
+                    offset_x: 2048,
+                    offset_y: 200,
+                }),
+                mirror_source: None,
+                auto_apply: true,
+                topology_fingerprint: None,
+            },
+        );
+        profile.sanitize();
+        let plan = build_layout_plan("Virtual-Orbi-abcd", &profile, &outs).unwrap();
+        assert_eq!((plan.width, plan.height, plan.refresh_hz), (1920, 1080, 60));
+        assert_eq!(plan.custom_mode, None);
+        let args = &plan.commands[0];
+        assert!(args.contains(&"output.Virtual-Orbi-abcd.position.3968,200".to_string()));
+        assert!(args.contains(&"output.Virtual-Orbi-abcd.mode.1920x1080@60".to_string()));
+        assert!(args.contains(&"output.Virtual-Orbi-abcd.mirror.none".to_string()));
+    }
+
+    #[test]
+    fn mirror_profile_plan_uses_source_mode_and_mirror_command() {
+        let outs = profile_outputs();
+        let profile = orbiscreen_core::profiles::DisplayProfile::from_draft(
+            "m".into(),
+            orbiscreen_core::profiles::DisplayProfileDraft {
+                name: "Mirror".into(),
+                device_key: "key:abcd".into(),
+                device_label: "Tablet".into(),
+                mode: orbiscreen_core::profiles::ProfileMode::Mirror,
+                width: None,
+                height: None,
+                refresh_hz: None,
+                scale: None,
+                rotation: None,
+                placement: None,
+                mirror_source: Some(orbiscreen_core::profiles::OutputRef::new("primary", None)),
+                auto_apply: true,
+                topology_fingerprint: None,
+            },
+        );
+        let plan = build_layout_plan("Virtual-Orbi-abcd", &profile, &outs).unwrap();
+        assert_eq!((plan.width, plan.height, plan.refresh_hz), (1920, 1200, 60));
+        assert_eq!(
+            plan.commands[0],
+            vec![
+                "output.Virtual-Orbi-abcd.enable".to_string(),
+                "output.Virtual-Orbi-abcd.mirror.eDP-1".to_string(),
+            ]
         );
     }
 }

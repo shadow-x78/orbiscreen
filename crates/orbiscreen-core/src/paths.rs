@@ -64,6 +64,10 @@ pub fn default_token_path() -> PathBuf {
     default_config_path().with_file_name("token")
 }
 
+pub fn default_profiles_path() -> PathBuf {
+    default_config_path().with_file_name("profiles.toml")
+}
+
 pub fn default_wt_cert_path() -> PathBuf {
     default_config_path().with_file_name("wt-cert.pem")
 }

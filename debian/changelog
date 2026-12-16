@@ -1,3 +1,11 @@
+orbiscreen (0.51.0~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.51.0 for Ubuntu noble.
+  * Add per-device Display Profiles for KDE Plasma Wayland (extended layouts and mirror profiles), host GUI/CLI/D-Bus, HTTP API, Android and web selectors (#130).
+  * Bump version to 0.51.0 across all packages; Android versionCode 241.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Thu, 17 Dec 2026 01:33:11 +0300
+
 orbiscreen (0.50.0~ubuntunoble1) noble; urgency=medium
 
   * Release 0.50.0 for Ubuntu noble.

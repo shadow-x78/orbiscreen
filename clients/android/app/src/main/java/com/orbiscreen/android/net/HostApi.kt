@@ -260,18 +260,20 @@ class HostApi {
         port: Int,
         token: String,
         identity: ClientIdentity,
+        profileId: String? = null,
     ): SessionInfo? = withContext(Dispatchers.IO) {
         if (!HostSpec.isLoopback(host)) return@withContext null
         withTimeoutOrNull(12_000) {
             try {
-                val body = JSONObject()
+                val payload = JSONObject()
                     .put("name", identity.name)
                     .put("key", identity.key)
                     .put("width", identity.width)
                     .put("height", identity.height)
                     .put("bitrate_kbps", identity.bitrateKbps)
                     .put("refresh_hz", identity.refreshHz)
-                    .toString()
+                if (!profileId.isNullOrBlank()) payload.put("profile_id", profileId)
+                val body = payload.toString()
                 val req = Request.Builder()
                     .url(HostSpec.of(host, port).httpUrl(Protocol.PATH_SESSION))
                     .header(Protocol.HEADER_AUTHORIZATION, Protocol.bearer(token))
@@ -295,6 +297,64 @@ class HostApi {
                 Log.w(TAG, "openSession failed: ${e.message}")
                 null
             }
+        }
+    }
+
+    suspend fun listProfiles(
+        host: String,
+        port: Int,
+        token: String,
+        clientKey: String,
+        sessionId: String,
+    ): JSONObject? = withContext(Dispatchers.IO) {
+        if (!HostSpec.isLoopback(host)) return@withContext null
+        try {
+            val url = HostSpec.of(host, port).httpUrlBuilder(Protocol.PATH_PROFILES)
+                .addQueryParameter("session", sessionId)
+                .build()
+            val req = Request.Builder()
+                .url(url)
+                .header(Protocol.HEADER_AUTHORIZATION, Protocol.bearer(token))
+                .header(Protocol.HEADER_CLIENT_KEY, clientKey)
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val raw = readBoundedBody(resp) ?: return@withContext null
+                JSONObject(raw)
+            }
+        } catch (e: Exception) {
+            Log.v(TAG, "listProfiles failed: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun setProfile(
+        host: String,
+        port: Int,
+        token: String,
+        sessionId: String,
+        profileId: String,
+    ): JSONObject? = withContext(Dispatchers.IO) {
+        if (!HostSpec.isLoopback(host)) return@withContext null
+        try {
+            val body = JSONObject()
+                .put("action", "set_profile")
+                .put("session", sessionId)
+                .put("profile_id", profileId)
+                .toString()
+            val req = Request.Builder()
+                .url(HostSpec.of(host, port).httpUrl(Protocol.PATH_CONTROL))
+                .header(Protocol.HEADER_AUTHORIZATION, Protocol.bearer(token))
+                .post(body.toRequestBody(JSON))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                val raw = readBoundedBody(resp) ?: return@withContext null
+                JSONObject(raw)
+            }
+        } catch (e: Exception) {
+            Log.v(TAG, "setProfile failed: ${e.message}")
+            null
         }
     }
 

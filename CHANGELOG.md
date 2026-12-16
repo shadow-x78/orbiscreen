@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.51.0] - 2026-12-16
+
+### Added
+
+- **Display Profiles (#130):** per-device display layout and settings profiles on KDE Plasma Wayland (per-client KWin displays), stored in `~/.config/orbiscreen/profiles.toml`.
+  - Extended profiles save the virtual display placement relative to a physical reference monitor, plus resolution, refresh rate, scale and rotation. Mirror profiles replicate a physical monitor using KWin output replication (`kscreen-doctor output.<virtual>.mirror.<source>`, KDE Plasma 6.7+), deriving resolution and refresh rate from the live source output.
+  - Device fingerprints reuse the stable client key (falling back to pairing id or client name); host topology fingerprints cover enabled physical outputs only. One auto-apply profile per device and monitor topology is matched automatically when a device reconnects.
+  - Host GUI: new Display Profiles card on the Display page to save the current layout, create extended or mirror profiles, apply, and delete profiles; Connect screen rows show the active profile name.
+  - CLI: `orbiscreen profile list|apply|save|mirror|delete|rename` and D-Bus profile methods.
+  - HTTP: `/api/profiles` endpoint and `set_profile` control action, with session/device scoping; Android and web clients show a profile selector and disable resolution controls while a profile manages the display.
+  - Mirror-profile input is mapped to the mirrored physical source output; unsupported compositors return `profiles_unsupported` and older Plasma versions return `mirror_unsupported`.
+  - KScreen parsing now captures current mode/refresh, scale, rotation, priority and replication source; added unit tests for profile storage, fingerprints, relative placement and mirror layout planning, plus GUI profile card tests.
+- Version bumped to 0.51.0 across the Cargo workspace, Android (`versionCode` 241), PKGBUILD, Debian, Nix, COPR, Flatpak metadata, and documentation badges.
+
 ## [v0.50.0] - 2026-12-16
 
 ### Changed

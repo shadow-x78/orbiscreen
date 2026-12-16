@@ -2,7 +2,7 @@
 
 # استكشاف الأخطاء وإصلاحها - Orbiscreen
 
-[![الإصدار](https://img.shields.io/badge/version-0.50.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.51.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -743,6 +743,14 @@ gst-inspect-1.0 x264enc
 - بيئة سطح المكتب أو مدير النوافذ لديك (KDE Plasma أو GNOME أو Sway أو X11 وغيرها).
 - الأسطر المتعلقة من `journalctl --user -u orbiscreen -n 100`.
 - في Android أرفق مخرجات `adb logcat *:E` إن توفرت.
+
+## ملفات تعريف العرض
+
+- تتطلب ملفات التعريف KDE Plasma Wayland مع عروض KWin المستقلة لكل عميل، وتعيد باقي البيئات `profiles_unsupported`.
+- ملفات تعريف المرآة (`orbiscreen profile mirror`) تحتاج KDE Plasma 6.7 أو أحدث وشاشة فيزيائية متصلة. عند غياب شاشة المصدر يُستخدم primary.
+- إذا لم تكن الشاشة المرجعية للملف متصلة يُطبَّق الإزاحة نسبةً إلى الشاشة الرئيسية الحالية؛ أعد تطبيق الملف بعد تغيير تخطيط الشاشات.
+- الملف التالف `~/.config/orbiscreen/profiles.toml` يجعل الملفات للقراءة فقط حتى إصلاحه مع بقاء الجلسات الحالية تعمل.
+- استخدم `orbiscreen profile list` و`journalctl --user -u orbiscreen -n 100` للتشخيص.
 
 ---
 
