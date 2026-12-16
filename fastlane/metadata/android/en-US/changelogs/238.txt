@@ -1,0 +1,1 @@
+Fixes 0.49.2 stream stalls: the host no longer allocates a full frame every tick, and the Android decoder handles transient null input buffers without waiting for a new keyframe.

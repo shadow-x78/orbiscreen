@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.49.5
+%global version 0.49.6
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -160,6 +160,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Wed Dec 16 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.6-1
+- Release 0.49.6: reuse the shared capture keepalive buffer and handle null Android decoder input buffers (#131)
+
 * Wed Dec 16 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.5-1
 - Release 0.49.5: build against Qt 6.11 so updates install on Fedora systems still requiring Qt 6.11 private symbols
 

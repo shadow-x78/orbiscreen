@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.49.6] - 2026-12-16
+
+### Fixed
+
+- Host shared-display capture: restored keepalive frame buffer reuse. The 0.49.2 capture-pump refactor allocated and copied a full frame into a new `Vec` on every captured frame instead of reusing the keepalive buffer, adding allocation and page-fault churn per frame; on slower hosts and high-resolution virtual displays this could starve the stream and make clients (including e-ink tablets) stall or reconnect repeatedly (#131).
+- Android decoder: `AvcIo.queueInput` now returns the input buffer and retries the next frame when `getInputBuffer` returns null, instead of treating it as a full codec input and dropping back to wait-keyframe/IDR, which could stall playback on vendor decoders that transiently return null buffers (#131).
+- Version bumped to 0.49.6 across the Cargo workspace, Android (`versionCode` 238), PKGBUILD, Debian, Nix, COPR, Flatpak metadata, and documentation badges.
+
 ## [v0.49.5] - 2026-12-16
 
 ### Fixed

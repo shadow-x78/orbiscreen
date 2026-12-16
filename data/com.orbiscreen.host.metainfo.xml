@@ -35,6 +35,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.49.6" date="2026-12-16">
+      <description>
+        <p>Fixed two regressions from 0.49.2 that interrupted streams on slower or e-ink clients: the shared capture pump now reuses its keepalive frame buffer instead of allocating a full frame every tick, and the Android decoder tolerates a null input buffer without dropping back to wait-for-keyframe.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.49.6</url>
+    </release>
     <release version="0.49.5" date="2026-12-16">
       <description>
         <p>The Fedora COPR package now builds against Qt 6.11 so dnf upgrade orbiscreen works on systems that cannot update to Qt 6.12 yet because other installed packages still require Qt 6.11 private symbols. The package also works on Qt 6.12 systems and brings in the Orbiscreen repository branding, the dnf5 override and the migration from 0.49.3 and 0.49.4.</p>

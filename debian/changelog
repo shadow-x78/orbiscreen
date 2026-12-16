@@ -1,3 +1,11 @@
+orbiscreen (0.49.6~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.49.6 for Ubuntu noble.
+  * Reuse the host keepalive frame buffer and handle null Android decoder input buffers (#131).
+  * Bump version to 0.49.6 across all packages; Android versionCode 238.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Wed, 16 Dec 2026 21:41:07 +0300
+
 orbiscreen (0.49.5~ubuntunoble1) noble; urgency=medium
 
   * Release 0.49.5 for Ubuntu noble.
