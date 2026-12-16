@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.49.5] - 2026-12-16
+
+### Fixed
+
+- Fedora COPR builds now compile against Qt 6.11 (`qt6-qtbase-devel < 6.12` and `qt6-qtwayland-devel < 6.12`). The 0.49.0-0.49.4 packages required `libQt6Core.so.6(Qt_6.12)`, so `dnf upgrade orbiscreen` skipped them on Fedora systems where Qt 6.12 could not be installed yet because other packages still require Qt 6.11 private symbols. The 0.49.5 package requires Qt 6.11 and installs on both Qt 6.11 and Qt 6.12 systems, bringing in the Orbiscreen repository branding and migration from 0.49.3/0.49.4.
+- Version bumped to 0.49.5 across the Cargo workspace, Android (`versionCode` 237), PKGBUILD, Debian, Nix, COPR, Flatpak metadata, and documentation badges.
+
 ## [v0.49.4] - 2026-12-16
 
 ### Changed

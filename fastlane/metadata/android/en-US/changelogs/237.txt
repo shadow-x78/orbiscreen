@@ -1,0 +1,1 @@
+Fedora COPR builds now target Qt 6.11 so the update installs alongside packages that still need Qt 6.11, and brings the Orbiscreen repository branding.

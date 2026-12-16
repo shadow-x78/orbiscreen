@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.49.4
+%global version 0.49.5
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -30,8 +30,8 @@ BuildRequires:  pkgconfig(xkbcommon)
 BuildRequires:  pkgconfig(dbus-1)
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
-BuildRequires:  qt6-qtbase-devel
-BuildRequires:  qt6-qtwayland-devel
+BuildRequires:  qt6-qtbase-devel < 6.12
+BuildRequires:  qt6-qtwayland-devel < 6.12
 BuildRequires:  git-core
 
 Requires:       gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-libav pulseaudio-utils pipewire-gstreamer curl
@@ -160,6 +160,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Wed Dec 16 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.5-1
+- Release 0.49.5: build against Qt 6.11 so updates install on Fedora systems still requiring Qt 6.11 private symbols
+
 * Wed Dec 16 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.4-1
 - Release 0.49.4: keep the Copr-managed repository file, brand it with a dnf5 override, and restore it on upgrade from 0.49.3
 

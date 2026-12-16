@@ -1,3 +1,11 @@
+orbiscreen (0.49.5~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.49.5 for Ubuntu noble.
+  * Build the Fedora COPR package against Qt 6.11 so it installs on systems still requiring Qt 6.11 symbols.
+  * Bump version to 0.49.5 across all packages; Android versionCode 237.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Wed, 16 Dec 2026 20:30:53 +0300
+
 orbiscreen (0.49.4~ubuntunoble1) noble; urgency=medium
 
   * Release 0.49.4 for Ubuntu noble.
