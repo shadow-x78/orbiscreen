@@ -48,6 +48,15 @@ jobs:
       - name: Cache cargo registry & target
         uses: Swatinem/rust-cache@8cbdedb5103daa674dcf46d3590fe06a76645684 # v2.8.0
 
+      - name: Drop unreachable Microsoft apt source
+        run: |
+          for f in /etc/apt/sources.list.d/*; do
+            [ -f "$f" ] || continue
+            if grep -qs 'packages\.microsoft\.com' "$f"; then
+              sudo rm -f "$f"
+            fi
+          done
+
       - name: Install system dependencies
         run: |
           sudo apt-get update

@@ -33,6 +33,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
+      - name: Drop unreachable Microsoft apt source
+        run: |
+          for f in /etc/apt/sources.list.d/*; do
+            [ -f "$f" ] || continue
+            if grep -qs 'packages\.microsoft\.com' "$f"; then
+              sudo rm -f "$f"
+            fi
+          done
       - name: Install Flatpak and builder
         run: |
           sudo apt-get update
