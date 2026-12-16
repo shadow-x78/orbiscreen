@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.49.2
+%global version 0.49.3
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -85,6 +85,7 @@ install -m 0644 "clients/web/fonts/noto_kufi_arabic_regular.ttf" "%{buildroot}%{
 install -m 0644 "clients/web/fonts/noto_kufi_arabic_bold.ttf" "%{buildroot}%{_datadir}/orbiscreen/client/fonts/"
 
 install -Dm644 data/orbiscreen.service "%{buildroot}%{_userunitdir}/orbiscreen.service"
+install -Dm0644 data/orbiscreen.repo %{buildroot}%{_sysconfdir}/yum.repos.d/orbiscreen.repo
 
 %check
 cargo test --workspace --locked --offline || true
@@ -97,6 +98,15 @@ fi
 if [ -x %{_bindir}/update-desktop-database ]; then
     %{_bindir}/update-desktop-database %{_datadir}/applications >/dev/null 2>&1 || :
 fi
+OLD="%{_sysconfdir}/yum.repos.d/_copr:copr.fedorainfracloud.org:shadow-x78:orbiscreen.repo"
+NEW="%{_sysconfdir}/yum.repos.d/orbiscreen.repo"
+if [ -f "$OLD" ]; then
+    if grep -q '^enabled=0' "$OLD" && [ -f "$NEW" ]; then
+        sed -i 's/^enabled=1$/enabled=0/' "$NEW" || :
+    fi
+    rm -f "$OLD"
+fi
+rm -f "%{_sysconfdir}/yum.repos.d/_copr_shadow-x78-orbiscreen.repo"
 
 %preun
 if [ $1 -eq 0 ]; then
@@ -123,6 +133,7 @@ fi
 %{_datadir}/applications/com.orbiscreen.host.desktop
 %{_datadir}/metainfo/com.orbiscreen.host.metainfo.xml
 %{_userunitdir}/orbiscreen.service
+%config(noreplace) %{_sysconfdir}/yum.repos.d/orbiscreen.repo
 %{_datadir}/orbiscreen/client/index.html
 %{_datadir}/orbiscreen/client/style.css
 %{_datadir}/orbiscreen/client/app.js
@@ -138,6 +149,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Wed Dec 16 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.3-1
+- Release 0.49.3: brand the Fedora COPR repository as Orbiscreen and remove the Copr-generated repo file
+
 * Sun Dec 13 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.2-1
 - Release 0.49.2: refactor transports and capture, add on-device AVC test, refresh promo videos
 

@@ -19,7 +19,7 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "orbiscreen";
-  version = "0.49.2";
+  version = "0.49.3";
 
 
   cargoLock.lockFile = "${src}/Cargo.lock";

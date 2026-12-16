@@ -1,3 +1,11 @@
+orbiscreen (0.49.3~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.49.3 for Ubuntu noble.
+  * Brand the Fedora COPR repository as Orbiscreen and remove the Copr-generated repo file.
+  * Bump version to 0.49.3 across all packages; Android versionCode 235.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Wed, 16 Dec 2026 08:01:49 +0300
+
 orbiscreen (0.49.2~ubuntunoble1) noble; urgency=medium
 
   * Release 0.49.2 for Ubuntu noble.

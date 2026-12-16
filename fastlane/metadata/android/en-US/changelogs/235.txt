@@ -1,0 +1,1 @@
+The Fedora COPR repository now appears as Orbiscreen and replaces the Copr-generated repo file. Disable it with sudo dnf config-manager setopt orbiscreen.enabled=0.

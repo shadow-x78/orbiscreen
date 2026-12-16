@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.49.3] - 2026-12-16
+
+### Changed
+
+- Fedora COPR: the RPM now installs `/etc/yum.repos.d/orbiscreen.repo` with the display name `Orbiscreen` and repository id `orbiscreen`, removing the Copr-generated `_copr:copr.fedorainfracloud.org:shadow-x78:orbiscreen.repo` file on install or upgrade. A repository the user had disabled (`enabled=0`) stays disabled. `dnf copr disable shadow-x78/orbiscreen` no longer manages this repository; disable it with `sudo dnf config-manager setopt orbiscreen.enabled=0` instead.
+- Version bumped to 0.49.3 across the Cargo workspace, Android (`versionCode` 235), PKGBUILD, Debian, Nix, COPR, Flatpak metadata, and documentation badges.
+
 ## [v0.49.2] - 2026-12-13
 
 ### Added

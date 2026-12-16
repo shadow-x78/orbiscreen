@@ -36,6 +36,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.49.3" date="2026-12-16">
+      <description>
+        <p>The Fedora COPR package now installs its own repository file so dnf lists the repository as Orbiscreen instead of "Copr repo for orbiscreen owned by shadow-x78". The old Copr-generated file is removed on install or upgrade, and a repository disabled by the user stays disabled.</p>
+        <p>Disable the repository with <code>sudo dnf config-manager setopt orbiscreen.enabled=0</code>.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.49.3</url>
+    </release>
     <release version="0.49.2" date="2026-12-13">
       <description>
         <p>Refactored the transport and capture pipelines around shared protocol, video-pump, clock, codec-configuration and capture-loop components. The Android app now has one clock estimator, one AVC input/output path and one stream-connection contract, verified by an on-device H.264 decode test.</p>
