@@ -1,4 +1,4 @@
-[orbiscreen]
+[copr:copr.fedorainfracloud.org:shadow-x78:orbiscreen]
 name=Orbiscreen
 baseurl=https://download.copr.fedorainfracloud.org/results/shadow-x78/orbiscreen/fedora-$releasever-$basearch/
 type=rpm-md

@@ -1,0 +1,1 @@
+The Fedora COPR repository now appears as Orbiscreen while remaining managed by Copr; dnf copr enable, disable and remove keep working.

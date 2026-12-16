@@ -35,9 +35,15 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.49.4" date="2026-12-16">
+      <description>
+        <p>The Fedora COPR package now keeps the Copr-managed repository file and sets its displayed name to Orbiscreen with a dnf5 repository override, so dnf copr enable, disable, list and remove keep working and re-enabling does not create duplicate repositories. Upgrades from 0.49.3 restore the Copr repository file and preserve a disabled state.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.49.4</url>
+    </release>
     <release version="0.49.3" date="2026-12-16">
       <description>
-        <p>The Fedora COPR package now installs its own repository file so dnf lists the repository as Orbiscreen instead of "Copr repo for orbiscreen owned by shadow-x78". The old Copr-generated file is removed on install or upgrade, and a repository disabled by the user stays disabled.</p>
+        <p>The Fedora COPR package installs its own repository file so dnf lists the repository as Orbiscreen instead of "Copr repo for orbiscreen owned by shadow-x78". The old Copr-generated file is removed on install or upgrade, and a repository disabled by the user stays disabled.</p>
         <p>Disable the repository with <code>sudo dnf config-manager setopt orbiscreen.enabled=0</code>.</p>
       </description>
       <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.49.3</url>

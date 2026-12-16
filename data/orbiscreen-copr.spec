@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.49.3
+%global version 0.49.4
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -35,7 +35,7 @@ BuildRequires:  qt6-qtwayland-devel
 BuildRequires:  git-core
 
 Requires:       gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-libav pulseaudio-utils pipewire-gstreamer curl
-Requires:       libevdev libxkbcommon qt6-qtbase qt6-qtwayland
+Requires:       libevdev libxkbcommon qt6-qtbase qt6-qtwayland libdnf5
 Recommends:     gstreamer1-plugins-ugly
 
 %description
@@ -85,7 +85,8 @@ install -m 0644 "clients/web/fonts/noto_kufi_arabic_regular.ttf" "%{buildroot}%{
 install -m 0644 "clients/web/fonts/noto_kufi_arabic_bold.ttf" "%{buildroot}%{_datadir}/orbiscreen/client/fonts/"
 
 install -Dm644 data/orbiscreen.service "%{buildroot}%{_userunitdir}/orbiscreen.service"
-install -Dm0644 data/orbiscreen.repo %{buildroot}%{_sysconfdir}/yum.repos.d/orbiscreen.repo
+install -Dm0644 data/orbiscreen-copr.repo %{buildroot}%{_datadir}/orbiscreen/orbiscreen-copr.repo
+install -Dm0644 data/orbiscreen-override.repo %{buildroot}%{_datadir}/dnf5/repos.override.d/50-orbiscreen.repo
 
 %check
 cargo test --workspace --locked --offline || true
@@ -98,15 +99,24 @@ fi
 if [ -x %{_bindir}/update-desktop-database ]; then
     %{_bindir}/update-desktop-database %{_datadir}/applications >/dev/null 2>&1 || :
 fi
-OLD="%{_sysconfdir}/yum.repos.d/_copr:copr.fedorainfracloud.org:shadow-x78:orbiscreen.repo"
-NEW="%{_sysconfdir}/yum.repos.d/orbiscreen.repo"
-if [ -f "$OLD" ]; then
-    if grep -q '^enabled=0' "$OLD" && [ -f "$NEW" ]; then
-        sed -i 's/^enabled=1$/enabled=0/' "$NEW" || :
-    fi
-    rm -f "$OLD"
+COPR_DIR="%{_sysconfdir}/yum.repos.d"
+COPR_REPO="$COPR_DIR/_copr:copr.fedorainfracloud.org:shadow-x78:orbiscreen.repo"
+LEGACY_REPO="$COPR_DIR/orbiscreen.repo"
+if [ ! -f "$COPR_REPO" ]; then
+    install -Dm0644 %{_datadir}/orbiscreen/orbiscreen-copr.repo "$COPR_REPO"
 fi
-rm -f "%{_sysconfdir}/yum.repos.d/_copr_shadow-x78-orbiscreen.repo"
+if [ -f "$COPR_REPO" ]; then
+    sed -i 's/^name=.*/name=Orbiscreen/' "$COPR_REPO" || :
+fi
+for OLD in "$LEGACY_REPO" "${LEGACY_REPO}.rpmsave"; do
+    if [ -f "$OLD" ]; then
+        if grep -Eq '^enabled[[:space:]]*=[[:space:]]*0' "$OLD"; then
+            sed -i 's/^enabled=1$/enabled=0/' "$COPR_REPO" || :
+        fi
+        rm -f "$OLD"
+    fi
+done
+rm -f "$COPR_DIR/_copr_shadow-x78-orbiscreen.repo"
 
 %preun
 if [ $1 -eq 0 ]; then
@@ -133,7 +143,8 @@ fi
 %{_datadir}/applications/com.orbiscreen.host.desktop
 %{_datadir}/metainfo/com.orbiscreen.host.metainfo.xml
 %{_userunitdir}/orbiscreen.service
-%config(noreplace) %{_sysconfdir}/yum.repos.d/orbiscreen.repo
+%{_datadir}/orbiscreen/orbiscreen-copr.repo
+%{_datadir}/dnf5/repos.override.d/50-orbiscreen.repo
 %{_datadir}/orbiscreen/client/index.html
 %{_datadir}/orbiscreen/client/style.css
 %{_datadir}/orbiscreen/client/app.js
@@ -149,6 +160,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Wed Dec 16 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.4-1
+- Release 0.49.4: keep the Copr-managed repository file, brand it with a dnf5 override, and restore it on upgrade from 0.49.3
+
 * Wed Dec 16 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.3-1
 - Release 0.49.3: brand the Fedora COPR repository as Orbiscreen and remove the Copr-generated repo file
 

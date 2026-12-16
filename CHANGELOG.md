@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.49.4] - 2026-12-16
+
+### Changed
+
+- Fedora COPR: the package now keeps the Copr-managed `_copr:copr.fedorainfracloud.org:shadow-x78:orbiscreen.repo` file and sets its display name to `Orbiscreen` with a dnf5 repository override in `/usr/share/dnf5/repos.override.d/50-orbiscreen.repo`. `dnf copr enable`, `disable`, `list` and `remove` keep working, re-enabling does not duplicate the repository, and uninstalling orbiscreen leaves the Copr repository in place.
+- Fedora COPR migration: upgrades from 0.49.3 recreate the Copr repository file when missing, remove the old `/etc/yum.repos.d/orbiscreen.repo` file, and carry over an `enabled=0` state.
+- Version bumped to 0.49.4 across the Cargo workspace, Android (`versionCode` 236), PKGBUILD, Debian, Nix, COPR, Flatpak metadata, and documentation badges.
+
 ## [v0.49.3] - 2026-12-16
 
 ### Changed

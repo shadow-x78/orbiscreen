@@ -8,7 +8,7 @@
 
 شاشة ثانية لنظام Linux باستخدام جهاز لوحي أو هاتف Android.
 
-[![الإصدار](https://img.shields.io/badge/version-0.49.3-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.49.4-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
@@ -137,7 +137,7 @@ sudo dnf install orbiscreen -y
 
 </div>
 
-بعد التثبيت، يعرض ملف المستودع الذي تثبّته الحزمة الاسم **Orbiscreen** (`orbiscreen`) ويستبدل الملف الذي أنشأه Copr. لإيقاف المستودع شغّل `sudo dnf config-manager setopt orbiscreen.enabled=0`.
+بعد التثبيت، يعرض dnf المستودع باسم **Orbiscreen** مع بقائه مُداراً بواسطة Copr. أدره بأوامر `dnf copr` المعتادة، مثلا `sudo dnf copr disable shadow-x78/orbiscreen`.
 
 **آرش لينكس ومانجارو (PKGBUILD):**
 

@@ -8,7 +8,7 @@
 
 Secondary monitor for Linux, powered by an Android tablet or phone.
 
-[![Version](https://img.shields.io/badge/version-0.49.3-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.49.4-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
@@ -117,7 +117,7 @@ sudo dnf copr enable shadow-x78/orbiscreen -y
 sudo dnf install orbiscreen -y
 ```
 
-After install, the package's own repository file lists the repository as **Orbiscreen** (`orbiscreen`) and replaces the Copr-generated file. To turn the repository off, run `sudo dnf config-manager setopt orbiscreen.enabled=0`.
+After install, dnf lists the repository as **Orbiscreen** while it stays managed by Copr. Manage it with the usual `dnf copr` commands, for example `sudo dnf copr disable shadow-x78/orbiscreen`.
 
 **Arch Linux, Manjaro (PKGBUILD):**
 
