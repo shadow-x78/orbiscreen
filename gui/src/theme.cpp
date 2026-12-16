@@ -1,27 +1,31 @@
+// Orbiscreen - Qt GUI theme helpers (GPL-3.0-or-later) https://github.com/shadow-x78/orbiscreen
+
 #include "theme.h"
 
+#include "i18n.h"
+
 #include <QApplication>
+#include <QEvent>
+#include <QFontDatabase>
 #include <QIconEngine>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPalette>
-#include <QPolygonF>
+#include <QStyle>
 #include <QStyleFactory>
+#include <QTimer>
+#include <QWidget>
 #include <QtMath>
 
 namespace {
 
 Theme::Colors g_colors;
 bool g_ready = false;
-
-QString rgba(const QColor &color, int alpha)
-{
-    return QStringLiteral("rgba(%1, %2, %3, %4)")
-        .arg(color.red())
-        .arg(color.green())
-        .arg(color.blue())
-        .arg(alpha);
-}
+bool g_applying = false;
+bool g_fontsLoaded = false;
+QString g_uiFamily = QStringLiteral("Inter");
+QString g_arFamily = QStringLiteral("Vazirmatn");
+QString g_monoFamily = QStringLiteral("Source Code Pro");
 
 Theme::Colors detectColors(const QColor &window)
 {
@@ -44,12 +48,25 @@ Theme::Colors detectColors(const QColor &window)
         c.text = QColor(QStringLiteral("#E8EDF5"));
         c.muted = QColor(QStringLiteral("#93A0B4"));
         c.accent = QColor(QStringLiteral("#4C8DFF"));
-        c.accentText = QColor(QStringLiteral("#FFFFFF"));
+        c.accentHover = QColor(QStringLiteral("#6CA1FF"));
+        c.accentPress = QColor(QStringLiteral("#3E7FF0"));
+        c.accentText = QColor(QStringLiteral("#0B1220"));
         c.brand = QColor(QStringLiteral("#89B4FA"));
         c.success = QColor(QStringLiteral("#34D399"));
         c.warning = QColor(QStringLiteral("#FBBF24"));
         c.danger = QColor(QStringLiteral("#F87171"));
-        c.qrDark = QColor(QStringLiteral("#0B1220"));
+        c.qrDark = QColor(QStringLiteral("#111827"));
+        c.accentSoft = QColor(QStringLiteral("#17263F"));
+        c.accentBorder = QColor(QStringLiteral("#2C4A7D"));
+        c.successSoft = QColor(QStringLiteral("#123327"));
+        c.successBorder = QColor(QStringLiteral("#1F6B50"));
+        c.dangerSoft = QColor(QStringLiteral("#3A1E22"));
+        c.dangerBorder = QColor(QStringLiteral("#6E3535"));
+        c.warningSoft = QColor(QStringLiteral("#3A2C14"));
+        c.warningBorder = QColor(QStringLiteral("#6E5322"));
+        c.focusRing = QColor(QStringLiteral("#4C8DFF"));
+        c.shadow = QColor(0, 0, 0, 70);
+        c.windowShadow = QColor(0, 0, 0, 110);
     } else {
         c.background = QColor(QStringLiteral("#F3F5F9"));
         c.surface = QColor(QStringLiteral("#FFFFFF"));
@@ -58,30 +75,67 @@ Theme::Colors detectColors(const QColor &window)
         c.border = QColor(QStringLiteral("#E1E6EF"));
         c.borderStrong = QColor(QStringLiteral("#CBD3E1"));
         c.text = QColor(QStringLiteral("#141A24"));
-        c.muted = QColor(QStringLiteral("#64708A"));
+        c.muted = QColor(QStringLiteral("#566179"));
         c.accent = QColor(QStringLiteral("#2563EB"));
+        c.accentHover = QColor(QStringLiteral("#1E55D3"));
+        c.accentPress = QColor(QStringLiteral("#1946B3"));
         c.accentText = QColor(QStringLiteral("#FFFFFF"));
         c.brand = QColor(QStringLiteral("#4C8DFF"));
-        c.success = QColor(QStringLiteral("#059669"));
+        c.success = QColor(QStringLiteral("#047857"));
         c.warning = QColor(QStringLiteral("#B45309"));
-        c.danger = QColor(QStringLiteral("#DC2626"));
+        c.danger = QColor(QStringLiteral("#C81E1E"));
         c.qrDark = QColor(QStringLiteral("#111827"));
+        c.accentSoft = QColor(QStringLiteral("#EEF3FE"));
+        c.accentBorder = QColor(QStringLiteral("#B7CCFA"));
+        c.successSoft = QColor(QStringLiteral("#E0F2EC"));
+        c.successBorder = QColor(QStringLiteral("#A7DCC9"));
+        c.dangerSoft = QColor(QStringLiteral("#FBE6E6"));
+        c.dangerBorder = QColor(QStringLiteral("#F3B5B5"));
+        c.warningSoft = QColor(QStringLiteral("#FDF0DF"));
+        c.warningBorder = QColor(QStringLiteral("#F2CF9B"));
+        c.focusRing = QColor(QStringLiteral("#2563EB"));
+        c.shadow = QColor(0x0B, 0x1B, 0x3A, 0x12);
+        c.windowShadow = QColor(0x06, 0x12, 0x25, 0x33);
     }
-    c.accentHover = dark ? c.accent.lighter(112) : c.accent.darker(108);
-    c.accentPress = dark ? c.accent.darker(112) : c.accent.darker(118);
+    c.scrim = QColor(QStringLiteral("#00000073"));
     return c;
 }
 
-qreal basePointSize()
+void loadFonts()
 {
-    const QFont font = QApplication::font();
-    if (font.pointSizeF() > 0.0) {
-        return font.pointSizeF();
+    if (g_fontsLoaded || !qApp) {
+        return;
     }
-    if (font.pixelSize() > 0) {
-        return font.pixelSize() * 72.0 / 96.0;
-    }
-    return 10.0;
+    g_fontsLoaded = true;
+    const auto add = [](const QString &path, QString &family) {
+        const int id = QFontDatabase::addApplicationFont(path);
+        if (id >= 0) {
+            const QStringList families = QFontDatabase::applicationFontFamilies(id);
+            if (!families.isEmpty()) {
+                family = families.first();
+            }
+        }
+    };
+    QString inter;
+    add(QStringLiteral(":/fonts/Inter-Regular.ttf"), inter);
+    QString interMedium;
+    add(QStringLiteral(":/fonts/Inter-Medium.ttf"), interMedium);
+    QString interSemi;
+    add(QStringLiteral(":/fonts/Inter-SemiBold.ttf"), interSemi);
+    if (!inter.isEmpty()) g_uiFamily = inter;
+    else if (!interMedium.isEmpty()) g_uiFamily = interMedium;
+    else if (!interSemi.isEmpty()) g_uiFamily = interSemi;
+
+    QString vazir;
+    add(QStringLiteral(":/fonts/Vazirmatn.ttf"), vazir);
+    if (!vazir.isEmpty()) g_arFamily = vazir;
+
+    QString mono;
+    add(QStringLiteral(":/fonts/SourceCodePro-Regular.otf"), mono);
+    QString monoMedium;
+    add(QStringLiteral(":/fonts/SourceCodePro-Medium.otf"), monoMedium);
+    if (!mono.isEmpty()) g_monoFamily = mono;
+    else if (!monoMedium.isEmpty()) g_monoFamily = monoMedium;
 }
 
 void paintArrowHead(QPainter *painter, const QPointF &tip, const QPointF &direction,
@@ -388,6 +442,33 @@ void paintGlyphAt24(QPainter *painter, Theme::Glyph glyph, const QColor &color,
         painter->drawLine(QPointF(12.0, 3.4), QPointF(12.0, 11.4));
         break;
     }
+    case Theme::Glyph::Minimize: {
+        painter->drawLine(QPointF(4.2, 12.0), QPointF(19.8, 12.0));
+        break;
+    }
+    case Theme::Glyph::Maximize: {
+        painter->drawRoundedRect(QRectF(4.8, 4.8, 14.4, 14.4), 2.2, 2.2);
+        break;
+    }
+    case Theme::Glyph::Restore: {
+        painter->drawRoundedRect(QRectF(4.4, 8.2, 11.4, 11.4), 2.0, 2.0);
+        QPainterPath path;
+        path.moveTo(8.2, 8.2);
+        path.lineTo(8.2, 6.4);
+        path.quadTo(8.2, 4.4, 10.2, 4.4);
+        path.lineTo(17.6, 4.4);
+        path.quadTo(19.6, 4.4, 19.6, 6.4);
+        path.lineTo(19.6, 13.8);
+        path.quadTo(19.6, 15.8, 17.6, 15.8);
+        path.lineTo(15.8, 15.8);
+        painter->drawPath(path);
+        break;
+    }
+    case Theme::Glyph::CloseWindow: {
+        painter->drawLine(QPointF(5.6, 5.6), QPointF(18.4, 18.4));
+        painter->drawLine(QPointF(18.4, 5.6), QPointF(5.6, 18.4));
+        break;
+    }
     case Theme::Glyph::Count:
         break;
     }
@@ -505,77 +586,16 @@ private:
 QString buildStyleSheet(const Theme::Colors &c)
 {
     QString css = QStringLiteral(R"qss(
-QMainWindow { background: @bg@; }
-QWidget#Central { background: @bg@; }
-QWidget#Header { background: @surface@; border-bottom: 1px solid @border@; }
-QWidget#NavBar { background: transparent; }
-QWidget#PageSurface { background: transparent; }
-QWidget#StatusBarRow { background: transparent; }
-QLabel { color: @text@; }
+QLabel { color: @text@; background: transparent; }
 QLabel#Muted { color: @muted@; }
 QLabel#Caption { color: @muted@; }
 QLabel#Value { color: @text@; font-weight: 600; }
 QLabel#CardTitle { color: @text@; font-weight: 600; }
-QLabel#Badge { background: @accentSoft@; color: @accent@; border-radius: 12px; font-weight: 700; }
-QLabel#StatusText { color: @muted@; }
-QLabel#StatusState { color: @text@; font-weight: 600; }
-
-QFrame#Card { background: @surface@; border: 1px solid @border@; border-radius: 16px; }
-QFrame#StatTile { background: @surfaceAlt@; border: 1px solid @border@; border-radius: 12px; }
-QFrame#Divider { background: @border@; border: none; }
-QFrame#UpdateBar { background: @accentSoft@; border: 1px solid @accentBorder@; border-radius: 12px; }
-QFrame#StatusPill { border-radius: @controlRadius@px; }
-QFrame#StatusPill[state="stopped"] { background: @dangerSoft@; border: 1px solid @dangerBorder@; }
-QFrame#StatusPill[state="ready"] { background: @successSoft@; border: 1px solid @successBorder@; }
-QFrame#StatusPill[state="streaming"] { background: @accentSoft@; border: 1px solid @accentBorder@; }
-QFrame#StatusPill[state="stopped"] QLabel { color: @danger@; font-weight: 600; }
-QFrame#StatusPill[state="ready"] QLabel { color: @success@; font-weight: 600; }
-QFrame#StatusPill[state="streaming"] QLabel { color: @accent@; font-weight: 600; }
-
-QPushButton { background: @surfaceAlt@; color: @text@; border: 1px solid @border@; border-radius: @controlRadius@px; padding: 0px 16px; min-height: @controlMinHeight@px; font-weight: 500; }
-QPushButton:hover { background: @surfaceHover@; border-color: @borderStrong@; }
-QPushButton:pressed { background: @border@; }
-QPushButton:focus { border-color: @accent@; outline: none; }
-QPushButton:disabled { color: @muted@; background: @surface@; border-color: @border@; }
-QPushButton[variant="primary"] { background: @accent@; color: @accentText@; border: 1px solid @accent@; font-weight: 600; }
-QPushButton[variant="primary"]:hover { background: @accentHover@; border-color: @accentHover@; }
-QPushButton[variant="primary"]:pressed { background: @accentPress@; border-color: @accentPress@; }
-QPushButton[variant="primary"]:disabled { background: @surfaceAlt@; color: @muted@; border-color: @border@; }
-QPushButton[variant="danger"] { background: @dangerSoft@; color: @danger@; border: 1px solid @dangerBorder@; font-weight: 600; }
-QPushButton[variant="danger"]:hover { background: @dangerHover@; }
-QPushButton[variant="danger"]:disabled { color: @muted@; background: @surfaceAlt@; border-color: @border@; }
-QPushButton[variant="ghost"] { background: transparent; color: @muted@; border: 1px solid transparent; }
-QPushButton[variant="ghost"]:hover { background: @surfaceHover@; color: @text@; }
-
-QToolButton#IconButton { background: transparent; border: 1px solid transparent; border-radius: @controlRadius@px; padding: 0px; }
-QToolButton#IconButton:hover { background: @surfaceHover@; }
-QToolButton#IconButton:pressed { background: @border@; }
-QToolButton#IconButton:disabled { background: transparent; }
-QToolButton#HeaderAction { background: @accent@; color: @accentText@; border: 1px solid @accent@; border-radius: @controlRadius@px; padding: 0px 16px; min-height: @controlMinHeight@px; font-weight: 600; }
-QToolButton#HeaderAction:hover { background: @accentHover@; border-color: @accentHover@; }
-QToolButton#HeaderAction:pressed { background: @accentPress@; }
-QToolButton#HeaderAction[variant="danger"] { background: @dangerSoft@; color: @danger@; border: 1px solid @dangerBorder@; }
-QToolButton#HeaderAction[variant="danger"]:hover { background: @dangerHover@; }
-QToolButton#HeaderAction:disabled { background: @surfaceAlt@; color: @muted@; border-color: @border@; }
-QToolButton#NavTab { background: transparent; color: @muted@; border: 1px solid transparent; border-radius: @controlRadius@px; padding: 0px @tabPadding@px; min-height: @controlMinHeight@px; font-weight: 500; }
-QToolButton#NavTab:hover { background: @surfaceAlt@; color: @text@; }
-QToolButton#NavTab:checked { background: @accentSoft@; color: @accent@; border-color: @accentBorder@; font-weight: 600; }
-QToolButton#NavTab:focus { border-color: @accent@; }
-QToolButton::menu-indicator { image: none; width: 0px; }
-
-QLineEdit { background: @surfaceAlt@; color: @text@; border: 1px solid @border@; border-radius: @controlRadius@px; padding: 0px 12px; min-height: @controlMinHeight@px; selection-background-color: @accent@; selection-color: @accentText@; }
+QLineEdit { background: @surfaceAlt@; color: @text@; border: 1px solid @border@; border-radius: 12px; padding: 0px 12px; min-height: 34px; selection-background-color: @accent@; selection-color: @accentText@; }
 QLineEdit:hover { border-color: @borderStrong@; }
 QLineEdit:focus { border-color: @accent@; }
-
-QComboBox { background: @surfaceAlt@; color: @text@; border: 1px solid @border@; border-radius: @controlRadius@px; padding: 0px 34px 0px 12px; min-height: @controlMinHeight@px; }
-QComboBox:hover { border-color: @borderStrong@; }
-QComboBox:focus { border-color: @accent@; outline: none; }
-QComboBox:disabled { color: @muted@; background: @surface@; }
-QComboBox::drop-down { width: 0px; border: none; }
-QComboBox::down-arrow { image: none; width: 0px; height: 0px; }
 QComboBox QAbstractItemView { background: @surface@; color: @text@; border: 1px solid @border@; border-radius: 10px; padding: 4px; outline: none; selection-background-color: @accentSoft@; selection-color: @text@; }
 QComboBox QAbstractItemView::item { padding: 6px 10px; border-radius: 6px; min-height: 22px; }
-
 QScrollArea { border: none; background: transparent; }
 QScrollArea > QWidget > QWidget { background: transparent; }
 QAbstractScrollArea::corner { background: transparent; }
@@ -587,54 +607,45 @@ QScrollBar::handle:horizontal { background: @borderStrong@; border-radius: 3px; 
 QScrollBar::handle:horizontal:hover { background: @muted@; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0px; height: 0px; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
-
-QProgressBar { background: @surfaceAlt@; border: none; border-radius: 2px; min-height: 4px; max-height: 4px; }
-QProgressBar::chunk { background: @accent@; border-radius: 2px; }
-
-QStatusBar { background: @surface@; border-top: 1px solid @border@; }
-QStatusBar::item { border: none; }
-QStatusBar QLabel { padding: 0px; }
-
-QMenu { background: @surface@; color: @text@; border: 1px solid @border@; border-radius: 10px; padding: 6px; }
-QMenu::item { padding: 7px 30px 7px 14px; border-radius: 6px; }
+QMenu { background: @surface@; color: @text@; border: 1px solid @border@; border-radius: 12px; padding: 6px; }
+QMenu::item { padding: 8px 30px 8px 14px; border-radius: 8px; min-height: 20px; }
 QMenu::item:selected { background: @accentSoft@; color: @text@; }
 QMenu::item:disabled { color: @muted@; }
 QMenu::separator { height: 1px; background: @border@; margin: 6px 10px; }
-
+QMenu::indicator { width: 14px; height: 14px; }
 QToolTip { background: @surface@; color: @text@; border: 1px solid @border@; border-radius: 8px; padding: 6px 8px; }
-QMessageBox { background: @bg@; }
+QMessageBox { background: @surface@; }
 QMessageBox QLabel { color: @text@; }
 )qss");
 
     const auto replace = [&css](const char *key, const QString &value) {
         css.replace(QLatin1String(key), value);
     };
-    replace("@bg@", c.background.name());
     replace("@surfaceAlt@", c.surfaceAlt.name());
-    replace("@surfaceHover@", c.surfaceHover.name());
     replace("@surface@", c.surface.name());
     replace("@borderStrong@", c.borderStrong.name());
     replace("@border@", c.border.name());
     replace("@text@", c.text.name());
     replace("@muted@", c.muted.name());
-    replace("@accentSoft@", rgba(c.accent, c.dark ? 46 : 30));
-    replace("@accentBorder@", rgba(c.accent, c.dark ? 90 : 70));
-    replace("@accentHover@", c.accentHover.name());
-    replace("@accentPress@", c.accentPress.name());
+    replace("@accentSoft@", c.accentSoft.name());
     replace("@accentText@", c.accentText.name());
     replace("@accent@", c.accent.name());
-    replace("@successSoft@", rgba(c.success, c.dark ? 40 : 28));
-    replace("@successBorder@", rgba(c.success, c.dark ? 90 : 70));
-    replace("@success@", c.success.name());
-    replace("@dangerSoft@", rgba(c.danger, c.dark ? 40 : 28));
-    replace("@dangerHover@", rgba(c.danger, c.dark ? 64 : 46));
-    replace("@dangerBorder@", rgba(c.danger, c.dark ? 90 : 70));
-    replace("@danger@", c.danger.name());
-    replace("@controlRadius@", QString::number(Theme::Radius::control));
-    replace("@controlMinHeight@", QString::number(Theme::Metrics::controlHeight - 2));
-    replace("@tabPadding@", QString::number(Theme::Metrics::tabPadding));
     return css;
 }
+
+class ThemeWatcher : public QObject {
+public:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::ThemeChange
+            || event->type() == QEvent::ApplicationPaletteChange) {
+            if (!g_applying) {
+                QTimer::singleShot(0, []() { Theme::apply(); });
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
 
 }
 
@@ -642,6 +653,10 @@ namespace Theme {
 
 void apply()
 {
+    if (g_applying) {
+        return;
+    }
+    g_applying = true;
     QApplication::setApplicationName(QStringLiteral("orbiscreen-gui"));
     QApplication::setApplicationDisplayName(QStringLiteral("Orbiscreen"));
     QApplication::setDesktopFileName(QStringLiteral("com.orbiscreen.host"));
@@ -651,6 +666,7 @@ void apply()
         QApplication::setStyle(fusion);
     }
 
+    loadFonts();
     g_colors = detectColors(systemWindow);
     g_ready = true;
     const Colors &c = g_colors;
@@ -680,9 +696,35 @@ void apply()
     palette.setColor(QPalette::Disabled, QPalette::Highlight, c.borderStrong);
     palette.setColor(QPalette::Disabled, QPalette::HighlightedText, c.muted);
     QApplication::setPalette(palette);
-
+    QApplication::setFont(font(FontRole::Body));
     qApp->setStyleSheet(buildStyleSheet(c));
     QApplication::setWindowIcon(logoIcon());
+    const QWidgetList allWidgets = QApplication::allWidgets();
+    for (QWidget *widget : allWidgets) {
+        if (!widget) continue;
+        const QVariant role = widget->property("themeFont");
+        if (role.isValid()) {
+            bool ok = false;
+            const int value = role.toInt(&ok);
+            if (ok && value >= static_cast<int>(FontRole::Caption)
+                && value <= static_cast<int>(FontRole::Tab)) {
+                widget->setFont(font(static_cast<FontRole>(value)));
+            }
+        }
+    }
+
+    static ThemeWatcher *watcher = nullptr;
+    if (!watcher) {
+        watcher = new ThemeWatcher;
+        qApp->installEventFilter(watcher);
+    }
+    const QWidgetList widgets = QApplication::topLevelWidgets();
+    for (QWidget *widget : widgets) {
+        if (widget) {
+            widget->update();
+        }
+    }
+    g_applying = false;
 }
 
 const Colors &colors()
@@ -692,6 +734,26 @@ const Colors &colors()
         g_ready = true;
     }
     return g_colors;
+}
+
+ToneColors tone(Tone value)
+{
+    const Colors &c = colors();
+    switch (value) {
+    case Tone::Accent:
+        return {c.accent, c.accentSoft, c.accentBorder};
+    case Tone::Success:
+        return {c.success, c.successSoft, c.successBorder};
+    case Tone::Warning:
+        return {c.warning, c.warningSoft, c.warningBorder};
+    case Tone::Danger:
+        return {c.danger, c.dangerSoft, c.dangerBorder};
+    case Tone::Muted:
+        return {c.muted, c.surfaceAlt, c.border};
+    case Tone::Neutral:
+    default:
+        return {c.text, c.surfaceAlt, c.border};
+    }
 }
 
 QColor statusColor(const QString &kind)
@@ -705,40 +767,69 @@ QColor statusColor(const QString &kind)
     return colors().danger;
 }
 
-QFont font(FontRole role)
+int fontPixelSize(FontRole role)
 {
-    QFont result = QApplication::font();
-    const qreal base = basePointSize();
-    qreal scale = 1.0;
     switch (role) {
     case FontRole::Caption:
-        scale = 0.88;
-        break;
+        return 11;
+    case FontRole::BodySmall:
+        return 12;
     case FontRole::Body:
-        scale = 1.0;
+        return 14;
+    case FontRole::Label:
+        return 14;
+    case FontRole::SectionTitle:
+        return 15;
+    case FontRole::Headline:
+        return 22;
+    case FontRole::AppTitle:
+        return 22;
+    case FontRole::PageHeader:
+        return I18n::instance().lang() == Lang::Ar ? 26 : 28;
+    case FontRole::Metric:
+        return 12;
+    case FontRole::Mono:
+        return 12;
+    case FontRole::Button:
+        return 14;
+    case FontRole::Tab:
+        return 13;
+    }
+    return 13;
+}
+
+QFont font(FontRole role)
+{
+    QFont result;
+    const bool arabic = I18n::instance().lang() == Lang::Ar;
+    QString family = arabic ? g_arFamily : g_uiFamily;
+    int weight = QFont::Normal;
+    switch (role) {
+    case FontRole::Caption:
+        weight = QFont::Medium;
+        break;
+    case FontRole::BodySmall:
+    case FontRole::Body:
+        weight = QFont::Normal;
         break;
     case FontRole::Label:
-        scale = 1.0;
-        result.setWeight(QFont::DemiBold);
-        break;
     case FontRole::SectionTitle:
-        scale = 1.08;
-        result.setWeight(QFont::DemiBold);
-        break;
     case FontRole::Headline:
-        scale = 1.55;
-        result.setWeight(QFont::DemiBold);
-        break;
     case FontRole::AppTitle:
-        scale = 1.32;
-        result.setWeight(QFont::DemiBold);
+    case FontRole::PageHeader:
+    case FontRole::Metric:
+    case FontRole::Button:
+    case FontRole::Tab:
+        weight = QFont::DemiBold;
+        break;
+    case FontRole::Mono:
+        family = g_monoFamily;
+        weight = QFont::Normal;
         break;
     }
-    if (result.pointSizeF() > 0.0) {
-        result.setPointSizeF(base * scale);
-    } else if (result.pixelSize() > 0) {
-        result.setPixelSize(qMax(1, qRound(result.pixelSize() * scale)));
-    }
+    result.setFamilies(QStringList{family, arabic ? g_uiFamily : g_arFamily, g_monoFamily});
+    result.setPixelSize(fontPixelSize(role));
+    result.setWeight(QFont::Weight(weight));
     return result;
 }
 
@@ -748,6 +839,15 @@ QFont tabular(const QFont &base)
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
     result.setFeature(QFont::Tag("tnum"), 1);
 #endif
+    return result;
+}
+
+QFont mono(int pixelSize, bool medium)
+{
+    QFont result;
+    result.setFamilies(QStringList{g_monoFamily, QStringLiteral("monospace")});
+    result.setPixelSize(pixelSize);
+    result.setWeight(medium ? QFont::Medium : QFont::Normal);
     return result;
 }
 
@@ -783,6 +883,24 @@ QPixmap logo(int size, qreal dpr)
     painter.setRenderHint(QPainter::Antialiasing, true);
     paintLogo(&painter, QRectF(0, 0, size, size), colors().brand, size <= 28);
     return pixmap;
+}
+
+QPixmap mark(int size, qreal dpr)
+{
+    const qreal ratio = dpr > 0.0 ? dpr : 1.0;
+    const QPixmap source(QStringLiteral(":/brand/orbiscreen-mark.png"));
+    if (source.isNull()) {
+        return logo(size, dpr);
+    }
+    QPixmap result(QSize(qRound(size * ratio), qRound(size * ratio)));
+    result.setDevicePixelRatio(ratio);
+    result.fill(Qt::transparent);
+    QPainter painter(&result);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    painter.drawPixmap(QRectF(0, 0, size, size).toRect(),
+                       source.scaled(QSize(qRound(size * ratio), qRound(size * ratio)),
+                                     Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    return result;
 }
 
 QIcon logoIcon()

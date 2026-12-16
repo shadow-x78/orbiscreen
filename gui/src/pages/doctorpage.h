@@ -8,9 +8,6 @@
 #include "uikit.h"
 
 class QLabel;
-class QProgressBar;
-class QPushButton;
-class QFrame;
 
 class DoctorPage : public QWidget {
     Q_OBJECT
@@ -27,29 +24,35 @@ signals:
     void fixRequested();
 
 private:
-    UiKit::Card *m_headerCard = nullptr;
+    void applyReport();
+    void refreshHeader();
+    void setRow(int index, const QString &kind, const QString &value);
+    QString notesText() const;
+
+    UiKit::PageHeader *m_header = nullptr;
+    UiKit::PageHeader::Metric m_passedMetric;
+    UiKit::PageHeader::Metric m_warningsMetric;
+
     UiKit::Card *m_resultsCard = nullptr;
     UiKit::Card *m_notesCard = nullptr;
-
-    QLabel *m_description = nullptr;
-    QLabel *m_notesText = nullptr;
+    UiKit::IndeterminateProgress *m_progress = nullptr;
+    QWidget *m_emptyPanel = nullptr;
     QLabel *m_empty = nullptr;
+    QWidget *m_rowsHost = nullptr;
+    QLabel *m_notesText = nullptr;
     QLabel *m_rowTitles[6] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
-    QWidget *m_rowWidgets[6] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
-    QFrame *m_dividers[6] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
-    QLabel *m_compositor = nullptr;
-    QLabel *m_backend = nullptr;
-    QLabel *m_uinput = nullptr;
-    QLabel *m_encoder = nullptr;
-    QLabel *m_ports = nullptr;
-    QLabel *m_usb = nullptr;
-    UiKit::GlyphWidget *m_backendIcon = nullptr;
-    UiKit::GlyphWidget *m_uinputIcon = nullptr;
-    UiKit::GlyphWidget *m_encoderIcon = nullptr;
-    UiKit::GlyphWidget *m_usbIcon = nullptr;
-    QPushButton *m_scan = nullptr;
-    QPushButton *m_fix = nullptr;
-    QProgressBar *m_progress = nullptr;
+    UiKit::IconTile *m_rowIcons[6] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+    QLabel *m_rowValues[6] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+    QList<QWidget *> m_rows;
+    QList<QWidget *> m_dividers;
+    UiKit::OrbiButton *m_scan = nullptr;
+    UiKit::OrbiButton *m_fix = nullptr;
+
+    DaemonStatus m_status;
+    DoctorReport m_report;
+    bool m_hasReport = false;
     bool m_scanning = false;
     bool m_fixing = false;
+    QString m_rowKinds[6];
+    QString m_rowValueText[6];
 };

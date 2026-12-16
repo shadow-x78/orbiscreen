@@ -3,32 +3,31 @@
 #pragma once
 
 #include <QImage>
-#include <QMainWindow>
 #include <QString>
+#include <QWidget>
 
 #include "i18n.h"
 #include "report.h"
+#include "theme.h"
+#include "uikit.h"
 
 class QAction;
 class QCloseEvent;
-class QFrame;
+class QEvent;
 class QLabel;
-class QMenu;
-class QPushButton;
-class QToolButton;
+class QResizeEvent;
 class ConnectPage;
 class DisplayPage;
 class DoctorPage;
 class DaemonClient;
 class TrayIcon;
+class TitleBar;
+class WindowSurface;
+class UpdateBarWidget;
+class StatusBarWidget;
+class HeaderBar;
 
-namespace UiKit {
-class LogoWidget;
-class NavTabs;
-class StatusPill;
-}
-
-class MainWindow : public QMainWindow {
+class MainWindow : public QWidget {
     Q_OBJECT
 
 public:
@@ -36,6 +35,8 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    void changeEvent(QEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private:
     void buildUi();
@@ -46,6 +47,8 @@ private:
     void retranslate();
     void syncHeaderAction();
     void applyState();
+    void updateWindowChrome();
+    void showToast(const QString &message, Theme::Tone tone = Theme::Tone::Accent);
     QString stateText() const;
     QString stateKey() const;
     void toggleService();
@@ -77,6 +80,13 @@ private:
     ConnectPage *m_connect = nullptr;
     DisplayPage *m_display = nullptr;
     DoctorPage *m_doctor = nullptr;
+    WindowSurface *m_surface = nullptr;
+    TitleBar *m_titleBar = nullptr;
+    HeaderBar *m_headerBar = nullptr;
+    UpdateBarWidget *m_updateBar = nullptr;
+    QWidget *m_updateWrap = nullptr;
+    StatusBarWidget *m_statusBar = nullptr;
+    UiKit::PageStack *m_stack = nullptr;
     UiKit::NavTabs *m_nav = nullptr;
 
     QAction *m_startStop = nullptr;
@@ -92,9 +102,9 @@ private:
     QAction *m_langEn = nullptr;
     QAction *m_langAr = nullptr;
 
-    QMenu *m_overflow = nullptr;
-    QMenu *m_viewMenu = nullptr;
-    QMenu *m_languageMenu = nullptr;
+    UiKit::OrbiMenu *m_overflow = nullptr;
+    UiKit::OrbiMenu *m_viewMenu = nullptr;
+    UiKit::OrbiMenu *m_languageMenu = nullptr;
 
     UiKit::LogoWidget *m_appIcon = nullptr;
     QLabel *m_appTitle = nullptr;
@@ -103,13 +113,10 @@ private:
     QLabel *m_portsLabel = nullptr;
     QLabel *m_clientsLabel = nullptr;
     UiKit::StatusPill *m_statusPill = nullptr;
-    QToolButton *m_headerAction = nullptr;
-    QToolButton *m_menuButton = nullptr;
-
-    QFrame *m_updateBar = nullptr;
-    QLabel *m_updateText = nullptr;
-    QPushButton *m_updateDownload = nullptr;
-    QPushButton *m_updateDismiss = nullptr;
+    UiKit::OrbiButton *m_headerAction = nullptr;
+    UiKit::OrbiButton *m_menuButton = nullptr;
+    UiKit::ToastHost *m_toast = nullptr;
+    UiKit::AboutDialog *m_aboutDialog = nullptr;
 
     DaemonStatus m_status;
     DoctorReport m_doctorReport;
@@ -117,6 +124,7 @@ private:
     bool m_autostart = false;
     bool m_quitting = false;
     bool m_trayNotice = false;
+    bool m_maximized = false;
     QString m_url;
     QString m_qrUrl;
     QString m_updateVersion;

@@ -1,0 +1,14 @@
+<RCC>
+    <qresource prefix="/">
+        <file>fonts/Inter-Regular.ttf</file>
+        <file>fonts/Inter-Medium.ttf</file>
+        <file>fonts/Inter-SemiBold.ttf</file>
+        <file>fonts/Vazirmatn.ttf</file>
+        <file>fonts/SourceCodePro-Regular.otf</file>
+        <file>fonts/SourceCodePro-Medium.otf</file>
+        <file>brand/orbiscreen-mark.png</file>
+        <file>licenses/OFL-Inter.txt</file>
+        <file>licenses/OFL-Vazirmatn.txt</file>
+        <file>licenses/OFL-SourceCodePro.md</file>
+    </qresource>
+</RCC>

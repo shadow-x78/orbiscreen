@@ -2,6 +2,7 @@
 
 #include "daemonclient.h"
 #include "i18n.h"
+#include "motion.h"
 #include "pages/connectpage.h"
 #include "pages/displaypage.h"
 #include "pages/doctorpage.h"
@@ -9,54 +10,582 @@
 #include "trayicon.h"
 #include "uikit.h"
 
+#include <QAbstractAnimation>
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
-#include <QFrame>
+#include <QEvent>
+#include <QFontMetricsF>
+#include <QGraphicsOpacityEffect>
 #include <QHBoxLayout>
 #include <QKeySequence>
 #include <QLabel>
 #include <QMenu>
-#include <QMessageBox>
-#include <QPushButton>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPropertyAnimation>
 #include <QRandomGenerator>
-#include <QSize>
-#include <QStatusBar>
+#include <QResizeEvent>
+#include <QScreen>
 #include <QTimer>
-#include <QToolButton>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QVBoxLayout>
-#include <QWidget>
+#include <QWindow>
+#include <functional>
 
-namespace {
-
-QString t(const char *key)
+static QString t(const char *key)
 {
     return I18n::instance().t(QString::fromLatin1(key));
 }
 
-QString escaped(const QString &text)
+static QString escaped(const QString &text)
 {
     QString result = text;
     result.replace(QLatin1Char('&'), QStringLiteral("&&"));
     return result;
 }
 
-QLabel *statusLabel(const QString &name)
-{
-    auto *label = new QLabel;
-    label->setObjectName(name);
-    label->setFont(Theme::font(Theme::FontRole::Caption));
-    label->setAlignment(Qt::AlignLeading | Qt::AlignVCenter);
-    return label;
-}
+class WindowSurface : public QWidget {
+public:
+    explicit WindowSurface(QWidget *parent = nullptr)
+        : QWidget(parent)
+    {
+        setMouseTracking(true);
+        m_layout = new QVBoxLayout(this);
+        m_layout->setSpacing(0);
+        setMargins(Theme::Metrics::shadowMargin);
+    }
 
-}
+    QVBoxLayout *contentLayout() const { return m_layout; }
+
+    void setMaximizedState(bool maximized)
+    {
+        m_maximized = maximized;
+        setMargins(maximized ? 0 : Theme::Metrics::shadowMargin);
+        update();
+    }
+
+    int shadowMargin() const
+    {
+        return m_maximized ? 0 : Theme::Metrics::shadowMargin;
+    }
+
+    QRectF surfaceRect() const
+    {
+        const qreal margin = shadowMargin();
+        return QRectF(rect()).adjusted(margin, margin, -margin, -margin);
+    }
+
+protected:
+    void setMargins(int margin)
+    {
+        m_layout->setContentsMargins(margin, margin, margin, margin);
+    }
+
+    Qt::Edges edgesAt(const QPointF &position) const
+    {
+        if (m_maximized) return Qt::Edges();
+        const QRectF surface = surfaceRect();
+        const qreal threshold = 6.0;
+        const bool left = position.x() < surface.left() + threshold;
+        const bool right = position.x() > surface.right() - threshold;
+        const bool top = position.y() < surface.top() + threshold;
+        const bool bottom = position.y() > surface.bottom() - threshold;
+        Qt::Edges edges;
+        if (left) edges |= Qt::LeftEdge;
+        if (right) edges |= Qt::RightEdge;
+        if (top) edges |= Qt::TopEdge;
+        if (bottom) edges |= Qt::BottomEdge;
+        return edges;
+    }
+
+    static Qt::CursorShape cursorForEdges(Qt::Edges edges)
+    {
+        const bool left = edges.testFlag(Qt::LeftEdge);
+        const bool right = edges.testFlag(Qt::RightEdge);
+        const bool top = edges.testFlag(Qt::TopEdge);
+        const bool bottom = edges.testFlag(Qt::BottomEdge);
+        if ((left && top) || (right && bottom)) return Qt::SizeFDiagCursor;
+        if ((right && top) || (left && bottom)) return Qt::SizeBDiagCursor;
+        if (left || right) return Qt::SizeHorCursor;
+        if (top || bottom) return Qt::SizeVerCursor;
+        return Qt::ArrowCursor;
+    }
+
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const Theme::Colors &c = Theme::colors();
+        const QRectF surface = surfaceRect();
+        const qreal radius = m_maximized ? 0.0 : Theme::Radius::window;
+        if (!m_maximized) {
+            for (int i = 12; i >= 1; --i) {
+                QColor shadow = c.windowShadow;
+                const qreal factor = qreal(i) / 12.0;
+                shadow.setAlphaF(qBound<qreal>(0.0, c.windowShadow.alphaF() * 0.08 * (1.0 - factor * 0.6), 1.0));
+                QPainterPath layer;
+                layer.addRoundedRect(surface.adjusted(-i, -i * 0.55 + i * 0.35,
+                                                      i, i * 0.55 + i * 0.35),
+                                     radius + i * 0.6, radius + i * 0.6);
+                painter.fillPath(layer, shadow);
+            }
+        }
+        QPainterPath path;
+        path.addRoundedRect(surface.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
+        painter.fillPath(path, c.background);
+        painter.setPen(QPen(c.borderStrong, 1.0));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawPath(path);
+    }
+
+    void mouseMoveEvent(QMouseEvent *event) override
+    {
+        if (m_manualResize) {
+            const QPoint delta = event->globalPosition().toPoint() - m_pressGlobal;
+            QRect geometry = m_startGeometry;
+            if (m_resizeEdges.testFlag(Qt::LeftEdge)) geometry.setLeft(geometry.left() + delta.x());
+            if (m_resizeEdges.testFlag(Qt::RightEdge)) geometry.setRight(geometry.right() + delta.x());
+            if (m_resizeEdges.testFlag(Qt::TopEdge)) geometry.setTop(geometry.top() + delta.y());
+            if (m_resizeEdges.testFlag(Qt::BottomEdge)) geometry.setBottom(geometry.bottom() + delta.y());
+            if (geometry.width() >= minimumWidth() && geometry.height() >= minimumHeight()) {
+                window()->setGeometry(geometry);
+            }
+            return;
+        }
+        setCursor(cursorForEdges(edgesAt(event->position())));
+        QWidget::mouseMoveEvent(event);
+    }
+
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton) {
+            const Qt::Edges edges = edgesAt(event->position());
+            if (edges != Qt::Edges()) {
+                if (window() && window()->windowHandle()
+                    && window()->windowHandle()->startSystemResize(edges)) {
+                    event->accept();
+                    return;
+                }
+                m_manualResize = true;
+                m_resizeEdges = edges;
+                m_pressGlobal = event->globalPosition().toPoint();
+                m_startGeometry = window()->geometry();
+                event->accept();
+                return;
+            }
+        }
+        QWidget::mousePressEvent(event);
+    }
+
+    void mouseReleaseEvent(QMouseEvent *event) override
+    {
+        m_manualResize = false;
+        QWidget::mouseReleaseEvent(event);
+    }
+
+    void leaveEvent(QEvent *event) override
+    {
+        if (!m_manualResize) unsetCursor();
+        QWidget::leaveEvent(event);
+    }
+
+private:
+    QVBoxLayout *m_layout = nullptr;
+    bool m_maximized = false;
+    bool m_manualResize = false;
+    Qt::Edges m_resizeEdges;
+    QPoint m_pressGlobal;
+    QRect m_startGeometry;
+};
+
+class TitleButton : public QAbstractButton {
+public:
+    explicit TitleButton(Theme::Glyph glyph, bool danger = false, QWidget *parent = nullptr)
+        : QAbstractButton(parent)
+        , m_glyph(glyph)
+        , m_danger(danger)
+    {
+        setFixedSize(24, 24);
+        setCursor(Qt::PointingHandCursor);
+        setFocusPolicy(Qt::StrongFocus);
+    }
+
+    void setGlyph(Theme::Glyph glyph)
+    {
+        m_glyph = glyph;
+        update();
+    }
+
+protected:
+    void enterEvent(QEnterEvent *event) override
+    {
+        QAbstractButton::enterEvent(event);
+        update();
+    }
+
+    void leaveEvent(QEvent *event) override
+    {
+        QAbstractButton::leaveEvent(event);
+        update();
+    }
+
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const Theme::Colors &c = Theme::colors();
+        const bool active = underMouse() || isDown();
+        if (active) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(m_danger ? c.dangerSoft : c.surfaceHover);
+            painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 7.0, 7.0);
+        }
+        const QColor color = !isEnabled() ? c.muted
+            : (m_danger && active ? c.danger : (active ? c.text : c.muted));
+        Theme::paintGlyph(&painter, m_glyph, QRectF(4, 4, 16, 16), color);
+        if (hasFocus()) {
+            painter.setPen(QPen(c.focusRing, 1.2));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRoundedRect(QRectF(rect()).adjusted(1.0, 1.0, -1.0, -1.0), 6.0, 6.0);
+        }
+    }
+
+private:
+    Theme::Glyph m_glyph;
+    bool m_danger = false;
+};
+
+class TitleBar : public QWidget {
+public:
+    explicit TitleBar(QWidget *parent = nullptr)
+        : QWidget(parent)
+    {
+        setFixedHeight(Theme::Metrics::titleBarHeight);
+        auto *layout = new QHBoxLayout(this);
+        layout->setContentsMargins(8, 4, 8, 4);
+        layout->setSpacing(6);
+        auto *logo = new UiKit::LogoWidget(Theme::Metrics::titleLogoSize, this);
+        layout->addWidget(logo, 0, Qt::AlignVCenter);
+        m_title = new QLabel(QStringLiteral("Orbiscreen"), this);
+        QFont titleFont = Theme::font(Theme::FontRole::Caption);
+        titleFont.setWeight(QFont::DemiBold);
+        m_title->setFont(titleFont);
+        layout->addWidget(m_title, 0, Qt::AlignVCenter);
+        layout->addStretch(1);
+        m_minimize = new TitleButton(Theme::Glyph::Minimize, false, this);
+        m_maximize = new TitleButton(Theme::Glyph::Maximize, false, this);
+        m_close = new TitleButton(Theme::Glyph::CloseWindow, true, this);
+        layout->addWidget(m_minimize, 0, Qt::AlignVCenter);
+        layout->addWidget(m_maximize, 0, Qt::AlignVCenter);
+        layout->addWidget(m_close, 0, Qt::AlignVCenter);
+        connect(m_minimize, &QAbstractButton::clicked, this, [this]() {
+            if (m_onMinimize) m_onMinimize();
+        });
+        connect(m_maximize, &QAbstractButton::clicked, this, [this]() {
+            if (m_onToggleMaximize) m_onToggleMaximize();
+        });
+        connect(m_close, &QAbstractButton::clicked, this, [this]() {
+            if (m_onClose) m_onClose();
+        });
+    }
+
+    void setCallbacks(std::function<void()> minimize, std::function<void()> toggleMaximize,
+                      std::function<void()> close)
+    {
+        m_onMinimize = std::move(minimize);
+        m_onToggleMaximize = std::move(toggleMaximize);
+        m_onClose = std::move(close);
+    }
+
+    void setMaximized(bool maximized)
+    {
+        m_maximized = maximized;
+        m_maximize->setGlyph(maximized ? Theme::Glyph::Restore : Theme::Glyph::Maximize);
+        retranslate();
+        update();
+    }
+
+    void retranslate()
+    {
+        m_minimize->setToolTip(t("windowMinimize"));
+        m_minimize->setAccessibleName(t("windowMinimize"));
+        m_maximize->setToolTip(m_maximized ? t("windowRestore") : t("windowMaximize"));
+        m_maximize->setAccessibleName(m_maximized ? t("windowRestore") : t("windowMaximize"));
+        m_close->setToolTip(t("windowClose"));
+        m_close->setAccessibleName(t("windowClose"));
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const Theme::Colors &c = Theme::colors();
+        const qreal radius = m_maximized ? 0.0 : Theme::Radius::window;
+        QPainterPath path;
+        const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, 0);
+        path.moveTo(r.left(), r.bottom());
+        path.lineTo(r.left(), r.top() + radius);
+        path.quadTo(r.left(), r.top(), r.left() + radius, r.top());
+        path.lineTo(r.right() - radius, r.top());
+        path.quadTo(r.right(), r.top(), r.right(), r.top() + radius);
+        path.lineTo(r.right(), r.bottom());
+        path.closeSubpath();
+        painter.fillPath(path, c.surface);
+        painter.setPen(QPen(c.border, 1.0));
+        painter.drawLine(QPointF(0.5, height() - 0.5), QPointF(width() - 0.5, height() - 0.5));
+    }
+
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton) {
+            if (window() && window()->windowHandle()
+                && window()->windowHandle()->startSystemMove()) {
+                event->accept();
+                return;
+            }
+            m_dragging = true;
+            m_dragOffset = event->globalPosition().toPoint()
+                - window()->frameGeometry().topLeft();
+            event->accept();
+            return;
+        }
+        QWidget::mousePressEvent(event);
+    }
+
+    void mouseMoveEvent(QMouseEvent *event) override
+    {
+        if (m_dragging) {
+            window()->move(event->globalPosition().toPoint() - m_dragOffset);
+            event->accept();
+            return;
+        }
+        QWidget::mouseMoveEvent(event);
+    }
+
+    void mouseReleaseEvent(QMouseEvent *event) override
+    {
+        m_dragging = false;
+        QWidget::mouseReleaseEvent(event);
+    }
+
+    void mouseDoubleClickEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton && m_onToggleMaximize) {
+            m_onToggleMaximize();
+            event->accept();
+            return;
+        }
+        QWidget::mouseDoubleClickEvent(event);
+    }
+
+private:
+    QLabel *m_title = nullptr;
+    TitleButton *m_minimize = nullptr;
+    TitleButton *m_maximize = nullptr;
+    TitleButton *m_close = nullptr;
+    std::function<void()> m_onMinimize;
+    std::function<void()> m_onToggleMaximize;
+    std::function<void()> m_onClose;
+    bool m_maximized = false;
+    bool m_dragging = false;
+    QPoint m_dragOffset;
+};
+
+class HeaderBar : public QWidget {
+public:
+    explicit HeaderBar(QWidget *parent = nullptr)
+        : QWidget(parent)
+    {
+        setFixedHeight(Theme::Metrics::headerHeight);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        const Theme::Colors &c = Theme::colors();
+        painter.fillRect(QRectF(1, 0, width() - 2, height()), c.surface);
+        painter.setPen(QPen(c.border, 1.0));
+        painter.drawLine(QPointF(1, height() - 0.5), QPointF(width() - 1, height() - 0.5));
+    }
+};
+
+class StatusBarWidget : public QWidget {
+public:
+    explicit StatusBarWidget(QWidget *parent = nullptr)
+        : QWidget(parent)
+    {
+        setFixedHeight(Theme::Metrics::statusBarHeight);
+        auto *layout = new QHBoxLayout(this);
+        layout->setContentsMargins(24, 0, 24, 0);
+        layout->setSpacing(0);
+        m_resolution = new QLabel(this);
+        m_ports = new QLabel(this);
+        m_devices = new QLabel(this);
+        const QFont mono = Theme::mono(11);
+        for (QLabel *label : {m_resolution, m_ports, m_devices}) {
+            label->setFont(mono);
+            label->setObjectName(QStringLiteral("Muted"));
+            label->setTextFormat(Qt::PlainText);
+            layout->addWidget(label, 1, Qt::AlignVCenter);
+        }
+    }
+
+    QLabel *resolutionLabel() const { return m_resolution; }
+    QLabel *portsLabel() const { return m_ports; }
+    QLabel *devicesLabel() const { return m_devices; }
+
+    void setRounded(bool rounded)
+    {
+        m_rounded = rounded;
+        update();
+    }
+
+    void setTextDirection(bool rtl)
+    {
+        m_resolution->setAlignment((rtl ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter);
+        m_ports->setAlignment(Qt::AlignCenter);
+        m_devices->setAlignment((rtl ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const Theme::Colors &c = Theme::colors();
+        const qreal radius = m_rounded ? Theme::Radius::window : 0.0;
+        QPainterPath path;
+        path.moveTo(0.5, 0);
+        path.lineTo(width() - 0.5, 0);
+        path.lineTo(width() - 0.5, height() - radius - 0.5);
+        if (radius > 0) path.quadTo(width() - 0.5, height() - 0.5,
+                                    width() - radius - 0.5, height() - 0.5);
+        path.lineTo(radius + 0.5, height() - 0.5);
+        if (radius > 0) path.quadTo(0.5, height() - 0.5, 0.5, height() - radius - 0.5);
+        path.closeSubpath();
+        painter.fillPath(path, c.surface);
+        painter.setPen(QPen(c.border, 1.0));
+        painter.drawLine(QPointF(1, 0.5), QPointF(width() - 1, 0.5));
+        painter.drawPath(path);
+    }
+
+private:
+    QLabel *m_resolution = nullptr;
+    QLabel *m_ports = nullptr;
+    QLabel *m_devices = nullptr;
+    bool m_rounded = true;
+};
+
+class UpdateBarWidget : public QFrame {
+public:
+    explicit UpdateBarWidget(QWidget *parent = nullptr)
+        : QFrame(parent)
+    {
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setMaximumHeight(0);
+        hide();
+        m_effect = new QGraphicsOpacityEffect(this);
+        m_effect->setOpacity(0.0);
+        setGraphicsEffect(m_effect);
+        auto *layout = new QHBoxLayout(this);
+        layout->setContentsMargins(14, 8, 14, 8);
+        layout->setSpacing(12);
+        layout->addWidget(new UiKit::IconTile(Theme::Glyph::Download, Theme::Tone::Accent, 32,
+                                              this), 0, Qt::AlignVCenter);
+        m_text = UiKit::label(QString(), QString(), true);
+        m_text->setFont(Theme::font(Theme::FontRole::Body));
+        layout->addWidget(m_text, 1, Qt::AlignVCenter);
+        m_download = UiKit::button(t("download"), QStringLiteral("primary"));
+        m_download->setSmall(true);
+        m_later = UiKit::button(t("later"), QStringLiteral("ghost"));
+        m_later->setSmall(true);
+        layout->addWidget(m_download, 0, Qt::AlignVCenter);
+        layout->addWidget(m_later, 0, Qt::AlignVCenter);
+        m_maxAnim = new QPropertyAnimation(this, "maximumHeight", this);
+        m_opacityAnim = new QPropertyAnimation(m_effect, "opacity", this);
+        connect(m_maxAnim, &QPropertyAnimation::finished, this, [this]() {
+            if (!m_shown) hide();
+        });
+    }
+
+    UiKit::OrbiButton *downloadButton() const { return m_download; }
+    UiKit::OrbiButton *laterButton() const { return m_later; }
+
+    void setText(const QString &text)
+    {
+        m_text->setText(text);
+        updateGeometry();
+    }
+
+    void setShown(bool shown)
+    {
+        if (m_shown == shown) return;
+        m_shown = shown;
+        m_maxAnim->stop();
+        m_opacityAnim->stop();
+        if (!Motion::enabled()) {
+            setMaximumHeight(shown ? preferredHeight() : 0);
+            m_effect->setOpacity(shown ? 1.0 : 0.0);
+            setVisible(shown);
+            return;
+        }
+        const int targetHeight = shown ? preferredHeight() : 0;
+        if (shown) show();
+        m_maxAnim->setDuration(Motion::page());
+        m_maxAnim->setStartValue(maximumHeight());
+        m_maxAnim->setEndValue(targetHeight);
+        m_maxAnim->setEasingCurve(Motion::outCubic());
+        m_opacityAnim->setDuration(Motion::normal());
+        m_opacityAnim->setStartValue(m_effect->opacity());
+        m_opacityAnim->setEndValue(shown ? 1.0 : 0.0);
+        m_opacityAnim->setEasingCurve(Motion::outCubic());
+        m_maxAnim->start();
+        m_opacityAnim->start();
+    }
+
+    int preferredHeight() const
+    {
+        return qMax(48, sizeHint().height());
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const Theme::Colors &c = Theme::colors();
+        QPainterPath path;
+        path.addRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 14.0, 14.0);
+        painter.fillPath(path, c.surface);
+        painter.setPen(QPen(c.border, 1.0));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawPath(path);
+    }
+
+private:
+    QLabel *m_text = nullptr;
+    UiKit::OrbiButton *m_download = nullptr;
+    UiKit::OrbiButton *m_later = nullptr;
+    QGraphicsOpacityEffect *m_effect = nullptr;
+    QPropertyAnimation *m_maxAnim = nullptr;
+    QPropertyAnimation *m_opacityAnim = nullptr;
+    bool m_shown = false;
+};
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent)
+    : QWidget(parent)
 {
     buildUi();
 }
@@ -64,119 +593,140 @@ MainWindow::MainWindow(QWidget *parent)
 void MainWindow::buildUi()
 {
     setWindowTitle(QStringLiteral("Orbiscreen"));
-    resize(1040, 780);
-    setMinimumSize(800, 600);
+    setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
+    setAttribute(Qt::WA_TranslucentBackground, true);
+    const int margin = Theme::Metrics::shadowMargin;
+    setMinimumSize(800 + margin * 2, 600 + margin * 2);
+    resize(Theme::Metrics::windowWidth + margin * 2,
+           Theme::Metrics::windowHeight + margin * 2);
 
     m_client = new DaemonClient(this);
     m_tray = new TrayIcon(this);
-    m_connect = new ConnectPage(this);
-    m_display = new DisplayPage(this);
-    m_doctor = new DoctorPage(this);
+    m_connect = new ConnectPage;
+    m_display = new DisplayPage;
+    m_doctor = new DoctorPage;
 
-    createActions();
-    createMenu();
+    auto *outer = new QVBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+    m_surface = new WindowSurface(this);
+    outer->addWidget(m_surface);
+    QVBoxLayout *surfaceLayout = m_surface->contentLayout();
+    surfaceLayout->setSpacing(0);
 
-    auto *header = new QWidget(this);
-    header->setObjectName(QStringLiteral("Header"));
-    auto *headerOuter = new QVBoxLayout(header);
-    headerOuter->setContentsMargins(0, Theme::Spacing::md, 0, Theme::Spacing::md);
-    headerOuter->setSpacing(0);
-    auto *headerColumn = new UiKit::ContentColumn(header);
-    auto *headerLayout = new QHBoxLayout;
-    headerLayout->setContentsMargins(0, 0, 0, 0);
-    headerLayout->setSpacing(Theme::Spacing::md);
-    m_appIcon = new UiKit::LogoWidget(44, headerColumn);
+    m_titleBar = new TitleBar(m_surface);
+    m_titleBar->setCallbacks(
+        [this]() { showMinimized(); },
+        [this]() { if (isMaximized()) showNormal(); else showMaximized(); },
+        [this]() { close(); });
+    surfaceLayout->addWidget(m_titleBar);
+
+    m_headerBar = new HeaderBar(m_surface);
+    auto *headerLayout = new QHBoxLayout(m_headerBar);
+    headerLayout->setContentsMargins(24, 10, 24, 10);
+    headerLayout->setSpacing(10);
+    m_appIcon = new UiKit::LogoWidget(Theme::Metrics::headerLogoSize, m_headerBar);
     headerLayout->addWidget(m_appIcon, 0, Qt::AlignVCenter);
     auto *titleBox = new QVBoxLayout;
     titleBox->setContentsMargins(0, 0, 0, 0);
     titleBox->setSpacing(0);
-    m_appTitle = new QLabel(QStringLiteral("Orbiscreen"), headerColumn);
-    m_appTitle->setObjectName(QStringLiteral("AppTitle"));
+    m_appTitle = new QLabel(QStringLiteral("Orbiscreen"), m_headerBar);
+    m_appTitle->setProperty("themeFont", int(Theme::FontRole::AppTitle));
     m_appTitle->setFont(Theme::font(Theme::FontRole::AppTitle));
-    m_appTagline = UiKit::label(t("appTagline"), QStringLiteral("Muted"));
-    m_appTagline->setFont(Theme::font(Theme::FontRole::Caption));
+    m_appTagline = UiKit::label(t("appTagline"), QStringLiteral("Small"), false);
     titleBox->addWidget(m_appTitle);
     titleBox->addWidget(m_appTagline);
     headerLayout->addLayout(titleBox);
     headerLayout->addStretch(1);
-
-    m_statusPill = new UiKit::StatusPill(headerColumn);
+    m_statusPill = new UiKit::StatusPill(m_headerBar);
     headerLayout->addWidget(m_statusPill, 0, Qt::AlignVCenter);
-
-    m_headerAction = new QToolButton(headerColumn);
-    m_headerAction->setObjectName(QStringLiteral("HeaderAction"));
-    m_headerAction->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_headerAction->setIconSize(QSize(Theme::Metrics::buttonIconSize,
-                                      Theme::Metrics::buttonIconSize));
-    m_headerAction->setFixedHeight(Theme::Metrics::controlHeight);
-    m_headerAction->setCursor(Qt::PointingHandCursor);
+    m_headerAction = new UiKit::OrbiButton(QString(), Theme::Glyph::Play,
+                                           QStringLiteral("primary"));
     headerLayout->addWidget(m_headerAction, 0, Qt::AlignVCenter);
-
-    m_menuButton = UiKit::iconButton(Theme::Glyph::More, t("moreOptions"), 18);
-    m_menuButton->setPopupMode(QToolButton::InstantPopup);
-    m_menuButton->setMenu(m_overflow);
+    m_menuButton = UiKit::iconButton(Theme::Glyph::More, t("moreOptions"));
     headerLayout->addWidget(m_menuButton, 0, Qt::AlignVCenter);
-    headerColumn->body()->addLayout(headerLayout);
-    headerOuter->addWidget(headerColumn);
+    surfaceLayout->addWidget(m_headerBar);
 
-    m_updateBar = new QFrame(this);
-    m_updateBar->setObjectName(QStringLiteral("UpdateBar"));
-    m_updateBar->hide();
-    auto *updateLayout = new QHBoxLayout(m_updateBar);
-    updateLayout->setContentsMargins(Theme::Spacing::md, Theme::Spacing::sm,
-                                     Theme::Spacing::md, Theme::Spacing::sm);
-    updateLayout->setSpacing(Theme::Spacing::md);
-    auto *updateIcon = new UiKit::GlyphWidget(Theme::Glyph::Download, 20,
-                                              Theme::colors().accent, m_updateBar);
-    updateLayout->addWidget(updateIcon, 0, Qt::AlignVCenter);
-    m_updateText = UiKit::label(QString(), QString(), true);
-    updateLayout->addWidget(m_updateText, 1);
-    m_updateDownload = UiKit::button(t("download"), QStringLiteral("primary"));
-    m_updateDismiss = UiKit::button(t("later"), QStringLiteral("ghost"));
-    updateLayout->addWidget(m_updateDownload, 0, Qt::AlignVCenter);
-    updateLayout->addWidget(m_updateDismiss, 0, Qt::AlignVCenter);
+    auto *navRow = new QWidget(m_surface);
+    navRow->setFixedHeight(Theme::Metrics::navHeight);
+    auto *navLayout = new QHBoxLayout(navRow);
+    navLayout->setContentsMargins(24, 10, 24, 10);
+    navLayout->setSpacing(0);
+    m_nav = new UiKit::NavTabs(navRow);
+    m_nav->addTab(t("tabConnect"), Theme::Glyph::Phone);
+    m_nav->addTab(t("tabDisplay"), Theme::Glyph::Monitor);
+    m_nav->addTab(t("tabDoctor"), Theme::Glyph::Doctor);
+    navLayout->addWidget(m_nav, 0, Qt::AlignVCenter);
+    navLayout->addStretch(1);
+    surfaceLayout->addWidget(navRow);
 
-    auto *updateWrap = new UiKit::ContentColumn(this);
-    m_updateBar->setParent(updateWrap);
-    updateWrap->body()->addWidget(m_updateBar);
+    m_updateWrap = new QWidget(m_surface);
+    auto *updateLayout = new QHBoxLayout(m_updateWrap);
+    updateLayout->setContentsMargins(24, 0, 24, 0);
+    updateLayout->setSpacing(0);
+    m_updateBar = new UpdateBarWidget(m_updateWrap);
+    updateLayout->addWidget(m_updateBar);
+    surfaceLayout->addWidget(m_updateWrap);
 
-    m_nav = new UiKit::NavTabs(this);
-    m_nav->addTab(t("tabConnect"), Theme::Glyph::Phone, m_connect);
-    m_nav->addTab(t("tabDisplay"), Theme::Glyph::Monitor, m_display);
-    m_nav->addTab(t("tabDoctor"), Theme::Glyph::Doctor, m_doctor);
+    m_stack = new UiKit::PageStack(m_surface);
+    m_stack->addPage(m_connect);
+    m_stack->addPage(m_display);
+    m_stack->addPage(m_doctor);
+    m_stack->setCurrentIndex(0);
+    surfaceLayout->addWidget(m_stack, 1);
 
-    auto *body = new QWidget(this);
-    auto *bodyOuter = new QVBoxLayout(body);
-    bodyOuter->setContentsMargins(0, Theme::Spacing::md, 0, 0);
-    bodyOuter->setSpacing(0);
-    bodyOuter->addWidget(m_nav, 1);
-
-    auto *central = new QWidget(this);
-    central->setObjectName(QStringLiteral("Central"));
-    auto *centralLayout = new QVBoxLayout(central);
-    centralLayout->setContentsMargins(0, 0, 0, 0);
-    centralLayout->setSpacing(0);
-    centralLayout->addWidget(header);
-    centralLayout->addWidget(updateWrap);
-    centralLayout->addWidget(body, 1);
-    setCentralWidget(central);
-
-    connect(m_updateDownload, &QPushButton::clicked, this,
-            [this]() { openUrl(m_updateUrl); });
-    connect(m_updateDismiss, &QPushButton::clicked, this,
-            [this]() { m_updateBar->hide(); });
-
+    m_statusBar = new StatusBarWidget(m_surface);
+    surfaceLayout->addWidget(m_statusBar);
     createStatusBar();
+
+    m_toast = new UiKit::ToastHost(this);
+    m_aboutDialog = new UiKit::AboutDialog(this);
+
+    createActions();
+    createMenu();
+
+    connect(m_updateBar->downloadButton(), &QAbstractButton::clicked, this,
+            [this]() { openUrl(m_updateUrl); });
+    connect(m_updateBar->laterButton(), &QAbstractButton::clicked, this,
+            [this]() { m_updateBar->setShown(false); });
+    connect(m_headerAction, &QAbstractButton::clicked, this, &MainWindow::toggleService);
+    connect(m_menuButton, &QAbstractButton::clicked, this, [this]() {
+        const QSize hint = m_overflow->sizeHint();
+        const QPoint rightTop = m_menuButton->mapToGlobal(QPoint(m_menuButton->width(), 0));
+        m_overflow->popup(QPoint(rightTop.x() - hint.width(), rightTop.y() + m_menuButton->height() + 6));
+    });
+
     connectSignals();
 
     m_autostart = DaemonClient::isAutostartEnabled();
     m_display->setAutostart(m_autostart);
+
+    QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP");
+    if (desktop.contains(QStringLiteral("KDE"), Qt::CaseInsensitive)) {
+        desktop = QStringLiteral("KDE Plasma");
+    } else if (desktop.contains(QStringLiteral("GNOME"), Qt::CaseInsensitive)) {
+        desktop = QStringLiteral("GNOME");
+    }
+    if (!desktop.isEmpty()) {
+        m_display->setDesktopName(desktop);
+    }
 
     retranslate();
     applyState();
     m_client->refreshStatus();
     QTimer::singleShot(2500, this, &MainWindow::checkForUpdates);
 
+    if (QScreen *screen = QApplication::primaryScreen()) {
+        const QRect available = screen->availableGeometry();
+        move(available.center() - rect().center());
+    }
+}
+
+void MainWindow::createStatusBar()
+{
+    m_resolutionLabel = m_statusBar->resolutionLabel();
+    m_portsLabel = m_statusBar->portsLabel();
+    m_clientsLabel = m_statusBar->devicesLabel();
 }
 
 void MainWindow::createActions()
@@ -190,10 +740,12 @@ void MainWindow::createActions()
     m_refresh = new QAction(this);
     m_refresh->setShortcut(QKeySequence::Refresh);
     connect(m_refresh, &QAction::triggered, this, [this]() { m_client->refreshStatus(); });
+    addAction(m_refresh);
 
     m_quit = new QAction(this);
     m_quit->setShortcut(QKeySequence::Quit);
     connect(m_quit, &QAction::triggered, this, &MainWindow::quitApplication);
+    addAction(m_quit);
 
     m_about = new QAction(this);
     connect(m_about, &QAction::triggered, this, &MainWindow::showAbout);
@@ -202,18 +754,16 @@ void MainWindow::createActions()
     connect(m_checkUpdates, &QAction::triggered, this, &MainWindow::checkForUpdates);
 
     m_viewConnect = new QAction(this);
-    connect(m_viewConnect, &QAction::triggered, this,
-            [this]() { m_nav->setCurrentIndex(0); });
+    connect(m_viewConnect, &QAction::triggered, this, [this]() { m_nav->setCurrentIndex(0); });
     m_viewDisplay = new QAction(this);
-    connect(m_viewDisplay, &QAction::triggered, this,
-            [this]() { m_nav->setCurrentIndex(1); });
+    connect(m_viewDisplay, &QAction::triggered, this, [this]() { m_nav->setCurrentIndex(1); });
     m_viewDoctor = new QAction(this);
-    connect(m_viewDoctor, &QAction::triggered, this,
-            [this]() { m_nav->setCurrentIndex(2); });
+    connect(m_viewDoctor, &QAction::triggered, this, [this]() { m_nav->setCurrentIndex(2); });
+
     m_openDashboard = new QAction(this);
     m_openDashboard->setShortcut(QKeySequence(QStringLiteral("Ctrl+D")));
-    connect(m_openDashboard, &QAction::triggered, this,
-            [this]() { openUrl(m_url); });
+    connect(m_openDashboard, &QAction::triggered, this, [this]() { openUrl(m_url); });
+    addAction(m_openDashboard);
 
     m_langEn = new QAction(QStringLiteral("English"), this);
     m_langEn->setCheckable(true);
@@ -229,22 +779,21 @@ void MainWindow::createActions()
 
 void MainWindow::createMenu()
 {
-    m_overflow = new QMenu(this);
+    m_overflow = new UiKit::OrbiMenu(this);
     m_overflow->addAction(m_startStop);
     m_overflow->addAction(m_restart);
     m_overflow->addAction(m_refresh);
     m_overflow->addAction(m_openDashboard);
     m_overflow->addSeparator();
-
-    m_viewMenu = m_overflow->addMenu(QString());
+    m_viewMenu = new UiKit::OrbiMenu(m_overflow);
     m_viewMenu->addAction(m_viewConnect);
     m_viewMenu->addAction(m_viewDisplay);
     m_viewMenu->addAction(m_viewDoctor);
-
-    m_languageMenu = m_overflow->addMenu(QString());
+    m_overflow->addMenu(m_viewMenu);
+    m_languageMenu = new UiKit::OrbiMenu(m_overflow);
     m_languageMenu->addAction(m_langEn);
     m_languageMenu->addAction(m_langAr);
-
+    m_overflow->addMenu(m_languageMenu);
     m_overflow->addSeparator();
     m_overflow->addAction(m_checkUpdates);
     m_overflow->addAction(m_about);
@@ -252,40 +801,11 @@ void MainWindow::createMenu()
     m_overflow->addAction(m_quit);
 }
 
-void MainWindow::createStatusBar()
-{
-    m_resolutionLabel = statusLabel(QStringLiteral("StatusText"));
-    m_portsLabel = statusLabel(QStringLiteral("StatusText"));
-    m_clientsLabel = statusLabel(QStringLiteral("StatusText"));
-    m_resolutionLabel->setFont(Theme::tabular(m_resolutionLabel->font()));
-    m_portsLabel->setFont(Theme::tabular(m_portsLabel->font()));
-    m_clientsLabel->setFont(Theme::tabular(m_clientsLabel->font()));
-
-    auto *row = new UiKit::ContentColumn(this);
-    row->setObjectName(QStringLiteral("StatusBarRow"));
-    auto *layout = new QHBoxLayout;
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(Theme::Spacing::md);
-    layout->addStretch(1);
-    layout->addWidget(m_resolutionLabel, 0, Qt::AlignVCenter);
-    layout->addWidget(UiKit::separator(true), 0, Qt::AlignVCenter);
-    layout->addWidget(m_portsLabel, 0, Qt::AlignVCenter);
-    layout->addWidget(UiKit::separator(true), 0, Qt::AlignVCenter);
-    layout->addWidget(m_clientsLabel, 0, Qt::AlignVCenter);
-    row->body()->addLayout(layout);
-
-    statusBar()->setSizeGripEnabled(false);
-    statusBar()->setFixedHeight(Theme::Metrics::statusBarHeight + 8);
-    statusBar()->setContentsMargins(0, 0, 0, 0);
-    statusBar()->addPermanentWidget(row, 1);
-}
-
 void MainWindow::connectSignals()
 {
     connect(m_client, &DaemonClient::statusReady, this, &MainWindow::handleStatus);
-    connect(m_client, &DaemonClient::statusFailed, this, [this](const QString &error) {
-        statusBar()->showMessage(error, 5000);
-    });
+    connect(m_client, &DaemonClient::statusFailed, this,
+            [this](const QString &error) { showToast(error, Theme::Tone::Danger); });
     connect(m_client, &DaemonClient::actionFinished, this, &MainWindow::handleActionFinished);
     connect(m_client, &DaemonClient::actionFailed, this, &MainWindow::handleActionFailed);
     connect(m_client, &DaemonClient::doctorReady, this, &MainWindow::handleDoctorReady);
@@ -310,34 +830,29 @@ void MainWindow::connectSignals()
             &DaemonClient::revokePairing);
     connect(m_client, &DaemonClient::screensReady, m_connect, &ConnectPage::setScreens);
     connect(m_client, &DaemonClient::pairingsReady, m_connect, &ConnectPage::setPairings);
-    connect(m_client, &DaemonClient::screensFailed, this, [this](const QString &error) {
-        statusBar()->showMessage(error, 5000);
-    });
-    connect(m_client, &DaemonClient::pairingsFailed, this, [this](const QString &error) {
-        statusBar()->showMessage(error, 5000);
-    });
+    connect(m_client, &DaemonClient::screensFailed, this,
+            [this](const QString &error) { showToast(error, Theme::Tone::Danger); });
+    connect(m_client, &DaemonClient::pairingsFailed, this,
+            [this](const QString &error) { showToast(error, Theme::Tone::Danger); });
     connect(m_display, &DisplayPage::resolutionApplyRequested, this,
             &MainWindow::applyResolution);
     connect(m_display, &DisplayPage::autostartChanged, this, &MainWindow::applyAutostart);
     connect(m_doctor, &DoctorPage::scanRequested, this, &MainWindow::scan);
     connect(m_doctor, &DoctorPage::fixRequested, this, &MainWindow::fix);
 
-    connect(m_headerAction, &QToolButton::clicked, this, &MainWindow::toggleService);
     connect(m_nav, &UiKit::NavTabs::currentChanged, this, [this](int index) {
-        Q_UNUSED(index);
+        const int current = m_stack->currentIndex();
+        const int direction = index >= current ? 1 : -1;
+        m_stack->setCurrentPage(index, direction);
         m_nav->refresh();
     });
 
     connect(m_tray, &TrayIcon::openRequested, this, &MainWindow::showFromTray);
     connect(m_tray, &TrayIcon::startRequested, this, [this]() {
-        if (!m_status.report.running) {
-            toggleService();
-        }
+        if (!m_status.report.running) toggleService();
     });
     connect(m_tray, &TrayIcon::stopRequested, this, [this]() {
-        if (m_status.report.running) {
-            toggleService();
-        }
+        if (m_status.report.running) toggleService();
     });
     connect(m_tray, &TrayIcon::quitRequested, this, &MainWindow::quitApplication);
 }
@@ -345,6 +860,10 @@ void MainWindow::connectSignals()
 void MainWindow::retranslate()
 {
     m_lastHeaderActionKey = -1;
+    const bool rtl = I18n::instance().lang() == Lang::Ar;
+    QApplication::setLayoutDirection(rtl ? Qt::RightToLeft : Qt::LeftToRight);
+    Theme::apply();
+
     m_viewMenu->setTitle(t("menuView"));
     m_languageMenu->setTitle(t("menuLanguage"));
 
@@ -356,6 +875,7 @@ void MainWindow::retranslate()
     m_refresh->setText(t("actionRefresh"));
     m_refresh->setIcon(Theme::glyph(Theme::Glyph::Refresh));
     m_quit->setText(t("quit"));
+    m_quit->setIcon(Theme::glyph(Theme::Glyph::CloseWindow));
     m_about->setText(t("about"));
     m_about->setIcon(Theme::glyph(Theme::Glyph::Info));
     m_checkUpdates->setText(t("actionCheckUpdates"));
@@ -367,20 +887,21 @@ void MainWindow::retranslate()
     m_openDashboard->setIcon(Theme::glyph(Theme::Glyph::Dashboard));
 
     m_appTagline->setText(t("appTagline"));
-    m_updateDownload->setText(t("download"));
-    m_updateDismiss->setText(t("later"));
+    m_updateBar->downloadButton()->setText(t("download"));
+    m_updateBar->laterButton()->setText(t("later"));
     m_menuButton->setToolTip(t("moreOptions"));
+    m_menuButton->setAccessibleName(t("moreOptions"));
 
     m_nav->setTabText(0, t("tabConnect"));
     m_nav->setTabText(1, t("tabDisplay"));
     m_nav->setTabText(2, t("tabDoctor"));
+    m_nav->refresh();
 
     m_langEn->setChecked(I18n::instance().lang() == Lang::En);
     m_langAr->setChecked(I18n::instance().lang() == Lang::Ar);
 
-    QApplication::setLayoutDirection(I18n::instance().lang() == Lang::Ar
-                                         ? Qt::RightToLeft
-                                         : Qt::LeftToRight);
+    m_statusBar->setTextDirection(rtl);
+    m_titleBar->retranslate();
 
     m_connect->retranslate();
     m_display->retranslate();
@@ -390,6 +911,13 @@ void MainWindow::retranslate()
     applyState();
 }
 
+void MainWindow::showToast(const QString &message, Theme::Tone tone)
+{
+    if (m_toast) {
+        m_toast->showMessage(message, tone);
+    }
+}
+
 void MainWindow::applyState()
 {
     m_connect->update(m_status, m_qr, m_url);
@@ -397,13 +925,9 @@ void MainWindow::applyState()
     m_doctor->update(m_status, m_doctorReport, m_hasDoctor);
     m_tray->setState(m_status.report.running, m_status.report.activeClients);
 
-    const bool running = m_status.report.running;
-    m_startStop->setText(running ? t("stopDisplay") : t("startDisplay"));
-    m_startStop->setIcon(Theme::glyph(running ? Theme::Glyph::Stop : Theme::Glyph::Play));
-
     syncHeaderAction();
-
     m_statusPill->setStatus(stateKey(), stateText());
+
     const QString resolution = QStringLiteral("%1 × %2 @ %3 Hz")
                                    .arg(m_status.report.displayWidth)
                                    .arg(m_status.report.displayHeight)
@@ -423,42 +947,27 @@ void MainWindow::applyState()
 
 void MainWindow::syncHeaderAction()
 {
-    if (!m_headerAction) {
-        return;
-    }
+    if (!m_headerAction) return;
     const bool running = m_status.report.running;
     const int key = (running ? 2 : 0) + (m_headerAction->isEnabled() ? 1 : 0);
-    if (key == m_lastHeaderActionKey) {
-        return;
-    }
+    if (key == m_lastHeaderActionKey) return;
     m_lastHeaderActionKey = key;
-    QColor iconColor = running ? Theme::colors().danger : Theme::colors().accentText;
-    if (!m_headerAction->isEnabled()) {
-        iconColor = Theme::colors().muted;
-    }
+    m_headerAction->setVariant(running ? QStringLiteral("danger")
+                                       : QStringLiteral("primary"));
+    m_headerAction->setGlyph(running ? Theme::Glyph::Stop : Theme::Glyph::Play);
     m_headerAction->setText(running ? t("stopDisplay") : t("startDisplay"));
-    m_headerAction->setIcon(Theme::glyph(running ? Theme::Glyph::Stop : Theme::Glyph::Play,
-                                         iconColor));
-    UiKit::setVariant(m_headerAction, running ? QStringLiteral("danger")
-                                              : QStringLiteral("primary"));
 }
 
 QString MainWindow::stateText() const
 {
-    if (!m_status.report.running) {
-        return t("stopped");
-    }
-    if (m_status.report.activeClients > 0) {
-        return t("streaming");
-    }
+    if (!m_status.report.running) return t("stopped");
+    if (m_status.report.activeClients > 0) return t("streaming");
     return t("ready");
 }
 
 QString MainWindow::stateKey() const
 {
-    if (!m_status.report.running) {
-        return QStringLiteral("stopped");
-    }
+    if (!m_status.report.running) return QStringLiteral("stopped");
     return m_status.report.activeClients > 0 ? QStringLiteral("streaming")
                                              : QStringLiteral("ready");
 }
@@ -471,10 +980,10 @@ void MainWindow::toggleService()
     m_lastHeaderActionKey = -1;
     syncHeaderAction();
     if (m_status.report.running) {
-        statusBar()->showMessage(t("toastStopped"), 4000);
+        showToast(t("toastStopped"), Theme::Tone::Accent);
         m_client->stopService();
     } else {
-        statusBar()->showMessage(t("toastStarted"), 4000);
+        showToast(t("toastStarted"), Theme::Tone::Success);
         m_client->startService();
     }
 }
@@ -486,17 +995,15 @@ void MainWindow::restartService()
     m_headerAction->setEnabled(false);
     m_lastHeaderActionKey = -1;
     syncHeaderAction();
-    statusBar()->showMessage(t("toastRestart"), 4000);
+    showToast(t("toastRestart"), Theme::Tone::Accent);
     m_client->restartService();
 }
 
 void MainWindow::applyResolution(int width, int height, int fps)
 {
-    statusBar()->showMessage(QStringLiteral("%1 × %2 @ %3 Hz")
-                                 .arg(width)
-                                 .arg(height)
-                                 .arg(fps),
-                             4000);
+    Q_UNUSED(width);
+    Q_UNUSED(height);
+    Q_UNUSED(fps);
     m_client->setResolution(width, height, fps);
 }
 
@@ -505,7 +1012,7 @@ void MainWindow::applyAutostart(bool enabled)
     QString error;
     if (!DaemonClient::setAutostart(enabled, &error)) {
         m_display->setAutostart(m_autostart);
-        statusBar()->showMessage(error.isEmpty() ? t("toastAutostartFailed") : error, 5000);
+        showToast(error.isEmpty() ? t("toastAutostartFailed") : error, Theme::Tone::Danger);
         return;
     }
     m_autostart = enabled;
@@ -528,7 +1035,7 @@ void MainWindow::openUrl(const QString &url)
 {
     QString error;
     if (!DaemonClient::openUrl(url, &error)) {
-        statusBar()->showMessage(error, 5000);
+        showToast(error, Theme::Tone::Danger);
     }
 }
 
@@ -581,7 +1088,7 @@ void MainWindow::handleActionFinished(const QString &message)
     m_lastHeaderActionKey = -1;
     syncHeaderAction();
     m_doctor->setBusy(false, false);
-    statusBar()->showMessage(message, 5000);
+    if (!message.isEmpty()) showToast(message, Theme::Tone::Success);
     m_client->refreshStatus();
 }
 
@@ -594,7 +1101,7 @@ void MainWindow::handleActionFailed(const QString &error)
     m_lastHeaderActionKey = -1;
     syncHeaderAction();
     m_doctor->setBusy(false, false);
-    statusBar()->showMessage(error, 5000);
+    showToast(error, Theme::Tone::Danger);
 }
 
 void MainWindow::handleDoctorReady(const DoctorReport &report)
@@ -603,12 +1110,15 @@ void MainWindow::handleDoctorReady(const DoctorReport &report)
     m_hasDoctor = true;
     m_doctor->setBusy(false, false);
     m_doctor->update(m_status, m_doctorReport, true);
+    const QString desktop = report.compositor.isEmpty() ? report.currentDesktop
+                                                        : report.compositor;
+    if (!desktop.isEmpty()) m_display->setDesktopName(desktop);
 }
 
 void MainWindow::handleDoctorFailed(const QString &error)
 {
     m_doctor->setBusy(false, false);
-    statusBar()->showMessage(error.isEmpty() ? t("toastDoctorFailed") : error, 5000);
+    showToast(error.isEmpty() ? t("toastDoctorFailed") : error, Theme::Tone::Danger);
 }
 
 void MainWindow::setLanguage(Lang lang)
@@ -643,7 +1153,7 @@ void MainWindow::handleUpdate(const QString &current, const QString &latest,
     if (!available) {
         m_updateVersion.clear();
         m_updateUrl.clear();
-        m_updateBar->hide();
+        m_updateBar->setShown(false);
         return;
     }
     m_updateVersion = latest;
@@ -654,24 +1164,27 @@ void MainWindow::handleUpdate(const QString &current, const QString &latest,
 void MainWindow::refreshUpdateBanner()
 {
     if (m_updateVersion.isEmpty()) {
-        m_updateBar->hide();
+        m_updateBar->setShown(false);
         return;
     }
-    m_updateText->setText(t("updateAvailable")
-                              .arg(m_updateVersion, QApplication::applicationVersion()));
-    m_updateBar->show();
+    m_updateBar->setText(t("updateAvailable")
+                             .arg(m_updateVersion, QApplication::applicationVersion()));
+    m_updateBar->setShown(true);
 }
 
 void MainWindow::showAbout()
 {
-    QMessageBox::about(
-        this, t("about"),
-        QStringLiteral("<h3>Orbiscreen %1</h3>"
-                       "<p>Stream a virtual display to Android devices.</p>"
-                       "<p>GPL-3.0-or-later · "
-                       "<a href=\"https://github.com/shadow-x78/orbiscreen\">"
-                       "github.com/shadow-x78/orbiscreen</a></p>")
-            .arg(QApplication::applicationVersion()));
+    m_aboutDialog->present();
+}
+
+void MainWindow::updateWindowChrome()
+{
+    const bool maximized = isMaximized();
+    if (m_maximized == maximized) return;
+    m_maximized = maximized;
+    m_surface->setMaximizedState(maximized);
+    m_titleBar->setMaximized(maximized);
+    m_statusBar->setRounded(!maximized);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
@@ -685,5 +1198,22 @@ void MainWindow::closeEvent(QCloseEvent *event)
         event->ignore();
         return;
     }
-    QMainWindow::closeEvent(event);
+    QWidget::closeEvent(event);
+}
+
+void MainWindow::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::WindowStateChange) {
+        updateWindowChrome();
+    }
+}
+
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    if (m_toast) m_toast->place();
+    if (m_aboutDialog && m_aboutDialog->isVisible()) {
+        m_aboutDialog->setGeometry(rect());
+    }
 }

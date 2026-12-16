@@ -12,10 +12,8 @@
 class QHideEvent;
 class QLabel;
 class QLineEdit;
-class QPushButton;
 class QShowEvent;
 class QTimer;
-class QToolButton;
 class QVBoxLayout;
 class QrView;
 
@@ -47,45 +45,49 @@ protected:
     void hideEvent(QHideEvent *event) override;
 
 private:
-    UiKit::Card *m_statusCard = nullptr;
+    void renderScreens();
+    void renderPairings();
+    void setUsbTone(Theme::Tone tone);
+
+    UiKit::PageHeader *m_header = nullptr;
+    UiKit::PageHeader::Metric m_resolutionMetric;
+    UiKit::PageHeader::Metric m_encoderMetric;
+    UiKit::PageHeader::Metric m_devicesMetric;
+
     UiKit::Card *m_wifiCard = nullptr;
     UiKit::Card *m_usbCard = nullptr;
     UiKit::Card *m_screensCard = nullptr;
     UiKit::Card *m_pairingCard = nullptr;
     UiKit::Card *m_guideCard = nullptr;
 
-    QLabel *m_headline = nullptr;
-    QLabel *m_subtitle = nullptr;
-    UiKit::StatTile m_resolution;
-    UiKit::StatTile m_encoder;
-    UiKit::StatTile m_devices;
-
     QrView *m_qr = nullptr;
     QLabel *m_wifiPrompt = nullptr;
     QLineEdit *m_url = nullptr;
-    QToolButton *m_copy = nullptr;
-    QPushButton *m_open = nullptr;
+    UiKit::OrbiButton *m_copy = nullptr;
+    UiKit::OrbiButton *m_open = nullptr;
 
+    QWidget *m_usbDot = nullptr;
     QLabel *m_usbState = nullptr;
     QLabel *m_usbDesc = nullptr;
     QLabel *m_usbDevices = nullptr;
-    QPushButton *m_openUsb = nullptr;
+    UiKit::OrbiButton *m_openUsb = nullptr;
 
     QLabel *m_screensHint = nullptr;
     QVBoxLayout *m_screensList = nullptr;
-    QPushButton *m_newScreen = nullptr;
-    QPushButton *m_refreshScreens = nullptr;
+    UiKit::OrbiButton *m_newScreen = nullptr;
+    UiKit::OrbiButton *m_refreshScreens = nullptr;
 
-    QLabel *m_pairingHint = nullptr;
     QVBoxLayout *m_pairingList = nullptr;
-    QPushButton *m_refreshPairings = nullptr;
+    UiKit::OrbiButton *m_refreshPairings = nullptr;
+
+    QLabel *m_guide[3] = {nullptr, nullptr, nullptr};
 
     QTimer *m_refreshTimer = nullptr;
     QByteArray m_screensJson;
     QByteArray m_pairingsJson;
-
-    QLabel *m_guide[3] = {nullptr, nullptr, nullptr};
-
-    void renderScreens();
-    void renderPairings();
+    QByteArray m_renderedScreens;
+    QByteArray m_renderedPairings;
+    bool m_hasRenderedScreens = false;
+    bool m_hasRenderedPairings = false;
+    bool m_hasStatus = false;
 };

@@ -14,13 +14,17 @@ public:
 
     void setMatrix(const QImage &matrix);
     void clear();
+    void setDimmed(bool dimmed);
+    bool isDimmed() const { return m_dimmed; }
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
 private:
     QImage m_matrix;
+    bool m_dimmed = false;
 };

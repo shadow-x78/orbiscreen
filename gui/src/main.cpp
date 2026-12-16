@@ -12,6 +12,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(QStringLiteral(ORBISCREEN_VERSION));
     Theme::apply();
     I18n::instance().load();
+    Theme::apply();
 
     auto *window = new MainWindow;
     window->setAttribute(Qt::WA_DeleteOnClose);

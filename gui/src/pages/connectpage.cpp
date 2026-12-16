@@ -17,10 +17,8 @@
 #include <QLabel>
 #include <QLayoutItem>
 #include <QLineEdit>
-#include <QPushButton>
 #include <QShowEvent>
 #include <QTimer>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace {
@@ -30,18 +28,38 @@ QString t(const char *key)
     return I18n::instance().t(QString::fromLatin1(key));
 }
 
-int measureColumn(int characters)
-{
-    const QFontMetrics metrics(Theme::font(Theme::FontRole::Body));
-    return metrics.horizontalAdvance(QStringLiteral("0")) * characters;
-}
-
-void clearRows(QVBoxLayout *layout)
+void clearLayout(QVBoxLayout *layout)
 {
     while (QLayoutItem *item = layout->takeAt(0)) {
         delete item->widget();
         delete item;
     }
+}
+
+QFrame *insetRow(QWidget *parent)
+{
+    auto *row = new QFrame(parent);
+    row->setObjectName(QStringLiteral("InsetRow"));
+    row->setFrameShape(QFrame::NoFrame);
+    row->setAttribute(Qt::WA_StyledBackground, true);
+    row->setStyleSheet(QStringLiteral(
+        "QFrame#InsetRow { background: %1; border: 1px solid %2; border-radius: 12px; }")
+        .arg(Theme::colors().surfaceAlt.name(), Theme::colors().border.name()));
+    return row;
+}
+
+QLabel *dotWidget(QWidget *parent)
+{
+    auto *dot = new QLabel(parent);
+    dot->setFixedSize(8, 8);
+    return dot;
+}
+
+void setDotColor(QLabel *dot, const QColor &color)
+{
+    if (!dot) return;
+    dot->setStyleSheet(QStringLiteral("background: %1; border-radius: 4px; border: none;")
+                           .arg(color.name()));
 }
 
 }
@@ -55,151 +73,173 @@ ConnectPage::ConnectPage(QWidget *parent)
 
     auto *scroll = new UiKit::PageScroll(this);
     QVBoxLayout *layout = scroll->contentLayout();
+    layout->setSpacing(Theme::Metrics::cardGap);
 
-    m_statusCard = UiKit::card(Theme::Glyph::Monitor, t("statusTitle"));
-    m_headline = UiKit::headline(QString(), true);
-    m_subtitle = UiKit::label(QString(), QStringLiteral("Muted"), true);
-    m_subtitle->setMaximumWidth(measureColumn(64));
-    m_statusCard->body()->addWidget(m_headline);
-    m_statusCard->body()->addWidget(m_subtitle);
-    auto *stats = new QHBoxLayout;
-    stats->setSpacing(Theme::Spacing::md);
-    m_resolution = UiKit::statTile(t("resolution"), Theme::Glyph::Monitor);
-    m_encoder = UiKit::statTile(t("encoder"), Theme::Glyph::Chip);
-    m_devices = UiKit::statTile(t("devices"), Theme::Glyph::Phone);
-    stats->addWidget(m_resolution.frame, 1);
-    stats->addWidget(m_encoder.frame, 1);
-    stats->addWidget(m_devices.frame, 1);
-    m_statusCard->body()->addSpacing(Theme::Spacing::xs);
-    m_statusCard->body()->addLayout(stats);
+    m_header = new UiKit::PageHeader(scroll);
+    m_resolutionMetric = m_header->addMetric(t("resolution"));
+    m_encoderMetric = m_header->addMetric(t("encoder"));
+    m_devicesMetric = m_header->addMetric(t("devices"));
+    layout->addWidget(m_header);
 
-    m_wifiCard = UiKit::card(Theme::Glyph::Wifi, t("modeWifi"));
+    auto *grid = new UiKit::ResponsiveColumns(2, scroll);
+    grid->setGap(Theme::Metrics::gridGap);
+
+    auto *leftColumn = new QWidget(grid);
+    auto *leftLayout = new QVBoxLayout(leftColumn);
+    leftLayout->setContentsMargins(0, 0, 0, 0);
+    leftLayout->setSpacing(Theme::Metrics::gridGap);
+
+    auto *rightColumn = new QWidget(grid);
+    auto *rightLayout = new QVBoxLayout(rightColumn);
+    rightLayout->setContentsMargins(0, 0, 0, 0);
+    rightLayout->setSpacing(Theme::Metrics::gridGap);
+
+    m_wifiCard = UiKit::card(Theme::Glyph::Wifi, t("modeWifi"), leftColumn);
+    m_wifiCard->setIconTone(Theme::Tone::Accent);
     auto *wifiRow = new QHBoxLayout;
-    wifiRow->setSpacing(Theme::Spacing::xl);
+    wifiRow->setContentsMargins(0, 0, 0, 0);
+    wifiRow->setSpacing(20);
     m_qr = new QrView(m_wifiCard);
-    m_qr->setFixedSize(Theme::Metrics::qrTileSize, Theme::Metrics::qrTileSize);
     wifiRow->addWidget(m_qr, 0, Qt::AlignTop);
 
     auto *wifiText = new QVBoxLayout;
     wifiText->setContentsMargins(0, 0, 0, 0);
-    wifiText->setSpacing(Theme::Spacing::md);
-    m_wifiPrompt = UiKit::label(t("qrPrompt"), QStringLiteral("Muted"), true);
-    m_wifiPrompt->setMaximumWidth(measureColumn(48));
+    wifiText->setSpacing(12);
+    m_wifiPrompt = UiKit::label(t("qrPrompt"), QStringLiteral("BodyStrong"), true);
+    wifiText->addWidget(m_wifiPrompt);
+
     m_url = new QLineEdit(m_wifiCard);
     m_url->setReadOnly(true);
     m_url->setCursorPosition(0);
     m_url->setClearButtonEnabled(false);
-    m_url->setMinimumWidth(240);
+    m_url->setFont(Theme::mono(11));
+    m_url->setMinimumWidth(160);
+    m_url->setFixedHeight(Theme::Metrics::controlHeight);
     m_url->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    m_copy = UiKit::iconButton(Theme::Glyph::Copy, t("copy"), 18);
+    m_copy = new UiKit::OrbiButton(QString(), Theme::Glyph::Copy, QStringLiteral("ghost"));
+    m_copy->setToolTip(t("copy"));
+    m_copy->setAccessibleName(t("copy"));
     auto *urlRow = new QHBoxLayout;
-    urlRow->setSpacing(Theme::Spacing::sm);
+    urlRow->setContentsMargins(0, 0, 0, 0);
+    urlRow->setSpacing(8);
     urlRow->addWidget(m_url, 1);
     urlRow->addWidget(m_copy, 0, Qt::AlignVCenter);
+    wifiText->addLayout(urlRow);
+
     m_open = UiKit::button(t("open"), Theme::Glyph::ExternalLink, QStringLiteral("primary"));
     auto *wifiActions = new QHBoxLayout;
-    wifiActions->setSpacing(Theme::Spacing::sm);
+    wifiActions->setContentsMargins(0, 0, 0, 0);
+    wifiActions->setSpacing(8);
     wifiActions->addWidget(m_open);
     wifiActions->addStretch(1);
-    wifiText->addWidget(m_wifiPrompt);
-    wifiText->addLayout(urlRow);
     wifiText->addStretch(1);
     wifiText->addLayout(wifiActions);
     wifiRow->addLayout(wifiText, 1);
-    wifiRow->setAlignment(wifiText, Qt::AlignTop);
     m_wifiCard->body()->addLayout(wifiRow);
+    leftLayout->addWidget(m_wifiCard);
 
-    m_usbCard = UiKit::card(Theme::Glyph::Usb, t("usbTitle"));
-    auto *usbRow = new QHBoxLayout;
-    usbRow->setSpacing(Theme::Spacing::lg);
-    auto *usbText = new QVBoxLayout;
-    usbText->setSpacing(Theme::Spacing::xs);
-    m_usbState = UiKit::label(QString(), QStringLiteral("Value"));
-    m_usbDesc = UiKit::label(t("usbDesc"), QStringLiteral("Muted"), true);
-    m_usbDesc->setMaximumWidth(measureColumn(64));
-    m_usbDevices = UiKit::label(QString(), QStringLiteral("Muted"), true);
-    usbText->addWidget(m_usbState);
-    usbText->addWidget(m_usbDesc);
-    usbText->addWidget(m_usbDevices);
-    usbRow->addLayout(usbText, 1);
-    m_openUsb = UiKit::button(t("btnOpenUsb"), Theme::Glyph::Usb);
-    usbRow->addWidget(m_openUsb, 0, Qt::AlignVCenter);
-    m_usbCard->body()->addLayout(usbRow);
-
-    m_screensCard = UiKit::card(Theme::Glyph::Monitor, t("screensTitle"));
-    m_screensHint = UiKit::label(t("screensHint"), QStringLiteral("Muted"), true);
-    m_screensHint->setMaximumWidth(measureColumn(64));
-    m_screensCard->body()->addWidget(m_screensHint);
-    m_screensList = new QVBoxLayout;
-    m_screensList->setSpacing(Theme::Spacing::sm);
-    m_screensCard->body()->addLayout(m_screensList);
-    auto *screenActions = new QHBoxLayout;
-    screenActions->setSpacing(Theme::Spacing::sm);
+    m_screensCard = UiKit::card(Theme::Glyph::Monitor, t("screensTitle"), leftColumn);
     m_newScreen = UiKit::button(t("newScreen"), Theme::Glyph::ExternalLink,
                                 QStringLiteral("primary"));
+    m_newScreen->setSmall(true);
     m_refreshScreens = UiKit::button(t("refresh"), Theme::Glyph::Refresh,
                                      QStringLiteral("ghost"));
-    screenActions->addWidget(m_newScreen);
-    screenActions->addWidget(m_refreshScreens);
-    screenActions->addStretch(1);
-    m_screensCard->body()->addLayout(screenActions);
+    m_refreshScreens->setSmall(true);
+    m_screensCard->addHeaderWidget(m_newScreen);
+    m_screensCard->addHeaderWidget(m_refreshScreens);
+    m_screensHint = UiKit::label(t("screensHint"), QStringLiteral("Small"), true);
+    m_screensCard->body()->addWidget(m_screensHint);
+    m_screensList = new QVBoxLayout;
+    m_screensList->setContentsMargins(0, 0, 0, 0);
+    m_screensList->setSpacing(8);
+    m_screensCard->body()->addLayout(m_screensList);
+    leftLayout->addWidget(m_screensCard);
+    leftLayout->addStretch(1);
 
-    m_pairingCard = UiKit::card(Theme::Glyph::Login, t("pairingTitle"));
-    m_pairingHint = UiKit::label(t("pairingHint"), QStringLiteral("Muted"), true);
-    m_pairingHint->setMaximumWidth(measureColumn(64));
-    m_pairingCard->body()->addWidget(m_pairingHint);
-    m_pairingList = new QVBoxLayout;
-    m_pairingList->setSpacing(Theme::Spacing::sm);
-    m_pairingCard->body()->addLayout(m_pairingList);
-    auto *pairingActions = new QHBoxLayout;
-    pairingActions->setSpacing(Theme::Spacing::sm);
+    m_usbCard = UiKit::card(Theme::Glyph::Usb, t("usbTitle"), rightColumn);
+    m_usbCard->setIconTone(Theme::Tone::Success);
+    auto *usbStateRow = new QHBoxLayout;
+    usbStateRow->setContentsMargins(0, 0, 0, 0);
+    usbStateRow->setSpacing(8);
+    m_usbDot = dotWidget(m_usbCard);
+    m_usbState = UiKit::label(QString(), QStringLiteral("Value"));
+    m_usbState->setFont(Theme::font(Theme::FontRole::Label));
+    usbStateRow->addWidget(m_usbDot, 0, Qt::AlignVCenter);
+    usbStateRow->addWidget(m_usbState, 1, Qt::AlignVCenter);
+    m_usbCard->body()->addLayout(usbStateRow);
+    m_usbDesc = UiKit::label(t("usbDesc"), QStringLiteral("Muted"), true);
+    m_usbCard->body()->addWidget(m_usbDesc);
+    m_usbDevices = UiKit::label(QString(), QStringLiteral("Small"), true);
+    m_usbCard->body()->addWidget(m_usbDevices);
+    auto *usbActions = new QHBoxLayout;
+    usbActions->setContentsMargins(0, 0, 0, 0);
+    m_openUsb = UiKit::button(t("btnOpenUsb"), Theme::Glyph::Usb);
+    usbActions->addWidget(m_openUsb);
+    usbActions->addStretch(1);
+    m_usbCard->body()->addLayout(usbActions);
+    rightLayout->addWidget(m_usbCard);
+
+    m_pairingCard = UiKit::card(Theme::Glyph::Login, t("pairingTitle"), rightColumn);
     m_refreshPairings = UiKit::button(t("refresh"), Theme::Glyph::Refresh,
                                       QStringLiteral("ghost"));
-    pairingActions->addWidget(m_refreshPairings);
-    pairingActions->addStretch(1);
-    m_pairingCard->body()->addLayout(pairingActions);
+    m_refreshPairings->setSmall(true);
+    m_pairingCard->addHeaderWidget(m_refreshPairings);
+    m_pairingList = new QVBoxLayout;
+    m_pairingList->setContentsMargins(0, 0, 0, 0);
+    m_pairingList->setSpacing(8);
+    m_pairingCard->body()->addLayout(m_pairingList);
+    rightLayout->addWidget(m_pairingCard);
+    rightLayout->addStretch(1);
 
-    m_guideCard = UiKit::card(Theme::Glyph::Info, t("gettingStarted"));
-    m_guideCard->setBodySpacing(Theme::Spacing::md);
+    grid->addWidget(leftColumn, 584);
+    grid->addWidget(rightColumn, 392);
+    layout->addWidget(grid);
+
+    m_guideCard = UiKit::card(Theme::Glyph::Info, t("gettingStarted"), scroll);
+    m_guideCard->setIconTone(Theme::Tone::Accent);
+    m_guideCard->body()->setSpacing(0);
+    m_guideCard->addHeaderWidget(UiKit::separator(true));
     const char *guideKeys[3] = {"guide1", "guide2", "guide3"};
     for (int index = 0; index < 3; ++index) {
-        auto *row = new QHBoxLayout;
-        row->setSpacing(Theme::Spacing::md);
-        row->addWidget(UiKit::stepBadge(QString::number(index + 1), m_guideCard), 0,
-                       Qt::AlignTop);
-        m_guide[index] = UiKit::label(t(guideKeys[index]), QString(), true);
-        row->addWidget(m_guide[index], 1);
-        m_guideCard->body()->addLayout(row);
+        auto *step = new QWidget(m_guideCard);
+        auto *stepLayout = new QHBoxLayout(step);
+        stepLayout->setContentsMargins(0, 0, 0, 0);
+        stepLayout->setSpacing(8);
+        auto *badge = UiKit::stepBadge(QString::number(index + 1), step);
+        auto *text = UiKit::label(t(guideKeys[index]), QString(), false);
+        text->setProperty("themeFont", int(Theme::FontRole::BodySmall));
+        text->setFont(Theme::font(Theme::FontRole::BodySmall));
+        m_guide[index] = text;
+        stepLayout->addWidget(badge, 0, Qt::AlignVCenter);
+        stepLayout->addWidget(text, 1, Qt::AlignVCenter);
+        m_guideCard->addHeaderWidget(step);
     }
-
-    layout->addWidget(m_statusCard);
-    layout->addWidget(m_wifiCard);
-    layout->addWidget(m_usbCard);
-    layout->addWidget(m_screensCard);
-    layout->addWidget(m_pairingCard);
     layout->addWidget(m_guideCard);
     layout->addStretch(1);
     outer->addWidget(scroll);
 
-    connect(m_copy, &QToolButton::clicked, this, [this]() {
-        QGuiApplication::clipboard()->setText(m_url->text());
-        m_copy->setIcon(Theme::glyph(Theme::Glyph::CheckMark, Theme::colors().success));
+    connect(m_copy, &QAbstractButton::clicked, this, [this]() {
+        const QString value = m_url->text();
+        QGuiApplication::clipboard()->setText(value);
+        m_copy->setGlyph(Theme::Glyph::CheckMark);
         m_copy->setToolTip(t("copied"));
         QTimer::singleShot(1500, this, [this]() {
-            m_copy->setIcon(Theme::glyph(Theme::Glyph::Copy));
+            m_copy->setGlyph(Theme::Glyph::Copy);
             m_copy->setToolTip(t("copy"));
         });
     });
-    connect(m_open, &QPushButton::clicked, this,
+    connect(m_open, &QAbstractButton::clicked, this,
             [this]() { emit openRequested(m_url->text()); });
-    connect(m_openUsb, &QPushButton::clicked, this,
-            [this]() { emit openUsbRequested(); });
-    connect(m_newScreen, &QPushButton::clicked, this,
-            &ConnectPage::newScreenRequested);
-    connect(m_refreshScreens, &QPushButton::clicked, this,
-            &ConnectPage::screensRefreshRequested);
-    connect(m_refreshPairings, &QPushButton::clicked, this,
-            &ConnectPage::pairingsRefreshRequested);
+    connect(m_openUsb, &QAbstractButton::clicked, this, &ConnectPage::openUsbRequested);
+    connect(m_newScreen, &QAbstractButton::clicked, this, &ConnectPage::newScreenRequested);
+    connect(m_refreshScreens, &QAbstractButton::clicked, this, [this]() {
+        m_refreshScreens->setBusy(true);
+        emit screensRefreshRequested();
+    });
+    connect(m_refreshPairings, &QAbstractButton::clicked, this, [this]() {
+        m_refreshPairings->setBusy(true);
+        emit pairingsRefreshRequested();
+    });
 
     m_refreshTimer = new QTimer(this);
     m_refreshTimer->setInterval(5000);
@@ -227,28 +267,49 @@ void ConnectPage::hideEvent(QHideEvent *event)
 
 void ConnectPage::setScreens(const QByteArray &payload)
 {
+    m_refreshScreens->setBusy(false);
+    if (m_hasRenderedScreens && payload == m_renderedScreens) {
+        m_screensJson = payload;
+        return;
+    }
     m_screensJson = payload;
     renderScreens();
 }
 
 void ConnectPage::setPairings(const QByteArray &payload)
 {
+    m_refreshPairings->setBusy(false);
+    if (m_hasRenderedPairings && payload == m_renderedPairings) {
+        m_pairingsJson = payload;
+        return;
+    }
     m_pairingsJson = payload;
     renderPairings();
 }
 
+void ConnectPage::setUsbTone(Theme::Tone tone)
+{
+    const Theme::ToneColors colors = Theme::tone(tone);
+    setDotColor(qobject_cast<QLabel *>(m_usbDot), colors.base);
+}
+
 void ConnectPage::renderScreens()
 {
-    clearRows(m_screensList);
+    clearLayout(m_screensList);
     QJsonParseError error{};
     const QJsonDocument document = QJsonDocument::fromJson(m_screensJson, &error);
     const QJsonArray screens = error.error == QJsonParseError::NoError
                                    ? document.object().value(QStringLiteral("screens")).toArray()
                                    : QJsonArray();
+    m_hasRenderedScreens = true;
+    m_renderedScreens = m_screensJson;
     if (screens.isEmpty()) {
-        m_screensList->addWidget(UiKit::label(t("noScreens"), QStringLiteral("Muted"), true));
+        auto *empty = UiKit::label(t("noScreens"), QStringLiteral("Muted"), true);
+        m_screensList->addWidget(empty);
+        m_screensCard->updateGeometry();
         return;
     }
+    int rowIndex = 0;
     for (const QJsonValue &value : screens) {
         const QJsonObject screen = value.toObject();
         const QString id = screen.value(QStringLiteral("id")).toString();
@@ -259,43 +320,61 @@ void ConnectPage::renderScreens()
                              .arg(screen.value(QStringLiteral("height")).toInt());
         if (!connector.isEmpty()) detail += QStringLiteral(" · %1").arg(connector);
 
-        auto *row = new QWidget;
+        auto *row = insetRow(m_screensCard);
         auto *line = new QHBoxLayout(row);
-        line->setContentsMargins(0, 0, 0, 0);
-        line->setSpacing(Theme::Spacing::sm);
+        line->setContentsMargins(12, 10, 12, 10);
+        line->setSpacing(12);
+        const bool phone = name.contains(QStringLiteral("phone"), Qt::CaseInsensitive)
+            || name.contains(QStringLiteral("android"), Qt::CaseInsensitive);
+        auto *icon = new UiKit::IconTile(phone ? Theme::Glyph::Phone : Theme::Glyph::Monitor,
+                                         Theme::Tone::Accent, Theme::Metrics::iconTileSize, row);
+        line->addWidget(icon, 0, Qt::AlignVCenter);
         auto *text = new QVBoxLayout;
         text->setContentsMargins(0, 0, 0, 0);
-        text->setSpacing(2);
-        text->addWidget(UiKit::label(name, QStringLiteral("Value"), true));
-        text->addWidget(UiKit::label(detail, QStringLiteral("Muted")));
+        text->setSpacing(1);
+        auto *title = UiKit::label(name, QStringLiteral("BodyStrong"), true);
+        title->setFont(Theme::font(Theme::FontRole::Label));
+        auto *subtitle = UiKit::label(detail, QStringLiteral("Small"));
+        subtitle->setProperty("themeFont", int(Theme::FontRole::Mono));
+        subtitle->setFont(Theme::mono(11));
+        text->addWidget(title);
+        text->addWidget(subtitle);
         line->addLayout(text, 1);
-        auto *close = UiKit::button(t("screenClose"), Theme::Glyph::Stop,
-                                    QStringLiteral("ghost"));
-        connect(close, &QPushButton::clicked, this, [this, id]() {
+        auto *close = UiKit::button(t("screenClose"), QStringLiteral("ghost"));
+        close->setSmall(true);
+        connect(close, &QAbstractButton::clicked, this, [this, id]() {
             if (!id.isEmpty()) emit closeScreenRequested(id);
         });
         line->addWidget(close, 0, Qt::AlignVCenter);
         m_screensList->addWidget(row);
+        UiKit::revealWidget(row, rowIndex * 30, 180);
+        ++rowIndex;
     }
+    m_screensCard->updateGeometry();
 }
 
 void ConnectPage::renderPairings()
 {
-    clearRows(m_pairingList);
+    clearLayout(m_pairingList);
     QJsonParseError error{};
     const QJsonDocument document = QJsonDocument::fromJson(m_pairingsJson, &error);
     const QJsonObject root = error.error == QJsonParseError::NoError ? document.object()
                                                                     : QJsonObject();
     const QJsonArray requests = root.value(QStringLiteral("requests")).toArray();
     const QJsonArray clients = root.value(QStringLiteral("clients")).toArray();
+    m_hasRenderedPairings = true;
+    m_renderedPairings = m_pairingsJson;
     if (requests.isEmpty() && clients.isEmpty()) {
         m_pairingList->addWidget(
             UiKit::label(t("noPairingActivity"), QStringLiteral("Muted"), true));
+        m_pairingCard->updateGeometry();
         return;
     }
 
     if (!requests.isEmpty()) {
-        m_pairingList->addWidget(UiKit::label(t("pairingRequests"), QStringLiteral("Caption")));
+        auto *caption = UiKit::label(t("pairingRequests"), QStringLiteral("Caption"));
+        caption->setFont(Theme::font(Theme::FontRole::Caption));
+        m_pairingList->addWidget(caption);
         for (const QJsonValue &value : requests) {
             const QJsonObject request = value.toObject();
             const QString id = request.value(QStringLiteral("request_id")).toString();
@@ -305,29 +384,41 @@ void ConnectPage::renderPairings()
             const QString peer = request.value(QStringLiteral("peer")).toString();
             const bool approved = request.value(QStringLiteral("approved")).toBool();
 
-            auto *row = new QWidget;
+            auto *row = insetRow(m_pairingCard);
             auto *line = new QHBoxLayout(row);
-            line->setContentsMargins(0, 0, 0, 0);
-            line->setSpacing(Theme::Spacing::sm);
+            line->setContentsMargins(12, 10, 12, 10);
+            line->setSpacing(10);
+            auto *icon = new UiKit::IconTile(approved ? Theme::Glyph::CheckMark
+                                                      : Theme::Glyph::Phone,
+                                             approved ? Theme::Tone::Success
+                                                      : Theme::Tone::Accent,
+                                             Theme::Metrics::iconTileSize, row);
+            line->addWidget(icon, 0, Qt::AlignVCenter);
             auto *text = new QVBoxLayout;
             text->setContentsMargins(0, 0, 0, 0);
-            text->setSpacing(2);
-            text->addWidget(UiKit::label(label, QStringLiteral("Value"), true));
+            text->setSpacing(1);
+            auto *title = UiKit::label(label, QStringLiteral("BodyStrong"), true);
+            title->setFont(Theme::font(Theme::FontRole::Label));
+            text->addWidget(title);
             if (!peer.isEmpty()) {
-                text->addWidget(UiKit::label(peer, QStringLiteral("Muted"), true));
+                auto *subtitle = UiKit::label(peer, QStringLiteral("Small"), true);
+                subtitle->setFont(Theme::mono(11));
+                text->addWidget(subtitle);
             }
             if (approved) {
                 text->addWidget(
-                    UiKit::label(t("pairingApprovedWaiting"), QStringLiteral("Muted"), true));
+                    UiKit::label(t("pairingApprovedWaiting"), QStringLiteral("Small"), true));
             }
             line->addLayout(text, 1);
             if (!id.isEmpty() && !approved) {
                 auto *approve = UiKit::button(t("approve"), QStringLiteral("primary"));
-                auto *deny = UiKit::button(t("deny"), QStringLiteral("danger"));
-                connect(approve, &QPushButton::clicked, this, [this, id]() {
+                approve->setSmall(true);
+                auto *deny = UiKit::button(t("deny"), QStringLiteral("secondary"));
+                deny->setSmall(true);
+                connect(approve, &QAbstractButton::clicked, this, [this, id]() {
                     emit approvePairingRequested(id);
                 });
-                connect(deny, &QPushButton::clicked, this, [this, id]() {
+                connect(deny, &QAbstractButton::clicked, this, [this, id]() {
                     emit denyPairingRequested(id);
                 });
                 line->addWidget(approve, 0, Qt::AlignVCenter);
@@ -338,7 +429,9 @@ void ConnectPage::renderPairings()
     }
 
     if (!clients.isEmpty()) {
-        m_pairingList->addWidget(UiKit::label(t("pairedDevices"), QStringLiteral("Caption")));
+        auto *caption = UiKit::label(t("pairedDevices"), QStringLiteral("Caption"));
+        caption->setFont(Theme::font(Theme::FontRole::Caption));
+        m_pairingList->addWidget(caption);
         for (const QJsonValue &value : clients) {
             const QJsonObject client = value.toObject();
             const QString id = client.value(QStringLiteral("client_id")).toString();
@@ -346,21 +439,27 @@ void ConnectPage::renderPairings()
             if (label.isEmpty()) label = id;
             const QString status = client.value(QStringLiteral("status")).toString();
 
-            auto *row = new QWidget;
+            auto *row = insetRow(m_pairingCard);
             auto *line = new QHBoxLayout(row);
-            line->setContentsMargins(0, 0, 0, 0);
-            line->setSpacing(Theme::Spacing::sm);
+            line->setContentsMargins(12, 10, 12, 10);
+            line->setSpacing(10);
+            auto *icon = new UiKit::IconTile(Theme::Glyph::Phone, Theme::Tone::Accent,
+                                             Theme::Metrics::iconTileSize, row);
+            line->addWidget(icon, 0, Qt::AlignVCenter);
             auto *text = new QVBoxLayout;
             text->setContentsMargins(0, 0, 0, 0);
-            text->setSpacing(2);
-            text->addWidget(UiKit::label(label, QStringLiteral("Value"), true));
+            text->setSpacing(1);
+            auto *title = UiKit::label(label, QStringLiteral("BodyStrong"), true);
+            title->setFont(Theme::font(Theme::FontRole::Label));
+            text->addWidget(title);
             if (!status.isEmpty()) {
-                text->addWidget(UiKit::label(status, QStringLiteral("Muted"), true));
+                text->addWidget(UiKit::label(status, QStringLiteral("Small"), true));
             }
             line->addLayout(text, 1);
             if (!id.isEmpty()) {
                 auto *revoke = UiKit::button(t("revoke"), QStringLiteral("danger"));
-                connect(revoke, &QPushButton::clicked, this, [this, id]() {
+                revoke->setSmall(true);
+                connect(revoke, &QAbstractButton::clicked, this, [this, id]() {
                     emit revokePairingRequested(id);
                 });
                 line->addWidget(revoke, 0, Qt::AlignVCenter);
@@ -368,15 +467,18 @@ void ConnectPage::renderPairings()
             m_pairingList->addWidget(row);
         }
     }
+    m_pairingCard->updateGeometry();
 }
 
 void ConnectPage::update(const DaemonStatus &status, const QImage &qr, const QString &url)
 {
+    m_hasStatus = true;
     const StatusReport &report = status.report;
+    const bool running = report.running;
 
     QString headline;
     QString subtitle;
-    if (!report.running) {
+    if (!running) {
         headline = t("statusOfflineHeadline");
         subtitle = t("statusOfflineSubtitle");
     } else if (report.activeClients > 0) {
@@ -386,38 +488,66 @@ void ConnectPage::update(const DaemonStatus &status, const QImage &qr, const QSt
         headline = t("statusReadyHeadline");
         subtitle = t("statusReadySubtitle");
     }
-    m_headline->setText(headline);
-    m_subtitle->setText(subtitle);
+    m_header->setTitle(headline);
+    m_header->setSubtitle(subtitle);
 
-    m_resolution.value->setText(QStringLiteral("%1 × %2 @ %3 Hz")
-                                    .arg(report.displayWidth)
-                                    .arg(report.displayHeight)
-                                    .arg(report.displayFps));
-    m_encoder.value->setText(report.encoder.isEmpty() ? QStringLiteral("-") : report.encoder);
-    m_devices.value->setText(report.activeClients == 0
-                                 ? t("noDevices")
-                                 : report.activeClients == 1
-                                       ? t("deviceConnected")
-                                       : I18n::instance().format(
-                                             QStringLiteral("devicesConnected"),
-                                             report.activeClients));
+    m_header->setMetric(m_resolutionMetric,
+                        QStringLiteral("%1 × %2 @ %3 Hz")
+                            .arg(report.displayWidth)
+                            .arg(report.displayHeight)
+                            .arg(report.displayFps),
+                        Theme::Tone::Accent);
+    QString encoder = report.encoder;
+    const bool encoderOkay = running && !encoder.isEmpty()
+        && encoder.compare(QStringLiteral("unknown"), Qt::CaseInsensitive) != 0
+        && encoder.compare(QStringLiteral("none"), Qt::CaseInsensitive) != 0;
+    if (!encoderOkay) encoder = QStringLiteral("-");
+    m_header->setMetric(m_encoderMetric, encoder,
+                        encoderOkay ? Theme::Tone::Success : Theme::Tone::Muted);
+    const QString devices = report.activeClients == 0
+        ? t("noDevices")
+        : report.activeClients == 1
+              ? t("deviceConnected")
+              : I18n::instance().format(QStringLiteral("devicesConnected"),
+                                        report.activeClients);
+    m_header->setMetric(m_devicesMetric, devices,
+                        report.activeClients > 0 ? Theme::Tone::Success : Theme::Tone::Muted);
 
-    m_url->setText(url);
-    m_url->setCursorPosition(0);
-    setQr(qr);
+    if (running) {
+        m_url->setText(url);
+        m_url->setCursorPosition(0);
+        m_url->setStyleSheet(QString());
+        m_copy->show();
+        m_open->show();
+        m_qr->setDimmed(false);
+    } else {
+        m_url->setText(QStringLiteral("-"));
+        m_url->setStyleSheet(QStringLiteral("color: %1;").arg(Theme::colors().muted.name()));
+        m_copy->hide();
+        m_open->hide();
+        m_qr->setDimmed(true);
+    }
+    if (!qr.isNull()) {
+        m_qr->setMatrix(qr);
+    } else if (!running) {
+        m_qr->clear();
+    }
 
-    const QStringList devices = report.usbConnectedDevices;
-    const QString deviceText = devices.join(QStringLiteral(", "));
+    const QStringList devicesList = report.usbConnectedDevices;
+    const QString deviceText = devicesList.join(QStringLiteral(", "));
     if (report.usbAoaReady) {
         m_usbState->setText(t("usbReady"));
+        setUsbTone(Theme::Tone::Success);
         m_usbDevices->setText(deviceText.isEmpty()
                                   ? QString()
                                   : QStringLiteral("%1 (%2)").arg(deviceText, t("connected")));
     } else if (report.usbDevices > 0 || !deviceText.isEmpty()) {
         m_usbState->setText(t("connected"));
+        setUsbTone(Theme::Tone::Warning);
         m_usbDevices->setText(deviceText.isEmpty() ? t("usbReady") : deviceText);
     } else {
         m_usbState->setText(t("usbWaiting"));
+        setUsbTone(Theme::Tone::Muted);
         m_usbDevices->setText(QString());
     }
 }
@@ -433,29 +563,34 @@ void ConnectPage::setQr(const QImage &qr)
 
 void ConnectPage::retranslate()
 {
-    m_statusCard->setTitle(t("statusTitle"));
+    m_resolutionMetric.caption->setText(t("resolution"));
+    m_encoderMetric.caption->setText(t("encoder"));
+    m_devicesMetric.caption->setText(t("devices"));
     m_wifiCard->setTitle(t("modeWifi"));
     m_usbCard->setTitle(t("usbTitle"));
     m_screensCard->setTitle(t("screensTitle"));
     m_pairingCard->setTitle(t("pairingTitle"));
     m_guideCard->setTitle(t("gettingStarted"));
-    m_resolution.caption->setText(t("resolution"));
-    m_encoder.caption->setText(t("encoder"));
-    m_devices.caption->setText(t("devices"));
     m_wifiPrompt->setText(t("qrPrompt"));
     m_usbDesc->setText(t("usbDesc"));
+    m_screensHint->setText(t("screensHint"));
     const char *guideKeys[3] = {"guide1", "guide2", "guide3"};
     for (int index = 0; index < 3; ++index) {
         m_guide[index]->setText(t(guideKeys[index]));
     }
     m_copy->setToolTip(t("copy"));
+    m_copy->setAccessibleName(t("copy"));
+    m_copy->setGlyph(Theme::Glyph::Copy);
     m_open->setText(t("open"));
     m_openUsb->setText(t("btnOpenUsb"));
-    m_screensHint->setText(t("screensHint"));
-    m_pairingHint->setText(t("pairingHint"));
     m_newScreen->setText(t("newScreen"));
     m_refreshScreens->setText(t("refresh"));
     m_refreshPairings->setText(t("refresh"));
+    m_hasRenderedScreens = false;
+    m_hasRenderedPairings = false;
     renderScreens();
     renderPairings();
+    if (m_hasStatus) {
+        m_header->setTitle(m_header->title());
+    }
 }
