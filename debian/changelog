@@ -1,3 +1,11 @@
+orbiscreen (0.49.7~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.49.7 for Ubuntu noble.
+  * Brand the Launchpad PPA apt source as Orbiscreen on install and remove the unneeded COPR note from the README.
+  * Bump version to 0.49.7 across all packages; Android versionCode 239.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Wed, 16 Dec 2026 22:20:16 +0300
+
 orbiscreen (0.49.6~ubuntunoble1) noble; urgency=medium
 
   * Release 0.49.6 for Ubuntu noble.

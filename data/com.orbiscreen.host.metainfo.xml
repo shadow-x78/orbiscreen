@@ -35,6 +35,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.49.7" date="2026-12-16">
+      <description>
+        <p>The Debian/Ubuntu package now brands the Launchpad PPA apt source as Orbiscreen on install, adding an Orbiscreen header and X-Repolib-Name and renaming the source file to orbiscreen.sources or orbiscreen.list.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.49.7</url>
+    </release>
     <release version="0.49.6" date="2026-12-16">
       <description>
         <p>Fixed two regressions from 0.49.2 that interrupted streams on slower or e-ink clients: the shared capture pump now reuses its keepalive frame buffer instead of allocating a full frame every tick, and the Android decoder tolerates a null input buffer without dropping back to wait-for-keyframe.</p>

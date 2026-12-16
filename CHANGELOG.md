@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.49.7] - 2026-12-16
+
+### Changed
+
+- Ubuntu PPA: installing `orbiscreen` now brands the Launchpad PPA apt source automatically. The package post-install script adds a `# Orbiscreen` header and `X-Repolib-Name: Orbiscreen`, then renames the source to `orbiscreen.sources` (or `orbiscreen.list` for one-line sources) so Software & Updates and repolib display the repository as Orbiscreen. This applies to both Launchpad builds (`debian/orbiscreen.postinst`) and packages built by `scripts/package-deb.sh`.
+- Removed the COPR repository-management note from README.md and README_AR.md since the repository name becomes Orbiscreen automatically after installation.
+- Version bumped to 0.49.7 across the Cargo workspace, Android (`versionCode` 239), PKGBUILD, Debian, Nix, COPR, Flatpak metadata, and documentation badges.
+
 ## [v0.49.6] - 2026-12-16
 
 ### Fixed

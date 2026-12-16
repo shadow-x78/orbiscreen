@@ -17,8 +17,8 @@ android {
         applicationId = "com.orbiscreen.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 238
-        versionName = "0.49.6"
+        versionCode = 239
+        versionName = "0.49.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
