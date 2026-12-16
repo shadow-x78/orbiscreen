@@ -6,6 +6,7 @@ internal enum class AvcQueueResult {
     Queued,
     Full,
     TooSmall,
+    Retry,
 }
 
 internal object AvcIo {
@@ -20,7 +21,11 @@ internal object AvcIo {
         var inIx = codec.dequeueInputBuffer(8_000)
         if (inIx < 0) inIx = codec.dequeueInputBuffer(secondWaitUs)
         if (inIx < 0) return AvcQueueResult.Full
-        val input = codec.getInputBuffer(inIx) ?: return AvcQueueResult.Full
+        val input = codec.getInputBuffer(inIx)
+        if (input == null) {
+            codec.queueInputBuffer(inIx, 0, 0, 0, 0)
+            return AvcQueueResult.Retry
+        }
         if (input.remaining() < au.size) {
             codec.queueInputBuffer(inIx, 0, 0, 0, 0)
             return AvcQueueResult.TooSmall

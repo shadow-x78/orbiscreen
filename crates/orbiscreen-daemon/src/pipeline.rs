@@ -278,6 +278,22 @@ pub fn frame_looks_black(data: &[u8]) -> bool {
 
 const KEEPALIVE: Duration = Duration::from_secs(1);
 
+fn store_keepalive_frame(
+    keepalive: &mut Option<(u32, u32, Vec<u8>)>,
+    width: u32,
+    height: u32,
+    data: &[u8],
+) {
+    match keepalive {
+        Some((w, h, buf)) if buf.len() == data.len() => {
+            buf.copy_from_slice(data);
+            *w = width;
+            *h = height;
+        }
+        _ => *keepalive = Some((width, height, data.to_vec())),
+    }
+}
+
 pub async fn run_capture_pump<S: CaptureSource + Send>(
     source: &mut S,
     encoder: Arc<Encoder>,
@@ -338,7 +354,7 @@ pub async fn run_capture_pump<S: CaptureSource + Send>(
                     count.fetch_add(1, Ordering::Relaxed);
                 }
                 probe.note(&frame, source.backend_name());
-                keepalive_frame = Some((frame.width, frame.height, frame.data.to_vec()));
+                store_keepalive_frame(&mut keepalive_frame, frame.width, frame.height, &frame.data);
                 let now_ns = timing.now_ns();
                 let pts_ns = timing.pts_ns(now_ns);
                 let data_len = frame.data.len();
@@ -430,5 +446,19 @@ mod tests {
         let mut base = TimestampBase::default();
         assert_eq!(base.normalize(chunk(2_000)).pts_ns, 0);
         assert_eq!(base.normalize(chunk(1_000)).pts_ns, 0);
+    }
+
+    #[test]
+    fn keepalive_frame_reuses_its_buffer_for_same_size_frames() {
+        let mut keepalive = None;
+        store_keepalive_frame(&mut keepalive, 2, 2, &[1, 2, 3, 4]);
+        let ptr = keepalive.as_ref().unwrap().2.as_ptr();
+        store_keepalive_frame(&mut keepalive, 4, 1, &[5, 6, 7, 8]);
+        let (w, h, buf) = keepalive.as_ref().unwrap();
+        assert_eq!((*w, *h), (4, 1));
+        assert_eq!(buf.as_ptr(), ptr);
+        assert_eq!(buf, &[5, 6, 7, 8]);
+        store_keepalive_frame(&mut keepalive, 2, 2, &[9, 10]);
+        assert_eq!(keepalive.as_ref().unwrap().2, vec![9, 10]);
     }
 }

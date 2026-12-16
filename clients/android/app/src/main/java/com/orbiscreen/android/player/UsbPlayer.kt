@@ -472,6 +472,9 @@ class UsbPlayer(
                     enterWaitKey()
                     return
                 }
+                AvcQueueResult.Retry -> {
+                    stats.noteDropped()
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "codec feed: ${e.message}")
