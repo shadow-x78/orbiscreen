@@ -60,6 +60,7 @@ done
 
 scripts/stage-web-client.sh "${BUILD_DIR}/usr/share/orbiscreen/client"
 cp -f scripts/install-evdi-module.sh "${BUILD_DIR}/usr/share/orbiscreen/"
+install -Dm0755 scripts/brand-ppa-source.sh "${BUILD_DIR}/usr/share/orbiscreen/brand-ppa-source.sh"
 cp -f data/99-orbiscreen-usb.rules "${BUILD_DIR}/usr/lib/udev/rules.d/"
 
 # ── Service Definition ──
@@ -87,6 +88,9 @@ EOF
 # ── Post-Install Script ──
 cat <<'EOF' > "${BUILD_DIR}/DEBIAN/postinst"
 set -e
+if [ "$1" = "configure" ]; then
+    /usr/share/orbiscreen/brand-ppa-source.sh || true
+fi
 if [ -x /usr/bin/gtk-update-icon-cache ]; then
     /usr/bin/gtk-update-icon-cache /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi

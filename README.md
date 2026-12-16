@@ -117,8 +117,6 @@ sudo dnf copr enable shadow-x78/orbiscreen -y
 sudo dnf install orbiscreen -y
 ```
 
-After install, dnf lists the repository as **Orbiscreen** while it stays managed by Copr. Manage it with the usual `dnf copr` commands, for example `sudo dnf copr disable shadow-x78/orbiscreen`.
-
 **Arch Linux, Manjaro (PKGBUILD):**
 
 ```bash

@@ -137,8 +137,6 @@ sudo dnf install orbiscreen -y
 
 </div>
 
-بعد التثبيت، يعرض dnf المستودع باسم **Orbiscreen** مع بقائه مُداراً بواسطة Copr. أدره بأوامر `dnf copr` المعتادة، مثلا `sudo dnf copr disable shadow-x78/orbiscreen`.
-
 **آرش لينكس ومانجارو (PKGBUILD):**
 
 <div dir="ltr" align="left">

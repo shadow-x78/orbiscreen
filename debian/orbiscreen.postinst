@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    /usr/share/orbiscreen/brand-ppa-source.sh || true
+fi
+
+#DEBHELPER#
+
+exit 0
