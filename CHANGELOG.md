@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.50.0] - 2026-12-16
+
+### Changed
+
+- Desktop host GUI rebuilt from scratch around the new Orbiscreen desktop design:
+  - Frameless rounded window with custom title bar, native system move/resize/maximize support, app header with animated status pill, header action and menu, animated segmented navigation tabs, and a three-field status bar.
+  - Full light/dark color token system following the system theme (`ORBISCREEN_THEME` override kept), bundled Inter, Vazirmatn and Source Code Pro fonts, bundled mark asset, and complete English/Arabic RTL layouts with LTR-isolated technical values.
+  - New component set: cards with header actions and shadow, animated buttons (primary, secondary, danger, ghost), select, switch, icon tiles, badges, status pills, QR view, update bar, page headers with inline metrics, toast host, about dialog, styled menus and indeterminate progress.
+  - Motion system with reduced-motion support (`ORBISCREEN_REDUCE_MOTION`): page crossfade and slide transitions, sliding nav indicator, button hover/press feedback, switch/progress/pill animations, update bar expand/collapse, row reveal, toast and dialog animations.
+  - Connect page: status-driven header, Wi-Fi QR/URL card with copy feedback, USB status card, screens and pairing cards with keyed polling updates and animations, and Getting Started strip.
+  - Display page: dynamic resolution header and desktop subtitle, encoder card, touch/stylus cards, animated autostart switch, and Applying state with dimmed fields, progress bar and success/failure recovery.
+  - Doctor page: dynamic passed/warnings summaries, empty/busy/results states, animated checklist rows and dynamic diagnostic notes derived from failed checks.
+  - Added GUI theme token/font tests and offscreen UI interaction tests including RTL layout and animations smoke coverage.
+- Version bumped to 0.50.0 across the Cargo workspace, Android (`versionCode` 240), PKGBUILD, Debian, Nix, COPR, Flatpak metadata, and documentation badges.
+
 ## [v0.49.7] - 2026-12-16
 
 ### Changed

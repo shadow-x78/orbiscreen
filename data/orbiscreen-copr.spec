@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.49.7
+%global version 0.50.0
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -160,6 +160,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Wed Dec 16 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.50.0-1
+- Release 0.50.0: rebuild the desktop host GUI with the new design, motion system, light/dark themes and RTL support
+
 * Wed Dec 16 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.49.7-1
 - Release 0.49.7: brand the Ubuntu PPA apt source as Orbiscreen on install
 

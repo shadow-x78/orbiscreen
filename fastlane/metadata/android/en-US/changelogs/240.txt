@@ -1,0 +1,1 @@
+Desktop host redesign: new modern interface with animations, page transitions, light/dark themes, bundled fonts, and full Arabic RTL support.
