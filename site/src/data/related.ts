@@ -35,27 +35,23 @@ function privacy(lang: Lang): RelatedItem {
 
 const pages: Record<RelatedPage, (lang: Lang) => RelatedItem[]> = {
   home: (lang) => [
-    doc(lang, 'architecture'),
-    doc(lang, 'udp-transport'),
     doc(lang, 'de-support'),
-    doc(lang, 'packaging'),
+    doc(lang, 'troubleshooting'),
+    privacy(lang),
   ],
   features: (lang) => [
-    doc(lang, 'architecture'),
-    doc(lang, 'frame-transport'),
     doc(lang, 'de-support'),
-    doc(lang, 'udp-transport'),
+    doc(lang, 'troubleshooting'),
+    privacy(lang),
   ],
   install: (lang) => [
-    doc(lang, 'packaging'),
-    doc(lang, 'troubleshooting'),
     doc(lang, 'de-support'),
-    doc(lang, 'dbus-spec'),
+    doc(lang, 'troubleshooting'),
+    privacy(lang),
   ],
   faq: (lang) => [
     doc(lang, 'troubleshooting'),
     doc(lang, 'de-support'),
-    doc(lang, 'architecture'),
     privacy(lang),
   ],
 };

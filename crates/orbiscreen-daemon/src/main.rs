@@ -2727,7 +2727,7 @@ async fn run_doctor_fix(assume_yes: bool) -> ExitCode {
         DisplayStatus::Outdated => {
             println!(
                 "[doctor --fix] the loaded evdi module is older than libevdi requires; \
-                 update/rebuild evdi (see docs/PACKAGING.md), then reboot"
+                 update/rebuild evdi, then reboot"
             );
             return ExitCode::from(1);
         }

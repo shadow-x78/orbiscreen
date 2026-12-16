@@ -1,27 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <!-- ─────────────────────────────────────────────
-       Orbiscreen - Project Logo
+       Orbiscreen - App Icon
        ─────────────────────────────────────────────
-       The O of Orbiscreen drawn as a display ring,
-       with the device screen - a solid dot - riding
-       its own path at the ring's edge, filling it:
-       the extension entering the host display, one
-       unbroken form. Flat, one accent color
-       (Catppuccin Blue #89b4fa, the brand accent),
-       two role classes (.orbi-s stroke, .orbi-f
-       fill). Square content box, dead-centered on
-       the 512 canvas by construction.
-
-       Optical box: the ring's outer edge spans
-       416 of the 512 units (81.3%), so the mark
-       reads larger inside launcher and dock tiles
-       without touching the canvas edge. Keep this
-       file and assets/logo/orbiscreen-logo.svg
-       byte-identical (the icon script verifies it).
+       Brand system:
+         Ink #0E1116, Orbit Blue #89B4FA
+       The app icon is the rounded Ink tile with the
+       Orbit Blue display ring and device dot.
+       Mark geometry: ring center 512,512 r 362
+       stroke 116; dot 768,768 r 132 (82% optical box).
+       Keep this file and assets/logo/orbiscreen-logo.svg
+       byte-identical (generate-icons.sh verifies it).
        ───────────────────────────────────────────── -->
-  <defs>
-    <style>.orbi-f{fill:#89b4fa;}.orbi-s{fill:none;stroke:#89b4fa;}</style>
-  </defs>
-  <circle class="orbi-s" cx="256" cy="256" r="181" stroke-width="58"/>
-  <circle class="orbi-f" cx="384" cy="384" r="66"/>
+  <title>Orbiscreen app icon</title>
+  <path id="Tile" d="M232 0 L792 0 C920.13 0 1024 103.87 1024 232 L1024 792 C1024 920.13 920.13 1024 792 1024 L232 1024 C103.87 1024 0 920.13 0 792 L0 232 C0 103.87 103.87 0 232 0 Z" fill="#0E1116"/>
+  <g id="Mark">
+    <circle id="Mark_Ring" cx="512" cy="512" r="362" fill="none" stroke="#89B4FA" stroke-width="116"/>
+    <circle id="Mark_Dot" cx="768" cy="768" r="132" fill="#89B4FA"/>
+  </g>
 </svg>

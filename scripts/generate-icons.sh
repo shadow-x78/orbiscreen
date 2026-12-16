@@ -5,19 +5,22 @@
 # ─────────────────────────────────────────────
 
 # Renders the committed PNG icon set from the SVG masters, at each target size instead of
-# downscaling one large raster. Every size therefore gets the same crisp geometry, and the small
-# master (16/24/32) keeps the ring readable when the whole mark is only a dozen pixels tall.
+# downscaling one large raster. Every size therefore gets the same crisp rounded Ink tile and
+# Orbit Blue mark.
 #
 #   scripts/generate-icons.sh           # rewrite the PNGs
 #   scripts/generate-icons.sh --check   # verify the committed PNGs only, write nothing
 #
 # Sources:
-#   data/orbiscreen.svg                     main master (identical copy in assets/logo/)
-#   assets/logo/orbiscreen-logo-small.svg   small-size master (16/24/32)
+#   data/orbiscreen.svg                          app icon master (identical copy in assets/logo/)
+#   assets/logo/orbiscreen-app-icon-square.svg   full-bleed square plate (touch/hosts)
+#   assets/logo/orbiscreen-app-icon-maskable.svg maskable plate with the 66% safe-zone mark
+#   assets/logo/orbiscreen-favicon.svg           Ink-on-Frost favicon (web client + site)
 #
 # Outputs:
 #   gui/icons/{16,22,24,32,48,64,128,256,512}x*.png, gui/icons/icon.png,
-#   gui/icons/128x128@2x.png, gui/icons/icon.ico, and the Android legacy mipmaps.
+#   gui/icons/128x128@2x.png, gui/icons/icon.ico, the Android legacy mipmaps,
+#   clients/web/favicon.png, clients/web/apple-touch-icon.png, and the site PWA icons.
 
 set -euo pipefail
 
@@ -41,20 +44,22 @@ done
 
 MAIN_SVG="$REPO_ROOT/data/orbiscreen.svg"
 MIRROR_SVG="$REPO_ROOT/assets/logo/orbiscreen-logo.svg"
-SMALL_SVG="$REPO_ROOT/assets/logo/orbiscreen-logo-small.svg"
+SQUARE_SVG="$REPO_ROOT/assets/logo/orbiscreen-app-icon-square.svg"
+MASKABLE_SVG="$REPO_ROOT/assets/logo/orbiscreen-app-icon-maskable.svg"
+FAVICON_SVG="$REPO_ROOT/assets/logo/orbiscreen-favicon.svg"
 WEB_FAVICON="$REPO_ROOT/clients/web/favicon.svg"
 WEB_FAVICON_PNG="$REPO_ROOT/clients/web/favicon.png"
 WEB_TOUCH_PNG="$REPO_ROOT/clients/web/apple-touch-icon.png"
+SITE_PUBLIC="$REPO_ROOT/site/public"
+SITE_FAVICON="$REPO_ROOT/site/public/favicon.svg"
 ICON_DIR="$REPO_ROOT/gui/icons"
 ANDROID_RES="$REPO_ROOT/clients/android/app/src/main/res"
-ANDROID_BG="#11111B"
 
-# Coverage window for the mark's alpha bounding box: 78-86% of the canvas. The main master is
-# 82.0%, the small master 84.2%; anything outside means a master was edited by accident.
-# Coverage is measured on a high-resolution render of the master, never on a small PNG: at 16px
-# one pixel is 6.25% of the canvas, so a per-file check would only measure quantization noise.
-MIN_COVER=78
-MAX_COVER=86
+# Coverage window for the tile's alpha bounding box: 99-100% of the canvas. The app icon is a
+# rounded Ink tile that reaches every edge, so anything lower means a master was edited by
+# accident. Coverage is measured on a high-resolution render, never on a small PNG.
+MIN_COVER=99
+MAX_COVER=100
 MEASURE_SIZE=1024
 
 fail() {
@@ -62,32 +67,18 @@ fail() {
     exit 1
 }
 
-for svg in "$MAIN_SVG" "$MIRROR_SVG" "$SMALL_SVG"; do
+for svg in "$MAIN_SVG" "$MIRROR_SVG" "$SQUARE_SVG" "$MASKABLE_SVG" "$FAVICON_SVG"; do
     [ -f "$svg" ] || fail "missing $svg"
 done
 
-# The two copies of the main mark must stay byte-identical; drift silently splits the branding.
+# The two copies of the app icon must stay byte-identical; drift silently splits the branding.
 cmp -s "$MAIN_SVG" "$MIRROR_SVG" \
     || fail "data/orbiscreen.svg and assets/logo/orbiscreen-logo.svg differ; keep them identical"
 
-# The web favicon is the same mark written without the CSS classes, so compare the geometry and
-# the colour numerically instead of the bytes.
-check_web_favicon() {
-    local expected actual
-    expected="$(tr -d '\n' < "$MAIN_SVG" | sed -n 's/.*class="orbi-s" cx="\([0-9.]*\)" cy="\([0-9.]*\)" r="\([0-9.]*\)" stroke-width="\([0-9.]*\)".*/\1 \2 \3 \4/p')"
-    actual="$(tr -d '\n' < "$WEB_FAVICON" | sed -n 's/.*<circle cx="\([0-9.]*\)" cy="\([0-9.]*\)" r="\([0-9.]*\)" fill="none" stroke="#89B4FA" stroke-width="\([0-9.]*\)".*/\1 \2 \3 \4/p')"
-    [ -n "$actual" ] || fail "clients/web/favicon.svg: could not read the ring geometry"
-    [ "$expected" = "$actual" ] \
-        || fail "clients/web/favicon.svg ring is '$actual', the master is '$expected'"
-
-    local dot_expected dot_actual
-    dot_expected="$(tr -d '\n' < "$MAIN_SVG" | sed -n 's/.*class="orbi-f" cx="\([0-9.]*\)" cy="\([0-9.]*\)" r="\([0-9.]*\)".*/\1 \2 \3/p')"
-    dot_actual="$(tr -d '\n' < "$WEB_FAVICON" | sed -n 's/.*<circle cx="\([0-9.]*\)" cy="\([0-9.]*\)" r="\([0-9.]*\)" fill="#89B4FA".*/\1 \2 \3/p')"
-    [ -n "$dot_actual" ] || fail "clients/web/favicon.svg: could not read the dot geometry"
-    [ "$dot_expected" = "$dot_actual" ] \
-        || fail "clients/web/favicon.svg dot is '$dot_actual', the master is '$dot_expected'"
-}
-check_web_favicon
+cmp -s "$FAVICON_SVG" "$WEB_FAVICON" \
+    || fail "clients/web/favicon.svg differs from assets/logo/orbiscreen-favicon.svg"
+cmp -s "$FAVICON_SVG" "$SITE_FAVICON" \
+    || fail "site/public/favicon.svg differs from assets/logo/orbiscreen-favicon.svg"
 
 # ── Rasterizer ──
 # rsvg-convert renders these files most faithfully; ImageMagick's internal MSVG delegate gets
@@ -125,12 +116,13 @@ strip_metadata() {
 }
 
 # Coverage of an SVG master: render it large, trim the transparent border, compare the widest
-# remaining side with the canvas. Rendering large keeps the result independent of pixel rounding.
+# remaining side with the canvas. The new app icon is a rounded Ink tile that fills its canvas,
+# so the tile must measure 99-100%. Rendering large keeps the result independent of rounding.
 master_coverage() {
     local svg="$1" what="$2" tmp trimmed width height longest cover
     tmp="$(mktemp --suffix=.png)"
     render "$svg" "$MEASURE_SIZE" "$tmp"
-    trimmed="$(magick "$tmp" -alpha extract -threshold 50% -trim -format "%w %h" info:)"
+    trimmed="$(magick "$tmp" -alpha extract -threshold 50% -bordercolor black -border 1 -trim -format "%w %h" info:)"
     rm -f "$tmp"
     width="${trimmed%% *}"
     height="${trimmed##* }"
@@ -147,7 +139,7 @@ master_coverage() {
 }
 
 # A committed PNG must exist, be exactly square at the requested size, draw something, and keep
-# its ink centred (or be exactly the canvas for the Android plates, which bake a background).
+# its ink centred (or be exactly the canvas for the opaque plates).
 verify() {
     local file="$1" size="$2" what="$3" opaque="${4:-0}" dimensions box
     [ -f "$file" ] || fail "$what missing: ${file#"$REPO_ROOT"/} (run scripts/generate-icons.sh)"
@@ -157,7 +149,7 @@ verify() {
         || fail "$what is $dimensions, expected ${size}x${size}: ${file#"$REPO_ROOT"/}"
 
     if [ "$opaque" -eq 1 ]; then
-        # The Android plates bake the brand background, so an alpha box says nothing.
+        # Opaque plates (apple-touch-icon) bake the brand background, so an alpha box says nothing.
         return 0
     fi
 
@@ -185,16 +177,13 @@ verify() {
     fi
 }
 
-# sizes_from_small: the whole mark is only a dozen pixels tall, so it uses the heavier master.
-sizes_from_small="16 22 24 32"
-sizes_from_main="48 64 128 256 512"
+# Every size renders the same app-icon master at its target size; the master's ring stays crisp
+# and the rounded Ink tile keeps its proportions from 16px to 512px.
+icon_sizes="16 22 24 32 48 64 128 256 512"
 
 if [ "$CHECK" -eq 0 ]; then
     mkdir -p "$ICON_DIR"
-    for size in $sizes_from_small; do
-        render "$SMALL_SVG" "$size" "$ICON_DIR/${size}x${size}.png"
-    done
-    for size in $sizes_from_main; do
+    for size in $icon_sizes; do
         render "$MAIN_SVG" "$size" "$ICON_DIR/${size}x${size}.png"
     done
     # HiDPI pair used by Windows/macOS bundles and by the AppImage desktop entry.
@@ -215,31 +204,43 @@ if [ "$CHECK" -eq 0 ]; then
 fi
 
 # ── Verify the masters and the Linux icon set ──
-master_coverage "$MAIN_SVG" "the main master"
-master_coverage "$SMALL_SVG" "the small master"
+master_coverage "$MAIN_SVG" "the app icon master"
+master_coverage "$SQUARE_SVG" "the square app icon master"
 
-for size in 16 22 24 32; do
-    verify "$ICON_DIR/${size}x${size}.png" "$size" "icon ${size}px"
-done
-for size in 48 64 128 256 512; do
+for size in $icon_sizes; do
     verify "$ICON_DIR/${size}x${size}.png" "$size" "icon ${size}px"
 done
 verify "$ICON_DIR/icon.png" 512 "icon.png"
 
-# The web client ships its own rasterised copies of the same mark.
+# The web client ships the Ink-on-Frost favicon plus a full-bleed touch icon.
 if [ "$CHECK" -eq 0 ]; then
     render "$WEB_FAVICON" 32 "$WEB_FAVICON_PNG"
-    # iOS shows a touch icon on an opaque plate, so bake the brand dark canvas in. The mark is
-    # rendered transparent first (render() passes -background none), then composited, otherwise
-    # ImageMagick rasterizes the SVG on its default white background.
-    web_mark="$(mktemp --suffix=.png)"
-    render "$WEB_FAVICON" 256 "$web_mark"
-    magick -size 256x256 "xc:$ANDROID_BG" "$web_mark" -compose over -composite "$WEB_TOUCH_PNG"
-    strip_metadata "$WEB_TOUCH_PNG"
-    rm -f "$web_mark"
+    render "$SQUARE_SVG" 256 "$WEB_TOUCH_PNG"
 fi
 verify "$WEB_FAVICON_PNG" 32 "web favicon"
 verify "$WEB_TOUCH_PNG" 256 "web apple-touch-icon" 1
+
+# ── Site favicons and PWA icons ──
+if [ "$CHECK" -eq 0 ]; then
+    for size in 16 32 48 96 144; do
+        render "$FAVICON_SVG" "$size" "$SITE_PUBLIC/favicon-$size.png"
+    done
+    magick "$SITE_PUBLIC/favicon-16.png" "$SITE_PUBLIC/favicon-32.png" \
+        "$SITE_PUBLIC/favicon-48.png" "$SITE_PUBLIC/favicon.ico"
+    render "$MAIN_SVG" 192 "$SITE_PUBLIC/icon-192.png"
+    render "$MAIN_SVG" 256 "$SITE_PUBLIC/icon-256.png"
+    render "$MAIN_SVG" 512 "$SITE_PUBLIC/icon-512.png"
+    render "$MASKABLE_SVG" 512 "$SITE_PUBLIC/icon-maskable-512.png"
+    render "$SQUARE_SVG" 180 "$SITE_PUBLIC/apple-touch-icon.png"
+fi
+for size in 16 32 48 96 144; do
+    verify "$SITE_PUBLIC/favicon-$size.png" "$size" "site favicon ${size}px"
+done
+for size in 192 256 512; do
+    verify "$SITE_PUBLIC/icon-$size.png" "$size" "site icon ${size}px"
+done
+verify "$SITE_PUBLIC/icon-maskable-512.png" 512 "site maskable icon" 1
+verify "$SITE_PUBLIC/apple-touch-icon.png" 180 "site apple-touch-icon" 1
 
 # ── Android legacy mipmaps ──
 # Density buckets and their launcher icon size; the adaptive icon (API 26+) is vector and shares
@@ -253,29 +254,19 @@ for entry in $android_sizes; do
     for name in ic_launcher ic_launcher_round; do
         file="$dir/$name.png"
         if [ "$CHECK" -eq 0 ]; then
-            radius=0
-            [ "$name" = "ic_launcher_round" ] && radius=$((size / 2))
-            render "$MAIN_SVG" "$size" "$dir/.tmp-$name.png"
-            # Legacy launchers draw these on their own plate, so bake the brand dark canvas in
-            # and clip the round variant to a circle.
-            if [ "$radius" -gt 0 ]; then
-                magick -size "${size}x${size}" "xc:$ANDROID_BG" \
-                    \( "$dir/.tmp-$name.png" -resize "${size}x${size}" \) \
-                    -compose over -composite \
+            if [ "$name" = "ic_launcher_round" ]; then
+                render "$SQUARE_SVG" "$size" "$dir/.tmp-$name.png"
+                magick "$dir/.tmp-$name.png" \
                     \( -size "${size}x${size}" "xc:none" -fill white \
                     -draw "circle $((size / 2)),$((size / 2)) $((size / 2)),0" \) \
-                    -alpha off -compose copy_opacity -composite \
-                    "$file"
+                    -alpha off -compose copy_opacity -composite "$file"
             else
-                magick -size "${size}x${size}" "xc:$ANDROID_BG" \
-                    \( "$dir/.tmp-$name.png" -resize "${size}x${size}" \) \
-                    -compose over -composite "$file"
+                render "$MAIN_SVG" "$size" "$file"
             fi
             strip_metadata "$file"
             rm -f "$dir/.tmp-$name.png"
         fi
-        # These plates bake the brand background, so the alpha box is the whole canvas.
-        verify "$file" "$size" "Android $bucket/$name" 1
+        verify "$file" "$size" "Android $bucket/$name"
     done
 done
 

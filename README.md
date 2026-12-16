@@ -34,11 +34,8 @@ Secondary monitor for Linux, powered by an Android tablet or phone.
 - [Desktop support](#desktop-support)
 - [Installation](#installation)
 - [Usage](#usage)
-- [Architecture](#architecture)
-- [Project structure](#project-structure)
 - [FAQ](#faq)
 - [Documentation](#documentation)
-- [Contributing](#contributing)
 - [License](#license)
 
 ---
@@ -139,7 +136,7 @@ cd ~/Orbiscreen && ./scripts/install.sh
 
 **Android:** install `orbiscreen-android-release.apk` from [GitHub Releases](https://github.com/shadow-x78/orbiscreen/releases). This is the recommended direct build with in-app updates; F-Droid is still under review. If you installed the F-Droid APK earlier, install the GitHub APK over it: no uninstall is needed and your data is preserved.
 
-**Other packages:** Flatpak, Nixpkgs, Google Play, and AppImageHub submissions are prepared in [`packaging/`](packaging/README.md); F-Droid is under review, and the existing PPA, COPR, AUR, and release builds are automated.
+**Other packages:** Flatpak, Nixpkgs, Google Play, and AppImageHub submissions are prepared in `packaging/`; F-Droid is under review, and the existing PPA, COPR, AUR, and release builds are automated.
 
 <a id="usage"></a>
 ## Usage
@@ -179,54 +176,6 @@ preferred_encoder = "auto"   # auto, nvenc, vaapi, or x264
 
 Open the Android app, pick the discovered host, and enter the session token (delivered over mDNS or read with `orbiscreen doctor`).
 
-<a id="architecture"></a>
-## Architecture
-
-```mermaid
-graph TB
-    subgraph daemon["orbiscreen-daemon"]
-        display["orbiscreen-display<br/>(evdi kernel/DRM)"]
-        capture["orbiscreen-capture<br/>(kwin-virtual / wlr / portal)"]
-        encode["orbiscreen-encode<br/>(GStreamer NVENC/VAAPI/x264)"]
-        transport["orbiscreen-transport<br/>(HTTP · UDP · WebTransport · AOA)"]
-        input["orbiscreen-input<br/>(uinput · XTEST · portal)"]
-        
-        display --> encode
-        capture --> encode
-        encode --> transport
-        transport -.reverse input.-> input
-    end
-    
-    client["Android Client<br/>Web Client"]
-    client <-->|stream| transport
-```
-
-Reverse input returns through `orbiscreen-input` (uinput, XTEST, wlroots virtual devices, or the RemoteDesktop portal). The full specification is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-<a id="project-structure"></a>
-## Project structure
-
-```
-orbiscreen/
-├── crates/
-│   ├── orbiscreen-core/        # shared types, config, errors
-│   ├── orbiscreen-display/     # evdi-backed virtual displays
-│   ├── orbiscreen-capture/     # KWin/wlroots virtual outputs, portal/X11 capture
-│   ├── orbiscreen-encode/      # GStreamer pipeline (VAAPI / NVENC / x264)
-│   ├── orbiscreen-input/       # uinput tablet and touch, RemoteDesktop portal
-│   ├── orbiscreen-transport/   # axum, UDP/WebTransport, AOA USB, mDNS
-│   ├── orbiscreen-daemon/      # daemon binary, D-Bus service, CLI
-│   └── ...                     # Rust crates (GUI lives in gui/)
-├── clients/
-│   ├── web/                    # browser client (WebTransport + WebCodecs)
-│   └── android/                # Material 3 Compose app
-├── assets/
-│   └── logo/                   # SVG and PNG icons, banners
-├── data/                       # desktop entry, RPM spec, systemd service
-├── scripts/                    # install, packaging, dev tooling
-└── docs/                       # bilingual guides (EN + AR)
-```
-
 <a id="faq"></a>
 ## FAQ
 
@@ -263,27 +212,12 @@ On a 5 GHz network with hardware encoding, transport delay measures 2 to 4 ms be
 <a id="documentation"></a>
 ## Documentation
 
-The same guides are published at [orbiscreen.com/docs](https://orbiscreen.com/docs) with search, language switching, and per-page Markdown mirrors.
+These guides are also published at [orbiscreen.com/docs](https://orbiscreen.com/docs) with search, language switching, and per-page Markdown mirrors. For bugs and questions, open a [GitHub Issue](https://github.com/shadow-x78/orbiscreen/issues).
 
 | Document | Description |
 |----------|-------------|
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | System topology, frame pipeline, crate layout |
-| [UDP_TRANSPORT.md](docs/UDP_TRANSPORT.md) | UDP Annex-B video path, packet types, DPLPMTUD |
-| [FRAME_TRANSPORT.md](docs/FRAME_TRANSPORT.md) | I/P/IDR/GOP terms, AU flow, loss recovery |
 | [DE_SUPPORT.md](docs/DE_SUPPORT.md) | Per-desktop support matrix and capture plans |
-| [PACKAGING.md](docs/PACKAGING.md) | Packaging specifications (deb, rpm, AppImage) |
-| [DBUS_SPEC.md](docs/DBUS_SPEC.md) | D-Bus session interface specification |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common issues and fixes |
-
-<a id="contributing"></a>
-## Contributing
-
-1. Fork the repository and create a branch (`feature/`, `fix/`, `docs/`, `chore/`).
-2. Keep `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and the test suite green.
-3. Add a `CHANGELOG.md` entry.
-4. Commit as `orbiscreen | <type>: <description>` and open a pull request against `main`.
-
-Read the [Contributing Guidelines](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report problems through [GitHub Issues](https://github.com/shadow-x78/orbiscreen/issues).
 
 <a id="license"></a>
 ## License

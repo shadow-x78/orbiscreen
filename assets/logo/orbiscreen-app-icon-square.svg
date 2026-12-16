@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- ─────────────────────────────────────────────
+       Orbiscreen - Square App Icon
+       ─────────────────────────────────────────────
+       Full-bleed Ink tile (opaque) with the Orbit
+       Blue mark. Used for touched and maskable web
+       plates where the host supplies the corner mask.
+       Same mark geometry as data/orbiscreen.svg.
+       ───────────────────────────────────────────── -->
+  <title>Orbiscreen square app icon</title>
+  <rect width="1024" height="1024" fill="#0E1116"/>
+  <g id="Mark">
+    <circle cx="512" cy="512" r="362" fill="none" stroke="#89B4FA" stroke-width="116"/>
+    <circle cx="768" cy="768" r="132" fill="#89B4FA"/>
+  </g>
+</svg>

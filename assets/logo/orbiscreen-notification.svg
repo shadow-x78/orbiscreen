@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>04 Notification Icon</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Mark">
+      <circle id="Mark_Ring" data-name="Mark Ring" cx="12" cy="12" r="8.625" fill="none" stroke="#ffffff" stroke-width="2.953" stroke-miterlimit="10"/>
+      <ellipse id="Mark_Dot" data-name="Mark Dot" cx="18.093" cy="18.093" rx="3.188" ry="3.187" fill="#ffffff"/>
+    </g>
+  </g>
+</svg>

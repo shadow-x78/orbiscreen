@@ -21,7 +21,7 @@ const page = pages.compare[lang];
 const t = ui[lang];
 const prefix = lang === 'ar' ? '/ar' : '';
 const installHref = `${prefix}/install`;
-const architectureHref = `${prefix}/docs/architecture`;
+const docsHref = `${prefix}/docs`;
 const trailingArrow = lang === 'ar' ? 'arrow-cta-left' : 'arrow-cta';
 ---
 
@@ -84,7 +84,7 @@ const trailingArrow = lang === 'ar' ? 'arrow-cta-left' : 'arrow-cta';
           {page.cta.primary}
           <Icon name={trailingArrow} size={16} class="btn__arrow" />
         </a>
-        <a class="btn btn--secondary" href={architectureHref}>{page.cta.secondary}</a>
+        <a class="btn btn--secondary" href={docsHref}>{page.cta.secondary}</a>
       </div>
     </div>
   </div>

@@ -25,7 +25,7 @@ const arrowName = lang === 'ar' ? 'arrow-left' : 'arrow-right';
 const trailingArrow = lang === 'ar' ? 'arrow-cta-left' : 'arrow-cta';
 const installHref = lang === 'ar' ? '/ar/install' : '/install';
 const stepIcons = ['screens', 'cpu', 'usb', 'display'] as const;
-const contributingHref = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`;
+const docsHref = lang === 'ar' ? '/ar/docs' : '/docs';
 ---
 
 
@@ -172,7 +172,7 @@ const contributingHref = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`;
             <Icon name="github" size={18} />
             {d.oss.primary}
           </a>
-          <a class="btn btn--ghost" href={contributingHref} rel="noopener">
+          <a class="btn btn--ghost" href={docsHref} rel="noopener">
             {d.oss.secondary}
             <Icon name={arrowName} size={14} class="btn__arrow" />
           </a>

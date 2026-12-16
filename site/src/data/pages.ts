@@ -340,7 +340,7 @@ const installEn: InstallPage = {
     'The doctor command prints this table for your machine. Root is only needed where EVDI provides the virtual display.',
   cta: {
     title: 'Something not working?',
-    body: 'The troubleshooting guide maps symptoms to fixes for capture, encoding, transport, pairing, input, and packaging.',
+    body: 'The troubleshooting guide maps symptoms to fixes for capture, encoding, networking, pairing, input, Android, and the web client.',
     primary: 'Open troubleshooting',
     secondary: 'Ask on GitHub',
   },
@@ -425,7 +425,7 @@ const compareEn: ComparePage = {
     title: 'Try it on your desktop',
     body: 'The doctor command tells you which path your compositor will use before you install anything else.',
     primary: 'Install Orbiscreen',
-    secondary: 'Read the architecture',
+    secondary: 'Read the docs',
   },
 };
 
@@ -463,7 +463,7 @@ const compareAr: ComparePage = {
     title: 'جربه على سطح مكتبك',
     body: 'يخبرك أمر doctor بالمسار الذي سيستخدمه مدير نوافذك قبل تثبيت أي شيء آخر.',
     primary: 'تثبيت Orbiscreen',
-    secondary: 'اقرأ المعمارية',
+    secondary: 'اقرأ التوثيق',
   },
 };
 
@@ -474,7 +474,7 @@ const faqEn: FaqPage = {
     'The short answers to what people ask before installing. Each answer names the component involved, so you can verify it in the source.',
   cta: {
     title: 'Still stuck?',
-    body: 'The troubleshooting guide covers capture, encoding, transport, pairing, input, packaging, and CI failures symptom by symptom.',
+    body: 'The troubleshooting guide covers capture, encoding, networking, input, Android, the web client, and streaming symptom by symptom.',
     primary: 'Open troubleshooting',
     secondary: 'Open an issue',
   },
@@ -486,7 +486,7 @@ const faqAr: FaqPage = {
   lede: 'أجوبة قصيرة عما يسأل قبل التثبيت. كل جواب يسمي المكون المعني كي تتحقق منه في الشيفرة.',
   cta: {
     title: 'ما زلت عالقا؟',
-    body: 'يغطي دليل حل الأعطال الالتقاط والترميز والنقل والاقتران والإدخال والتغليف وأعطال CI عرضا بعرض.',
+    body: 'يغطي دليل حل الأعطال الالتقاط والترميز والشبكة والإدخال وAndroid وعميل الويب والبث عرضا بعرض.',
     primary: 'افتح حل الأعطال',
     secondary: 'افتح مشكلة',
   },

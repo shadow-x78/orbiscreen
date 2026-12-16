@@ -3,9 +3,9 @@
      Orbiscreen - Android In-App Logo
      https://github.com/shadow-x78/orbiscreen
 
-     The project mark on the 512 grid, identical to data/orbiscreen.svg and to the launcher
-     foreground: ring r 181 stroke 58, dot r 66 at (384,384). It is drawn 1:1 (no group scale),
-     so whatever viewport hosts it decides the rendered size.
+     The project mark on the 512 grid: the same geometry as data/orbiscreen.svg halved
+     (ring r 181 stroke 58, dot r 66 at 384,384). It is drawn 1:1 (no group scale), so
+     whatever viewport hosts it decides the rendered size.
      ───────────────────────────────────────────── -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="512dp"

@@ -34,11 +34,8 @@
 - [دعم بيئات سطح المكتب](#دعم-بيئات-سطح-المكتب)
 - [التثبيت](#التثبيت)
 - [الاستخدام](#الاستخدام)
-- [المعمارية](#المعمارية)
-- [هيكل المشروع](#هيكل-المشروع)
 - [الأسئلة الشائعة](#الأسئلة-الشائعة)
 - [التوثيق](#التوثيق)
-- [المساهمة](#المساهمة)
 - [الرخصة](#الرخصة)
 
 ---
@@ -167,7 +164,7 @@ cd ~/Orbiscreen && ./scripts/install.sh
 
 **Android:** ثبّت <code dir="ltr">orbiscreen-android-release.apk</code> من [صفحة الإصدارات](https://github.com/shadow-x78/orbiscreen/releases). هذا هو البناء المباشر الموصى به مع تحديثات داخل التطبيق؛ وF-Droid لا يزال قيد المراجعة. إذا كنت قد ثبّت نسخة F-Droid سابقا، فثبّت APK من GitHub فوقها: لا حاجة إلى إزالة التطبيق وتبقى بياناتك محفوظة.
 
-**حزم أخرى:** ملفات Flatpak وNixpkgs وGoogle Play وAppImageHub جاهزة في [`packaging/`](packaging/README.md)؛ وF-Droid قيد المراجعة، وحزم PPA وCOPR وAUR والإصدارات مؤتمتة.
+**حزم أخرى:** ملفات Flatpak وNixpkgs وGoogle Play وAppImageHub جاهزة في `packaging/`؛ وF-Droid قيد المراجعة، وحزم PPA وCOPR وAUR والإصدارات مؤتمتة.
 
 <a id="usage"></a>
 ## الاستخدام
@@ -218,73 +215,6 @@ preferred_encoder = "auto"   # auto أو nvenc أو vaapi أو x264
 
 افتح تطبيق Android واختر المضيف المكتشف، ثم أدخل توكن الجلسة (يصل عبر mDNS أو يُقرأ بأمر <code dir="ltr">orbiscreen doctor</code>).
 
-<a id="architecture"></a>
-## المعمارية
-
-<div dir="ltr" align="left">
-
-```mermaid
-graph TB
-    subgraph daemon["orbiscreen-daemon"]
-        display["orbiscreen-display<br/>(evdi kernel/DRM)"]
-        capture["orbiscreen-capture<br/>(kwin-virtual / wlr / portal)"]
-        encode["orbiscreen-encode<br/>(GStreamer NVENC/VAAPI/x264)"]
-        transport["orbiscreen-transport<br/>(HTTP · UDP · WebTransport · AOA)"]
-        input["orbiscreen-input<br/>(uinput · XTEST · portal)"]
-        
-        display --> encode
-        capture --> encode
-        encode --> transport
-        transport -.reverse input.-> input
-    end
-    
-    client["Android Client<br/>Web Client"]
-    client <-->|stream| transport
-```
-
-</div>
-
-ترجع أحداث الإدخال العكسي عبر <code dir="ltr">orbiscreen-input</code> (يستخدم uinput أو XTEST أو أجهزة wlroots الافتراضية أو portal RemoteDesktop). المواصفات الكاملة في [docs/ARCHITECTURE_AR.md](docs/ARCHITECTURE_AR.md).
-
-<a id="project-structure"></a>
-## هيكل المشروع
-
-<div dir="ltr" align="left">
-
-```
-orbiscreen/
-├── crates/
-│   ├── orbiscreen-core/        # shared types, config, errors
-│   ├── orbiscreen-display/     # evdi-backed virtual displays
-│   ├── orbiscreen-capture/     # KWin/wlroots virtual outputs, portal/X11 capture
-│   ├── orbiscreen-encode/      # GStreamer pipeline (VAAPI / NVENC / x264)
-│   ├── orbiscreen-input/       # uinput tablet and touch, RemoteDesktop portal
-│   ├── orbiscreen-transport/   # axum, UDP/WebTransport, AOA USB, mDNS
-│   ├── orbiscreen-daemon/      # daemon binary, D-Bus service, CLI
-│   └── ...                     # حزم Rust (الواجهة في gui/)
-├── clients/
-│   ├── web/                    # browser client (WebTransport + WebCodecs)
-│   └── android/                # Material 3 Compose app
-├── assets/
-│   └── logo/                   # SVG and PNG icons, banners
-├── data/                       # desktop entry, RPM spec, systemd service
-├── scripts/                    # install, packaging, dev tooling
-└── docs/                       # bilingual guides (EN + AR)
-```
-
-</div>
-
-<ul dir="rtl" style="padding-right:1.2em">
-<li><code dir="ltr">crates/orbiscreen-core</code>: الأنواع المشتركة والإعدادات والأخطاء.</li>
-<li><code dir="ltr">crates/orbiscreen-display</code>: الشاشات الافتراضية عبر evdi.</li>
-<li><code dir="ltr">crates/orbiscreen-capture</code>: إنشاء المخارج الافتراضية في KWin وwlroots والتقاط الإطارات عبر portal وX11.</li>
-<li><code dir="ltr">crates/orbiscreen-encode</code>: خطوط ترميز GStreamer بتسريع عتادي.</li>
-<li><code dir="ltr">crates/orbiscreen-input</code>: حقن اللمس والقلم ولوحة المفاتيح.</li>
-<li><code dir="ltr">crates/orbiscreen-transport</code>: كل واجهات الشبكة وUSB الخاصة بالعملاء.</li>
-<li><code dir="ltr">crates/orbiscreen-daemon</code>: العملية الرئيسية وخدمة D-Bus وواجهة الأوامر.</li>
-<li><code dir="ltr">gui/</code>: مركز التحكم المكتبي (Qt 6 Widgets، C++17، CMake).</li>
-</ul>
-
 <a id="faq"></a>
 ## الأسئلة الشائعة
 
@@ -327,31 +257,14 @@ orbiscreen/
 
 <div dir="rtl" align="right">
 
-توجد الأدلة نفسها على [orbiscreen.com/docs](https://orbiscreen.com/docs) مع البحث وتبديل اللغة ونسخ Markdown لكل صفحة.
+توجد هذه الأدلة أيضا على [orbiscreen.com/docs](https://orbiscreen.com/docs) مع البحث وتبديل اللغة ونسخ Markdown لكل صفحة. وللإبلاغ عن مشكلة أو طرح سؤال افتح [GitHub Issue](https://github.com/shadow-x78/orbiscreen/issues).
 
 | الوثيقة | الوصف |
 | :--- | :--- |
-| [ARCHITECTURE_AR.md](docs/ARCHITECTURE_AR.md) | معمارية النظام وخط أنابيب الإطارات وحزم المساحة |
-| [UDP_TRANSPORT_AR.md](docs/UDP_TRANSPORT_AR.md) | مسار فيديو UDP Annex-B وأنواع الحزم وDPLPMTUD |
-| [FRAME_TRANSPORT.md](docs/FRAME_TRANSPORT.md) | مصطلحات I/P/IDR/GOP وتدفق وحدات الوصول واستعادة الفقد |
 | [DE_SUPPORT_AR.md](docs/DE_SUPPORT_AR.md) | دعم بيئات سطح المكتب وخطط الالتقاط |
-| [PACKAGING_AR.md](docs/PACKAGING_AR.md) | مواصفات التغليف (deb وrpm وAppImage) |
-| [DBUS_SPEC_AR.md](docs/DBUS_SPEC_AR.md) | واجهة D-Bus لخدمة الجلسة |
 | [TROUBLESHOOTING_AR.md](docs/TROUBLESHOOTING_AR.md) | استكشاف الأخطاء الشائعة وإصلاحها |
 
 </div>
-
-<a id="contributing"></a>
-## المساهمة
-
-<ol dir="rtl">
-<li>اعمل Fork للمستودع وأنشئ فرعا ً بمناسب: <code dir="ltr">feature/</code> أو <code dir="ltr">fix/</code> أو <code dir="ltr">docs/</code> أو <code dir="ltr">chore/</code>.</li>
-<li>حافظ على نجاح <code dir="ltr">cargo fmt --all --check</code> و<code dir="ltr">cargo clippy --workspace --all-targets -- -D warnings</code> والاختبارات.</li>
-<li>أضف قيدا ً في <code dir="ltr">CHANGELOG.md</code>.</li>
-<li>التزم بصيغة: <code dir="ltr">orbiscreen | &lt;type&gt;: &lt;description&gt;</code> ثم افتح Pull Request نحو <code dir="ltr">main</code>.</li>
-</ol>
-
-راجع [إرشادات المساهمة](CONTRIBUTING.md) و[ميثاق السلوك](CODE_OF_CONDUCT.md)، وابلغ عن المشاكل عبر [GitHub Issues](https://github.com/shadow-x78/orbiscreen/issues).
 
 <a id="license"></a>
 ## الرخصة

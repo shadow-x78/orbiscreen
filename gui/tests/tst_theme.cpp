@@ -161,12 +161,12 @@ void ThemeTest::committedIconsAreSquareAndFilled()
 
         image = image.convertToFormat(QImage::Format_ARGB32);
         const qreal box = coverage(image);
-        QVERIFY2(box >= 0.70, qPrintable(QStringLiteral("%1 covers %2%")
+        QVERIFY2(box >= 0.99, qPrintable(QStringLiteral("%1 covers %2%")
                                              .arg(path)
                                              .arg(box * 100.0)));
-        QVERIFY2(box <= 0.93, qPrintable(QStringLiteral("%1 covers %2%")
-                                             .arg(path)
-                                             .arg(box * 100.0)));
+        QVERIFY2(box <= 1.0, qPrintable(QStringLiteral("%1 covers %2%")
+                                            .arg(path)
+                                            .arg(box * 100.0)));
     }
 }
 

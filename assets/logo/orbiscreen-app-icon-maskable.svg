@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- ─────────────────────────────────────────────
+       Orbiscreen - Maskable App Icon
+       ─────────────────────────────────────────────
+       Full-bleed Ink #0E1116 plate with the
+       66% safe-zone adaptive mark, so launcher
+       masks never clip the ring or device dot.
+       ───────────────────────────────────────────── -->
+  <title>Orbiscreen maskable app icon</title>
+  <rect width="1024" height="1024" fill="#0E1116"/>
+  <g id="Mark">
+    <circle cx="512" cy="512" r="247.606" fill="none" stroke="#89B4FA" stroke-width="79.343"/>
+    <ellipse cx="687.102" cy="687.103" rx="90.287" ry="90.288" fill="#89B4FA"/>
+  </g>
+</svg>

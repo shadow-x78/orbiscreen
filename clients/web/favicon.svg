@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Orbiscreen mark: same geometry and colour as data/orbiscreen.svg (ring r181, stroke 58,
-       dot r66 at 384,384). scripts/generate-icons.sh verifies it stays in sync. -->
-  <circle cx="256" cy="256" r="181" fill="none" stroke="#89B4FA" stroke-width="58"/>
-  <circle cx="384" cy="384" r="66" fill="#89B4FA"/>
+  <!-- ─────────────────────────────────────────────
+       Orbiscreen - Favicon
+       ─────────────────────────────────────────────
+       Web & favicon surface: the Ink #0E1116 mark
+       on the Frost #E8EDF5 badge, from the official
+       brand file. The mark keeps a 62.5% optical
+       box inside the Frost plate.
+       ───────────────────────────────────────────── -->
+  <title>Orbiscreen favicon</title>
+  <circle cx="256" cy="256" r="256" fill="#E8EDF5"/>
+  <g transform="translate(96 96) scale(0.380952380952)">
+    <circle cx="420" cy="420" r="362" fill="none" stroke="#0E1116" stroke-width="116"/>
+    <circle cx="676" cy="676" r="132" fill="#0E1116"/>
+  </g>
 </svg>

@@ -221,7 +221,7 @@ The Android release signing key (`orbiscreen-release.keystore`) was removed from
 
 6. **Restart the daemon to rotate the session token.** Every restart invalidates the previous token, forcing all clients to re-authenticate with the new one.
 
-7. **Verify package signatures** before installing. See `docs/PACKAGING.md` for the GPG / keystore fingerprints.
+7. **Verify package signatures** before installing. Signed releases publish their signatures alongside the binaries on the GitHub Releases page.
 
 ---
 
@@ -236,7 +236,7 @@ Orbiscreen (v0.35.0) is written in Rust (edition 2021) plus a Kotlin Android cli
 - Input injection via `zwp_virtual_keyboard_v1` + `zwlr_virtual_pointer_v1` (wlroots), XTEST (X11), RemoteDesktop portal, or `UinputDevice` via `evdevil`
 - GStreamer pipeline construction for H.264 encoding
 - `axum` HTTP listener serving `/stream`, `/input`, `/api/control` behind a per-session token, plus public `/health`, `/api/info`, `/client/config.json`, and `/client/*`
-- A D-Bus session service (`org.shadow-x78.Orbiscreen` / `com.orbiscreen.Daemon`) exposing `GetStatus` / `SetResolution` / `Stop` / `ListClients` / `GetConfig` (there is no `Start` method; see `docs/DBUS_SPEC.md`)
+- A D-Bus session service (`org.shadow-x78.Orbiscreen` / `com.orbiscreen.Daemon`) exposing `GetStatus` / `SetResolution` / `Stop` / `ListClients` / `GetConfig` (there is no `Start` method)
 - Direct USB cable streaming via Android Open Accessory (AOA) protocol over usbfs ioctl
 - On explicit user request (`doctor --fix`): the distro package manager for EVDI installation and `sudo modprobe evdi`
 - `NsdManager.discoverServices` on the Android client (no outbound traffic outside the LAN)

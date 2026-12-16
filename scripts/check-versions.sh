@@ -84,18 +84,10 @@ then
     failures=$((failures + 1))
 fi
 
-for doc in README.md README_AR.md SECURITY.md CODE_OF_CONDUCT.md docs/*.md; do
+for doc in README.md README_AR.md SECURITY.md docs/*.md; do
     if grep -q 'img.shields.io/badge/version-' "$doc" &&
         ! grep -q "img.shields.io/badge/version-$expected-" "$doc"; then
         printf 'check-versions: %-46s badge is not %s\n' "$doc" "$expected" >&2
-        failures=$((failures + 1))
-    fi
-done
-
-for doc in docs/PACKAGING.md docs/PACKAGING_AR.md; do
-    if grep -q 'versionCode' "$doc" && ! grep -q "$expected_code" "$doc"; then
-        printf 'check-versions: %-46s quotes a versionCode other than %s\n' \
-            "$doc" "$expected_code" >&2
         failures=$((failures + 1))
     fi
 done

@@ -40,16 +40,12 @@ export interface UiStrings {
     setup: string;
     releases: string;
     changelog: string;
-    architecture: string;
-    udp: string;
     deSupport: string;
     troubleshooting: string;
     github: string;
     issues: string;
-    contributing: string;
     license: string;
     security: string;
-    conduct: string;
     privacy: string;
     compare: string;
     faq: string;
@@ -108,16 +104,12 @@ export const ui: Record<Lang, UiStrings> = {
       setup: 'Setup',
       releases: 'Releases',
       changelog: 'Changelog',
-      architecture: 'Architecture',
-      udp: 'UDP transport',
       deSupport: 'DE support',
       troubleshooting: 'Troubleshooting',
       github: 'GitHub',
       issues: 'Issues',
-      contributing: 'Contributing',
       license: 'GPL-3.0',
       security: 'Security',
-      conduct: 'Code of Conduct',
       privacy: 'Privacy',
       compare: 'Compare',
       faq: 'FAQ',
@@ -173,16 +165,12 @@ export const ui: Record<Lang, UiStrings> = {
       setup: 'التثبيت',
       releases: 'الإصدارات',
       changelog: 'سجل التغييرات',
-      architecture: 'المعمارية',
-      udp: 'نقل UDP',
       deSupport: 'دعم بيئات سطح المكتب',
       troubleshooting: 'حل الأعطال',
       github: 'GitHub',
       issues: 'المشكلات',
-      contributing: 'المساهمة',
       license: 'GPL-3.0',
       security: 'الأمان',
-      conduct: 'مدونة السلوك',
       privacy: 'الخصوصية',
       compare: 'المقارنة',
       faq: 'الأسئلة',

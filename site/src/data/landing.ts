@@ -152,7 +152,7 @@ const en: Landing = {
     title: 'Open source.',
     body: 'GPL-3.0. Written in Rust. Linux and Android releases are signed.',
     primary: 'Star on GitHub',
-    secondary: 'Contributing guide',
+    secondary: 'Read the docs',
     stats: [
       { key: 'License', value: 'GPL-3.0' },
       { key: 'Language', value: `Rust ${RUST_VERSION}+` },
@@ -249,7 +249,7 @@ const ar: Landing = {
     title: 'مفتوح المصدر.',
     body: 'برخصة GPL-3.0 ومكتوب بـ Rust. إصدارات Linux وAndroid موقعة.',
     primary: 'أضف نجمة على GitHub',
-    secondary: 'دليل المساهمة',
+    secondary: 'اقرأ التوثيق',
     stats: [
       { key: 'الرخصة', value: 'GPL-3.0' },
       { key: 'اللغة', value: `Rust ${RUST_VERSION}+` },
