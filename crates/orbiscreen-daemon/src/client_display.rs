@@ -1216,6 +1216,7 @@ fn next_id() -> String {
     format!("{n:x}")
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn open_session(
     cfg: &HubConfig,
     name: String,

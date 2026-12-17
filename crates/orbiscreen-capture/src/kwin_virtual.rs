@@ -459,7 +459,7 @@ pub fn parse_kscreen_outputs(text: &str) -> Vec<KscreenOutput> {
                     if !token.contains('*') {
                         continue;
                     }
-                    let cleaned = token.trim_end_matches(|c| c == '*' || c == '!');
+                    let cleaned = token.trim_end_matches(['*', '!']);
                     let Some((_id, rest)) = cleaned.split_once(':') else {
                         continue;
                     };
