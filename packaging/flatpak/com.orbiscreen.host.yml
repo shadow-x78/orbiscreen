@@ -58,5 +58,5 @@ modules:
       - type: git
         url: https://github.com/shadow-x78/orbiscreen.git
         tag: v0.53.3
-        commit: da947bafd284c058b970526572e958471a340510
+        commit: 7156ba6d6865fcdb845ea1d77a0bea391ad16dac
       - cargo-sources.json
