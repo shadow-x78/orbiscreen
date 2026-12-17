@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.53.3] - 2026-12-17
+
+### Fixed
+
+- **EVDI desktop responsiveness with high-refresh physical monitors:** decoupled EVDI page-flip servicing from the configured tablet stream FPS. EVDI `request_update`/`grab_pixels` now run at the desktop refresh cadence (auto-detected from active X11 RandR outputs, fallback `max(stream_hz, 60)`, override `ORBISCREEN_EVDI_SERVICE_HZ`) while raw frame snapshots are converted and delivered at the configured stream rate on an independent worker. Servicing never blocks on conversion or downstream backpressure; a latest-frame slot drops stale frames instead of stalling EVDI/page flips.
+
+### Changed
+
+- Version bumped to 0.53.3 across the Cargo workspace, Android (`versionCode` 246), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.53.2] - 2026-12-17
 
 ### Security

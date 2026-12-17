@@ -35,6 +35,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.53.3" date="2026-12-17">
+      <description>
+        <p>EVDI page-flip servicing is now decoupled from the configured tablet streaming FPS. EVDI request_update/grab_pixels run at the desktop refresh cadence (auto-detected from active X11 RandR outputs, fallback 60 Hz, or ORBISCREEN_EVDI_SERVICE_HZ) while frame conversion and delivery stay at the stream FPS on a separate worker.</p>
+        <p>This keeps high-refresh physical monitors responsive on X11 multi-monitor desktops while streaming at 30 fps, and a latest-frame slot drops stale frames instead of blocking EVDI servicing when the consumer is slow.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.53.3</url>
+    </release>
     <release version="0.53.2" date="2026-12-17">
       <description>
         <p>Codebase audit and cleanup release: removed body comments from shell, motion-graphics and Python helper scripts while keeping credit banners and tool directives, and normalized comments in environment, workflow and Android resource files.</p>

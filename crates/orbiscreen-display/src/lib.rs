@@ -1,4 +1,4 @@
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -6,11 +6,14 @@ use evdi::device_node::DeviceNodeStatus;
 use evdi::prelude::*;
 use thiserror::Error;
 use tracing::{info, instrument, warn};
+use x11rb::connection::Connection as _;
+use x11rb::protocol::randr::ConnectionExt as _;
 
 pub const OPEN_MODE_TIMEOUT: Duration = Duration::from_secs(3);
 pub const UPDATE_BUFFER_TIMEOUT: Duration = Duration::from_millis(250);
 pub const EVDI_STALL_REPORT_AFTER: Duration = Duration::from_secs(5);
 const MAX_EVDI_REFRESH_HZ: u32 = 240;
+const MIN_EVDI_SERVICE_HZ: u32 = 60;
 
 #[derive(Debug, Error)]
 pub enum DisplayError {
@@ -102,22 +105,81 @@ impl FramePacer {
         self.interval
     }
 
-    fn delay_until_next(&mut self, now: Instant) -> Option<Duration> {
-        if self.next > now {
-            let delay = self.next - now;
-            self.next = self.next.checked_add(self.interval).unwrap_or(now);
-            Some(delay)
-        } else {
-            self.next = now.checked_add(self.interval).unwrap_or(now);
-            None
-        }
+    fn next_deadline(&self) -> Instant {
+        self.next
     }
 
-    async fn wait_next(&mut self) {
-        if let Some(delay) = self.delay_until_next(Instant::now()) {
-            tokio::time::sleep(delay).await;
+    fn due(&self, now: Instant) -> bool {
+        self.next <= now
+    }
+
+    fn tick_after(&mut self, now: Instant) {
+        let scheduled = self.next.checked_add(self.interval).unwrap_or(now);
+        self.next = if scheduled > now {
+            scheduled
+        } else {
+            now.checked_add(self.interval).unwrap_or(now)
+        };
+    }
+}
+
+fn refresh_hz_from_randr_mode(dot_clock_khz: u32, htotal: u32, vtotal: u32) -> Option<u32> {
+    if dot_clock_khz == 0 || htotal == 0 || vtotal == 0 {
+        return None;
+    }
+    let pixels = u64::from(htotal) * u64::from(vtotal);
+    let hz = (u64::from(dot_clock_khz) * 1_000 + pixels / 2) / pixels;
+    (hz > 0).then_some((hz as u32).min(MAX_EVDI_REFRESH_HZ))
+}
+
+fn detected_desktop_refresh_hz() -> Option<u32> {
+    let (conn, screen_num) = x11rb::connect(None).ok()?;
+    let root = conn.setup().roots.get(screen_num)?.root;
+    let resources = conn
+        .randr_get_screen_resources_current(root)
+        .ok()?
+        .reply()
+        .ok()?;
+    let mut max_hz = 0u32;
+    for &crtc in &resources.crtcs {
+        let Ok(cookie) = conn.randr_get_crtc_info(crtc, resources.config_timestamp) else {
+            continue;
+        };
+        let Ok(info) = cookie.reply() else {
+            continue;
+        };
+        if info.mode == 0 {
+            continue;
+        }
+        let Some(mode) = resources.modes.iter().find(|mode| mode.id == info.mode) else {
+            continue;
+        };
+        if let Some(hz) = refresh_hz_from_randr_mode(
+            mode.dot_clock,
+            u32::from(mode.htotal),
+            u32::from(mode.vtotal),
+        ) {
+            max_hz = max_hz.max(hz);
         }
     }
+    (max_hz > 0).then_some(max_hz)
+}
+
+fn parse_service_hz_override(raw: &str) -> Option<u32> {
+    raw.trim().parse::<u32>().ok().filter(|hz| *hz > 0)
+}
+
+fn effective_service_hz(stream_hz: u32, detected_hz: Option<u32>, override_hz: Option<u32>) -> u32 {
+    let stream = stream_hz.clamp(1, MAX_EVDI_REFRESH_HZ);
+    if let Some(hz) = override_hz.filter(|hz| *hz > 0) {
+        return hz.clamp(stream, MAX_EVDI_REFRESH_HZ);
+    }
+    let detected = detected_hz
+        .filter(|hz| *hz > 0)
+        .unwrap_or(0)
+        .min(MAX_EVDI_REFRESH_HZ);
+    let service = detected.max(stream).max(MIN_EVDI_SERVICE_HZ);
+    service.clamp(stream, MAX_EVDI_REFRESH_HZ)
 }
 
 #[derive(Debug, Clone)]
@@ -210,9 +272,9 @@ impl VirtualDisplay {
         (self.buffer_mode.width, self.buffer_mode.height)
     }
 
-    pub async fn next_frame(&mut self) -> Result<Option<OwnedFrame>, DisplayError> {
+    pub async fn service_update(&mut self) -> Result<bool, DisplayError> {
         let Some(current) = self.current_mode() else {
-            return Ok(None);
+            return Ok(false);
         };
         if current.width != self.buffer_mode.width || current.height != self.buffer_mode.height {
             info!(
@@ -230,14 +292,14 @@ impl VirtualDisplay {
             .request_update(self.buffer_id, UPDATE_BUFFER_TIMEOUT)
             .await
         {
-            Ok(()) => {}
+            Ok(()) => {
+                self.timeout_logged.store(false, Ordering::Relaxed);
+                Ok(true)
+            }
             Err(evdi::handle::RequestUpdateError::AwaitUpdate(
                 evdi::events::AwaitEventError::Timeout,
             )) => {
-                if !self
-                    .timeout_logged
-                    .swap(true, std::sync::atomic::Ordering::Relaxed)
-                {
+                if !self.timeout_logged.swap(true, Ordering::Relaxed) {
                     tracing::debug!(
                         "evdi buffer update timed out after {:?}; the compositor is not \
                          drawing on the virtual connector yet. Further timeouts stay silent \
@@ -245,35 +307,33 @@ impl VirtualDisplay {
                         UPDATE_BUFFER_TIMEOUT
                     );
                 }
-                return Ok(None);
+                Ok(false)
             }
             Err(evdi::handle::RequestUpdateError::AwaitUpdate(
                 evdi::events::AwaitEventError::ChannelClosed,
-            )) => return Err(DisplayError::ChannelClosed),
-            Err(evdi::handle::RequestUpdateError::UnregisteredBuffer) => {
-                return Err(DisplayError::NoBuffer(
-                    "registered buffer was unregistered by the kernel".into(),
-                ))
-            }
+            )) => Err(DisplayError::ChannelClosed),
+            Err(evdi::handle::RequestUpdateError::UnregisteredBuffer) => Err(
+                DisplayError::NoBuffer("registered buffer was unregistered by the kernel".into()),
+            ),
         }
+    }
 
+    fn snapshot_into(&self, mut bytes: Vec<u8>) -> Result<RawSnapshot, DisplayError> {
         let buffer = self
             .handle
             .get_buffer(self.buffer_id)
             .ok_or(DisplayError::NoBuffer("registered buffer vanished".into()))?;
-        let width = buffer.width as u32;
-        let height = buffer.height as u32;
-        to_tight_bgra(
-            buffer.bytes(),
-            buffer.stride as u32,
-            width,
-            height,
-            self.buffer_mode.pixel_format,
-        )
-        .map(|frame| {
-            self.timeout_logged
-                .store(false, std::sync::atomic::Ordering::Relaxed);
-            Some(frame)
+        let source = buffer.bytes();
+        if bytes.len() != source.len() {
+            bytes.resize(source.len(), 0);
+        }
+        bytes.copy_from_slice(source);
+        Ok(RawSnapshot {
+            width: buffer.width as u32,
+            height: buffer.height as u32,
+            stride: buffer.stride as u32,
+            pixel_format: buffer.pixel_format,
+            bytes,
         })
     }
 
@@ -337,6 +397,27 @@ fn to_tight_bgra(
     }
 }
 
+#[derive(Debug)]
+struct RawSnapshot {
+    width: u32,
+    height: u32,
+    stride: u32,
+    pixel_format: Result<drm_fourcc::DrmFourcc, evdi::UnrecognizedFourcc>,
+    bytes: Vec<u8>,
+}
+
+impl RawSnapshot {
+    fn to_frame(&self) -> Result<OwnedFrame, DisplayError> {
+        to_tight_bgra(
+            &self.bytes,
+            self.stride,
+            self.width,
+            self.height,
+            self.pixel_format,
+        )
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct EvdiPumpInfo {
     pub width: u32,
@@ -345,22 +426,158 @@ pub struct EvdiPumpInfo {
     pub device_index: u32,
 }
 
+struct LatestFrame {
+    slot: std::sync::Mutex<Option<OwnedFrame>>,
+    notify: tokio::sync::Notify,
+    closed: AtomicBool,
+}
+
+impl LatestFrame {
+    fn new() -> Self {
+        Self {
+            slot: std::sync::Mutex::new(None),
+            notify: tokio::sync::Notify::new(),
+            closed: AtomicBool::new(false),
+        }
+    }
+
+    fn take(&self) -> Option<OwnedFrame> {
+        self.slot
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take()
+    }
+
+    fn publish(&self, frame: OwnedFrame) {
+        if self.closed.load(Ordering::Acquire) {
+            return;
+        }
+        *self
+            .slot
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(frame);
+        self.notify.notify_one();
+    }
+
+    fn close(&self) {
+        self.closed.store(true, Ordering::Release);
+        self.notify.notify_waiters();
+        self.notify.notify_one();
+    }
+
+    async fn recv(&self) -> Option<OwnedFrame> {
+        loop {
+            if let Some(frame) = self.take() {
+                return Some(frame);
+            }
+            if self.closed.load(Ordering::Acquire) {
+                return None;
+            }
+            let notified = self.notify.notified();
+            if let Some(frame) = self.take() {
+                return Some(frame);
+            }
+            if self.closed.load(Ordering::Acquire) {
+                return None;
+            }
+            notified.await;
+        }
+    }
+}
+
+struct LatestRaw {
+    slot: std::sync::Mutex<Option<(u64, Arc<RawSnapshot>)>>,
+    notify: tokio::sync::Notify,
+    closed: AtomicBool,
+}
+
+impl LatestRaw {
+    fn new() -> Self {
+        Self {
+            slot: std::sync::Mutex::new(None),
+            notify: tokio::sync::Notify::new(),
+            closed: AtomicBool::new(false),
+        }
+    }
+
+    fn publish(&self, raw: Arc<RawSnapshot>) -> Option<Arc<RawSnapshot>> {
+        if self.closed.load(Ordering::Acquire) {
+            return None;
+        }
+        let mut guard = self
+            .slot
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let next_seq = guard
+            .as_ref()
+            .map(|(seq, _)| seq.saturating_add(1))
+            .unwrap_or(1);
+        let old = guard.replace((next_seq, raw));
+        drop(guard);
+        self.notify.notify_one();
+        old.map(|(_, frame)| frame)
+    }
+
+    fn latest_if_newer(&self, last_seq: u64) -> Option<(u64, Arc<RawSnapshot>)> {
+        let guard = self
+            .slot
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let (seq, raw) = guard.as_ref()?;
+        (*seq > last_seq).then(|| (*seq, Arc::clone(raw)))
+    }
+
+    fn is_closed(&self) -> bool {
+        self.closed.load(Ordering::Acquire)
+    }
+
+    fn close(&self) {
+        self.closed.store(true, Ordering::Release);
+        self.notify.notify_waiters();
+        self.notify.notify_one();
+    }
+
+    async fn wait_for_newer(&self, last_seq: u64) -> Option<(u64, Arc<RawSnapshot>)> {
+        loop {
+            if let Some(value) = self.latest_if_newer(last_seq) {
+                return Some(value);
+            }
+            if self.is_closed() {
+                return None;
+            }
+            let notified = self.notify.notified();
+            if let Some(value) = self.latest_if_newer(last_seq) {
+                return Some(value);
+            }
+            if self.is_closed() {
+                return None;
+            }
+            notified.await;
+        }
+    }
+}
+
 #[allow(missing_debug_implementations)]
 pub struct EvdiFramePump {
-    rx: tokio::sync::mpsc::Receiver<OwnedFrame>,
+    latest: Arc<LatestFrame>,
+    raw: Arc<LatestRaw>,
     stop: Arc<AtomicBool>,
     info: EvdiPumpInfo,
-    thread: Option<std::thread::JoinHandle<()>>,
+    service_thread: Option<std::thread::JoinHandle<()>>,
+    stream_thread: Option<std::thread::JoinHandle<()>>,
 }
 
 impl EvdiFramePump {
     pub fn spawn(spec: VirtualDisplaySpec) -> Result<Self, DisplayError> {
         let (done_tx, done_rx) = std::sync::mpsc::channel::<Result<EvdiPumpInfo, DisplayError>>();
-        let (frames_tx, frames_rx) = tokio::sync::mpsc::channel::<OwnedFrame>(1);
+        let latest = Arc::new(LatestFrame::new());
+        let raw = Arc::new(LatestRaw::new());
         let stop = Arc::new(AtomicBool::new(false));
-        let stop_for_thread = Arc::clone(&stop);
 
-        let thread = std::thread::Builder::new()
+        let service_stop = Arc::clone(&stop);
+        let service_raw = Arc::clone(&raw);
+        let service_raw_close = Arc::clone(&raw);
+        let service_thread = std::thread::Builder::new()
             .name("orbiscreen-evdi-pump".into())
             .spawn(move || {
                 let runtime = match tokio::runtime::Builder::new_current_thread()
@@ -372,6 +589,7 @@ impl EvdiFramePump {
                         let _ = done_tx.send(Err(DisplayError::OpenDevice(format!(
                             "evdi pump current-thread runtime: {e}"
                         ))));
+                        service_raw.close();
                         return;
                     }
                 };
@@ -392,33 +610,90 @@ impl EvdiFramePump {
                     };
                     let _ = done_tx.send(Ok(info));
 
-                    let mut pacer = FramePacer::new(spec.refresh_rate_hz);
+                    let stream_hz = spec.refresh_rate_hz.clamp(1, MAX_EVDI_REFRESH_HZ);
+                    let override_raw = std::env::var("ORBISCREEN_EVDI_SERVICE_HZ").ok();
+                    let override_hz = override_raw.as_deref().and_then(|raw| {
+                        if raw.trim().is_empty() {
+                            return None;
+                        }
+                        let parsed = parse_service_hz_override(raw);
+                        if parsed.is_none() {
+                            warn!(
+                                value = raw,
+                                "ignoring invalid ORBISCREEN_EVDI_SERVICE_HZ value; using automatic service rate"
+                            );
+                        }
+                        parsed
+                    });
+                    let detected_hz = detected_desktop_refresh_hz();
+                    let service_source = if override_hz.is_some() {
+                        "env"
+                    } else if detected_hz.is_some() {
+                        "xrandr"
+                    } else {
+                        "fallback"
+                    };
+                    let service_hz = effective_service_hz(stream_hz, detected_hz, override_hz);
+                    let mut service_pacer = FramePacer::new(service_hz);
+                    let stream_interval =
+                        Duration::from_nanos(1_000_000_000u64 / u64::from(stream_hz));
                     info!(
-                        refresh_hz = spec.refresh_rate_hz.clamp(1, MAX_EVDI_REFRESH_HZ),
-                        interval_ms = pacer.interval().as_secs_f64() * 1000.0,
+                        stream_hz,
+                        service_hz,
+                        service_source,
+                        service_interval_ms = service_pacer.interval().as_secs_f64() * 1000.0,
+                        stream_interval_ms = stream_interval.as_secs_f64() * 1000.0,
                         "evdi frame pacing active"
                     );
-                    let opened_at = std::time::Instant::now();
+                    let opened_at = Instant::now();
                     let connector_name = display.drm_connector_name();
-                    let mut frames_seen: u64 = 0;
+                    let mut updates_seen: u64 = 0;
                     let mut stall_reported = false;
+                    let mut spare: Vec<u8> = Vec::new();
                     loop {
-                        if stop_for_thread.load(std::sync::atomic::Ordering::Relaxed) {
+                        if service_stop.load(Ordering::Relaxed) {
                             break;
                         }
-                        pacer.wait_next().await;
-                        if stop_for_thread.load(std::sync::atomic::Ordering::Relaxed) {
-                            break;
+                        let now = Instant::now();
+                        if !service_pacer.due(now) {
+                            tokio::time::sleep(
+                                service_pacer
+                                    .next_deadline()
+                                    .saturating_duration_since(now),
+                            )
+                            .await;
+                            continue;
                         }
-                        match display.next_frame().await {
-                            Ok(Some(frame)) => {
-                                frames_seen += 1;
-                                if frames_tx.send(frame).await.is_err() {
+                        let now = Instant::now();
+                        service_pacer.tick_after(now);
+                        match display.service_update().await {
+                            Ok(true) => {
+                                updates_seen = updates_seen.saturating_add(1);
+                                if service_stop.load(Ordering::Relaxed) {
                                     break;
                                 }
+                                let buffer = std::mem::take(&mut spare);
+                                match display.snapshot_into(buffer) {
+                                    Ok(raw_frame) => {
+                                        let raw_frame = Arc::new(raw_frame);
+                                        if let Some(old) = service_raw.publish(raw_frame) {
+                                            if let Ok(old_raw) = Arc::try_unwrap(old) {
+                                                spare = old_raw.bytes;
+                                            }
+                                        }
+                                    }
+                                    Err(e @ (DisplayError::ChannelClosed
+                                    | DisplayError::NoBuffer(_))) => {
+                                        warn!("evdi frame source ended terminally: {e}");
+                                        break;
+                                    }
+                                    Err(e) => {
+                                        warn!("evdi snapshot error: {e}");
+                                    }
+                                }
                             }
-                            Ok(None) => {
-                                if frames_seen == 0
+                            Ok(false) => {
+                                if updates_seen == 0
                                     && !stall_reported
                                     && opened_at.elapsed() >= EVDI_STALL_REPORT_AFTER
                                 {
@@ -439,38 +714,137 @@ impl EvdiFramePump {
                             }
                             Err(e) => {
                                 warn!("evdi frame error: {e}");
-                                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                                tokio::time::sleep(Duration::from_millis(50)).await;
                             }
                         }
                     }
                 });
+                service_raw_close.close();
             })
-            .map_err(|e| DisplayError::OpenDevice(format!("spawn pump thread: {e}")))?;
+            .map_err(|e| DisplayError::OpenDevice(format!("spawn evdi pump thread: {e}")))?;
 
         let info = match done_rx.recv_timeout(Duration::from_secs(10)) {
             Ok(Ok(info)) => info,
             Ok(Err(e)) => {
-                stop.store(true, std::sync::atomic::Ordering::Relaxed);
-                let _ = thread.join();
+                stop.store(true, Ordering::Relaxed);
+                let _ = service_thread.join();
+                raw.close();
+                latest.close();
                 return Err(e);
             }
             Err(_) => {
-                stop.store(true, std::sync::atomic::Ordering::Relaxed);
-                let _ = thread.join();
+                stop.store(true, Ordering::Relaxed);
+                let _ = service_thread.join();
+                raw.close();
+                latest.close();
                 return Err(DisplayError::ModeTimeout);
             }
         };
 
+        let stream_stop = Arc::clone(&stop);
+        let stream_raw = Arc::clone(&raw);
+        let stream_latest = Arc::clone(&latest);
+        let stream_latest_close = Arc::clone(&latest);
+        let stream_hz = spec.refresh_rate_hz.clamp(1, MAX_EVDI_REFRESH_HZ);
+        let stream_thread = std::thread::Builder::new()
+            .name("orbiscreen-evdi-stream".into())
+            .spawn(move || {
+                let runtime = match tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                {
+                    Ok(runtime) => runtime,
+                    Err(e) => {
+                        warn!("evdi stream runtime failed: {e}");
+                        stream_latest.close();
+                        return;
+                    }
+                };
+                runtime.block_on(async move {
+                    let interval = Duration::from_nanos(1_000_000_000u64 / u64::from(stream_hz));
+                    let mut last_seq = 0u64;
+                    let mut next_due: Option<Instant> = None;
+                    loop {
+                        if stream_stop.load(Ordering::Relaxed) || stream_raw.is_closed() {
+                            break;
+                        }
+                        match next_due {
+                            None => match stream_raw.wait_for_newer(last_seq).await {
+                                Some((seq, raw_frame)) => {
+                                    last_seq = seq;
+                                    let started = Instant::now();
+                                    match raw_frame.to_frame() {
+                                        Ok(frame) => stream_latest.publish(frame),
+                                        Err(e) => warn!("evdi frame conversion failed: {e}"),
+                                    }
+                                    next_due =
+                                        Some(started.checked_add(interval).unwrap_or(started));
+                                }
+                                None => break,
+                            },
+                            Some(deadline) => {
+                                let now = Instant::now();
+                                if now < deadline {
+                                    tokio::time::sleep(deadline.saturating_duration_since(now))
+                                        .await;
+                                    continue;
+                                }
+                                if stream_stop.load(Ordering::Relaxed) || stream_raw.is_closed() {
+                                    break;
+                                }
+                                let started = Instant::now();
+                                if let Some((seq, raw_frame)) = stream_raw.latest_if_newer(last_seq)
+                                {
+                                    last_seq = seq;
+                                    match raw_frame.to_frame() {
+                                        Ok(frame) => stream_latest.publish(frame),
+                                        Err(e) => warn!("evdi frame conversion failed: {e}"),
+                                    }
+                                    let after = deadline.checked_add(interval).unwrap_or(now);
+                                    next_due = Some(if after > started {
+                                        after
+                                    } else {
+                                        started.checked_add(interval).unwrap_or(started)
+                                    });
+                                } else {
+                                    let after = deadline.checked_add(interval).unwrap_or(now);
+                                    next_due = Some(if after > now {
+                                        after
+                                    } else {
+                                        now.checked_add(interval).unwrap_or(now)
+                                    });
+                                }
+                            }
+                        }
+                    }
+                });
+                stream_latest_close.close();
+            });
+        let stream_thread = match stream_thread {
+            Ok(handle) => handle,
+            Err(e) => {
+                stop.store(true, Ordering::Relaxed);
+                raw.close();
+                latest.close();
+                let _ = service_thread.join();
+                return Err(DisplayError::OpenDevice(format!(
+                    "spawn evdi stream thread: {e}"
+                )));
+            }
+        };
+
         Ok(Self {
-            rx: frames_rx,
+            latest,
+            raw,
             stop,
             info,
-            thread: Some(thread),
+            service_thread: Some(service_thread),
+            stream_thread: Some(stream_thread),
         })
     }
 
     pub async fn next_frame(&mut self) -> Option<OwnedFrame> {
-        self.rx.recv().await
+        self.latest.recv().await
     }
 
     pub fn info(&self) -> &EvdiPumpInfo {
@@ -484,8 +858,13 @@ impl EvdiFramePump {
 
 impl Drop for EvdiFramePump {
     fn drop(&mut self) {
-        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
-        if let Some(handle) = self.thread.take() {
+        self.stop.store(true, Ordering::Relaxed);
+        self.raw.close();
+        self.latest.close();
+        if let Some(handle) = self.stream_thread.take() {
+            let _ = handle.join();
+        }
+        if let Some(handle) = self.service_thread.take() {
             let _ = handle.join();
         }
     }
@@ -840,28 +1219,156 @@ mod tests {
     }
 
     #[test]
-    fn frame_pacer_waits_for_the_next_slot() {
+    fn frame_pacer_resyncs_without_burst_after_a_stall() {
         let base = Instant::now();
         let mut pacer = FramePacer::starting_at(30, base);
-        assert_eq!(pacer.delay_until_next(base), None);
+        assert!(pacer.due(base));
+        pacer.tick_after(base);
         assert_eq!(
-            pacer.delay_until_next(base + Duration::from_millis(5)),
-            Some(Duration::from_nanos(28_333_333))
+            pacer.next_deadline(),
+            base + Duration::from_nanos(33_333_333)
+        );
+        let stalled_now = base + Duration::from_millis(250);
+        assert!(pacer.due(stalled_now));
+        pacer.tick_after(stalled_now);
+        assert_eq!(
+            pacer.next_deadline(),
+            stalled_now + Duration::from_nanos(33_333_333)
         );
     }
 
     #[test]
-    fn frame_pacer_resyncs_without_burst_after_a_stall() {
+    fn dual_service_and_stream_pacers_hold_independent_rates() {
         let base = Instant::now();
-        let mut pacer = FramePacer::starting_at(30, base);
-        assert_eq!(pacer.delay_until_next(base), None);
-        assert_eq!(
-            pacer.delay_until_next(base + Duration::from_millis(250)),
-            None
-        );
-        assert_eq!(
-            pacer.delay_until_next(base + Duration::from_millis(255)),
-            Some(Duration::from_nanos(28_333_333))
-        );
+        let mut service = FramePacer::starting_at(120, base);
+        let mut stream = FramePacer::starting_at(30, base);
+        let end = base + Duration::from_secs(1);
+        let mut now = base;
+        let mut service_ticks = 0usize;
+        let mut stream_ticks = 0usize;
+        while now < end {
+            let next = service.next_deadline().min(stream.next_deadline());
+            if next > now {
+                now = next;
+            }
+            if service.due(now) {
+                service.tick_after(now);
+                service_ticks += 1;
+            }
+            if stream.due(now) {
+                stream.tick_after(now);
+                stream_ticks += 1;
+            }
+        }
+        assert!((120..=122).contains(&service_ticks), "{service_ticks}");
+        assert!((30..=31).contains(&stream_ticks), "{stream_ticks}");
+        assert!(service_ticks >= stream_ticks * 3);
+    }
+
+    #[test]
+    fn desktop_refresh_detection_helpers_cover_common_cases() {
+        assert_eq!(refresh_hz_from_randr_mode(148_500, 2200, 1125), Some(60));
+        assert_eq!(refresh_hz_from_randr_mode(297_000, 2200, 1125), Some(120));
+        assert_eq!(refresh_hz_from_randr_mode(0, 2200, 1125), None);
+        assert_eq!(refresh_hz_from_randr_mode(148_500, 0, 1125), None);
+        assert_eq!(refresh_hz_from_randr_mode(148_500, 2200, 0), None);
+    }
+
+    #[test]
+    fn effective_service_rate_decouples_from_stream_rate() {
+        assert_eq!(effective_service_hz(30, Some(120), None), 120);
+        assert_eq!(effective_service_hz(30, Some(60), None), 60);
+        assert_eq!(effective_service_hz(30, None, None), 60);
+        assert_eq!(effective_service_hz(30, Some(30), None), 60);
+        assert_eq!(effective_service_hz(120, Some(60), None), 120);
+        assert_eq!(effective_service_hz(30, Some(1000), None), 240);
+        assert_eq!(effective_service_hz(30, Some(120), Some(90)), 90);
+        assert_eq!(effective_service_hz(30, Some(120), Some(15)), 30);
+        assert_eq!(effective_service_hz(30, Some(120), Some(300)), 240);
+    }
+
+    #[test]
+    fn service_hz_override_parser_rejects_invalid_values() {
+        assert_eq!(parse_service_hz_override(" 90 "), Some(90));
+        assert_eq!(parse_service_hz_override("0"), None);
+        assert_eq!(parse_service_hz_override("-5"), None);
+        assert_eq!(parse_service_hz_override("abc"), None);
+        assert_eq!(parse_service_hz_override(""), None);
+    }
+
+    #[test]
+    fn raw_snapshot_converts_to_owned_frame() {
+        let snapshot = RawSnapshot {
+            width: 2,
+            height: 2,
+            stride: 12,
+            pixel_format: Ok(drm_fourcc::DrmFourcc::Xrgb8888),
+            bytes: xrgb_frame(2, 2, 12),
+        };
+        let frame = snapshot.to_frame().expect("convert");
+        assert_eq!(frame.width, 2);
+        assert_eq!(frame.height, 2);
+        assert_eq!(frame.data.len(), 16);
+        assert_eq!(&frame.data[0..4], &[10, 20, 30, 0]);
+    }
+
+    #[test]
+    fn latest_frame_slot_replaces_undelivered_frames_and_closes() {
+        let latest = LatestFrame::new();
+        latest.publish(OwnedFrame {
+            width: 1,
+            height: 1,
+            data: vec![1],
+        });
+        latest.publish(OwnedFrame {
+            width: 1,
+            height: 1,
+            data: vec![2],
+        });
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("runtime");
+        runtime.block_on(async {
+            let frame = latest.recv().await.expect("latest frame");
+            assert_eq!(frame.data, vec![2]);
+            latest.publish(OwnedFrame {
+                width: 1,
+                height: 1,
+                data: vec![3],
+            });
+            let frame = latest.recv().await.expect("next frame");
+            assert_eq!(frame.data, vec![3]);
+            latest.close();
+            assert!(latest.recv().await.is_none());
+        });
+    }
+
+    #[test]
+    fn latest_raw_slot_replaces_and_wakes_waiters_on_close() {
+        let raw = Arc::new(LatestRaw::new());
+        let raw_for_close = Arc::clone(&raw);
+        let closer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(20));
+            raw_for_close.close();
+        });
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("runtime");
+        runtime.block_on(async {
+            let snapshot = RawSnapshot {
+                width: 1,
+                height: 1,
+                stride: 4,
+                pixel_format: Ok(drm_fourcc::DrmFourcc::Xrgb8888),
+                bytes: vec![0; 4],
+            };
+            assert!(raw.publish(Arc::new(snapshot)).is_none());
+            let (seq, _) = raw.wait_for_newer(0).await.expect("new raw frame");
+            assert_eq!(seq, 1);
+            assert!(raw.wait_for_newer(1).await.is_none());
+        });
+        closer.join().expect("closer thread");
     }
 }

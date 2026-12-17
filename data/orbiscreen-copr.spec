@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.53.2
+%global version 0.53.3
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -166,6 +166,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Thu Dec 17 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.3-1
+- Release 0.53.3: Decouple EVDI page-flip servicing from stream FPS to keep high-refresh X11 monitors responsive
+
 * Thu Dec 17 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.2-1
 - Release 0.53.2: Audit cleanup: remove code comments, normalize config docs, resolve CVE advisories and update site dependencies
 
