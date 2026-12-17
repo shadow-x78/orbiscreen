@@ -35,6 +35,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.53.4" date="2026-12-17">
+      <description>
+        <p>Fixed the host GUI showing raw D-Bus "The name is not activatable" errors when the daemon is stopped. The GUI now disables D-Bus auto-start, watches daemon registration to refresh immediately, stops polling while stopped, clears busy states, and verifies actual daemon registration before reporting Start Display success with a detached fallback for desktop environments where the systemd user service fails.</p>
+        <p>Also includes the Flatpak bundle/release workflow, pinned Nixpkgs derivation and AppImageHub catalog submission preparation.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.53.4</url>
+    </release>
     <release version="0.53.3" date="2026-12-17">
       <description>
         <p>EVDI page-flip servicing is now decoupled from the configured tablet streaming FPS. EVDI request_update/grab_pixels run at the desktop refresh cadence (auto-detected from active X11 RandR outputs, fallback 60 Hz, or ORBISCREEN_EVDI_SERVICE_HZ) while frame conversion and delivery stay at the stream FPS on a separate worker.</p>

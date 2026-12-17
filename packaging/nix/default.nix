@@ -18,7 +18,7 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "orbiscreen";
-  version = "0.53.3";
+  version = "0.53.4";
 
   src = fetchFromGitHub {
     owner = "shadow-x78";
