@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.53.0
+%global version 0.53.1
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -166,6 +166,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Thu Dec 17 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.1-1
+- Release 0.53.1: Bump to 0.53.1 to rerun the Launchpad PPA build after the 0.53.0 builder failure
+
 * Thu Dec 17 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.0-1
 - Release 0.53.0: Redesigned the host More menu and added system window frame plus left-controls options for tiling managers (#133)
 

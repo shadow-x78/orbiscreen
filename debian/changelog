@@ -1,3 +1,11 @@
+orbiscreen (0.53.1~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.53.1 for Ubuntu noble.
+  * Bump to 0.53.1 to rerun the Launchpad PPA build after the 0.53.0 builder failure
+  * Bump version to 0.53.1 across all packages; Android versionCode 244.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Thu, 17 Dec 2026 15:27:49 +0300
+
 orbiscreen (0.53.0~ubuntunoble1) noble; urgency=medium
 
   * Release 0.53.0 for Ubuntu noble.
