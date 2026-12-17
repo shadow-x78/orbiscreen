@@ -2,6 +2,7 @@ pub mod backend;
 pub mod encoder;
 pub mod frame;
 pub mod frame_pool;
+pub mod host_state;
 pub mod output;
 pub mod paths;
 pub mod portal_state;

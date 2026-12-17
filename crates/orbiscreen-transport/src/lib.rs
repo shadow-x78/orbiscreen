@@ -224,6 +224,7 @@ pub struct Transport {
     loopback_token: String,
     aoa_active: Arc<AtomicUsize>,
     pairing: Option<std::sync::Arc<pairing::PairingRegistry>>,
+    host_state: std::sync::Arc<orbiscreen_core::host_state::HostActivity>,
 }
 
 impl Transport {
@@ -244,11 +245,20 @@ impl Transport {
             token,
             aoa_active: Arc::new(AtomicUsize::new(0)),
             pairing: None,
+            host_state: std::sync::Arc::new(orbiscreen_core::host_state::HostActivity::new()),
         }
     }
 
     pub fn with_pairing(mut self, pairing: std::sync::Arc<pairing::PairingRegistry>) -> Self {
         self.pairing = Some(pairing);
+        self
+    }
+
+    pub fn with_host_state(
+        mut self,
+        host_state: std::sync::Arc<orbiscreen_core::host_state::HostActivity>,
+    ) -> Self {
+        self.host_state = host_state;
         self
     }
 
@@ -313,6 +323,7 @@ impl Transport {
             mic_owner: Arc::new(tokio::sync::Mutex::new(None)),
             audio_clients: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             mic_clients: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+            host_state: self.host_state.clone(),
         };
         let https_pem = match https_identity::HttpsIdentity::new() {
             Ok(identity) => {
@@ -504,6 +515,7 @@ struct AppState {
     mic_owner: Arc<tokio::sync::Mutex<Option<String>>>,
     audio_clients: Arc<std::sync::atomic::AtomicUsize>,
     mic_clients: Arc<std::sync::atomic::AtomicUsize>,
+    host_state: std::sync::Arc<orbiscreen_core::host_state::HostActivity>,
 }
 
 async fn alt_svc_h3(
@@ -551,6 +563,7 @@ enum Route {
     Health,
     Info,
     Profiles,
+    HostState,
     Clock,
     ClientConfig,
 }
@@ -602,6 +615,7 @@ impl Route {
         Self::Health,
         Self::Info,
         Self::Profiles,
+        Self::HostState,
         Self::Clock,
         Self::ClientConfig,
     ];
@@ -629,6 +643,7 @@ impl Route {
             Self::Health => protocol::PATH_HEALTH,
             Self::Info => protocol::PATH_INFO,
             Self::Profiles => protocol::PATH_PROFILES,
+            Self::HostState => protocol::PATH_HOST_STATE,
             Self::Clock => protocol::PATH_CLOCK,
             Self::ClientConfig => protocol::PATH_CLIENT_CONFIG,
         }
@@ -646,7 +661,8 @@ impl Route {
             | Self::Control
             | Self::Session
             | Self::UdpKey
-            | Self::Profiles => AUTH_TLS,
+            | Self::Profiles
+            | Self::HostState => AUTH_TLS,
             Self::ClientConfig | Self::PairRequest | Self::PairStatus | Self::Pair => PUBLIC_TLS,
             Self::Root => BROWSER,
             Self::Health | Self::Info | Self::Clock => PUBLIC,
@@ -672,6 +688,7 @@ impl Route {
             Self::Health => get(health_handler),
             Self::Info => get(api_info),
             Self::Profiles => get(api_profiles),
+            Self::HostState => get(api_host_state),
             Self::Clock => get(api_clock),
             Self::ClientConfig => get(client_config),
         }
@@ -965,6 +982,49 @@ async fn api_info(State(state): State<AppState>) -> impl IntoResponse {
         "profiles_supported": state.displays.is_some(),
     });
     Json(envelope)
+}
+
+async fn api_host_state(
+    State(state): State<AppState>,
+    request: axum::extract::Request,
+) -> axum::response::Response {
+    let query = request.uri().query();
+    let credential = request_credential(&request).unwrap_or_default();
+    let session = query_value(query, "session");
+    if let Some(id) = session {
+        if !session_action_allowed(&state, &credential, id) {
+            state.stats.note_auth_failure();
+            return (
+                StatusCode::FORBIDDEN,
+                Json(serde_json::json!({"ok": false, "error": "not your session"})),
+            )
+                .into_response();
+        }
+    } else {
+        let master = !credential.is_empty()
+            && (token_eq(&credential, &state.token)
+                || token_eq(&credential, &state.loopback_token));
+        if !master {
+            state.stats.note_auth_failure();
+            return (
+                StatusCode::FORBIDDEN,
+                Json(serde_json::json!({"ok": false, "error": "session or host token required"})),
+            )
+                .into_response();
+        }
+    }
+    let snapshot = state.host_state.snapshot();
+    (
+        [(axum::http::header::CACHE_CONTROL, "no-store")],
+        Json(serde_json::json!({
+            "ok": true,
+            "active": snapshot.active,
+            "state": snapshot.state,
+            "updated_at_ms": snapshot.updated_at_ms,
+            "since_ms": snapshot.since_ms,
+        })),
+    )
+        .into_response()
 }
 
 async fn api_profiles(
@@ -2968,6 +3028,7 @@ mod tests {
             mic_owner: Arc::new(tokio::sync::Mutex::new(None)),
             audio_clients: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             mic_clients: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+            host_state: Arc::new(orbiscreen_core::host_state::HostActivity::new()),
         }
     }
 

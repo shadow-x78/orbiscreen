@@ -1,0 +1,1 @@
+Android tablets now dim their screen with a black overlay at brightness 0 when the host locks, idles or suspends, keeping the stream alive for instant wake.

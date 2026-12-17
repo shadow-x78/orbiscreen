@@ -24,6 +24,8 @@ import com.orbiscreen.android.StreamDefaults
 private const val TAG = "Orbi.Api"
 private val JSON = "application/json".toMediaType()
 
+data class HostState(val active: Boolean, val state: String)
+
 class HostApi {
 
     private val client = OkHttpClient.Builder()
@@ -325,6 +327,40 @@ class HostApi {
             }
         } catch (e: Exception) {
             Log.v(TAG, "listProfiles failed: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun hostState(
+        host: String,
+        port: Int,
+        token: String,
+        clientKey: String,
+        sessionId: String,
+    ): HostState? = withContext(Dispatchers.IO) {
+        if (!HostSpec.isLoopback(host)) return@withContext null
+        try {
+            val url = HostSpec.of(host, port).httpUrlBuilder(Protocol.PATH_HOST_STATE)
+                .addQueryParameter("session", sessionId)
+                .build()
+            val req = Request.Builder()
+                .url(url)
+                .header(Protocol.HEADER_AUTHORIZATION, Protocol.bearer(token))
+                .header(Protocol.HEADER_CLIENT_KEY, clientKey)
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val raw = readBoundedBody(resp) ?: return@withContext null
+                val json = JSONObject(raw)
+                if (!json.optBoolean("ok", false)) return@withContext null
+                HostState(
+                    active = json.optBoolean("active", true),
+                    state = json.optString("state", "active"),
+                )
+            }
+        } catch (e: Exception) {
+            Log.v(TAG, "hostState failed: ${e.message}")
             null
         }
     }

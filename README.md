@@ -8,7 +8,7 @@
 
 Secondary monitor for Linux, powered by an Android tablet or phone.
 
-[![Version](https://img.shields.io/badge/version-0.51.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.52.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
@@ -192,6 +192,12 @@ orbiscreen profile apply Portable
 ```
 
 Mirror profiles use KWin output replication (`kscreen-doctor output.<virtual>.mirror.<source>`), which requires KDE Plasma 6.7 or newer. Other desktop backends (GNOME/portal, evdi, wlroots, X11) do not support profiles and report `profiles_unsupported`. `orbiscreen profile delete` and `orbiscreen profile rename` manage saved entries. Profiles are stored in `~/.config/orbiscreen/profiles.toml`.
+
+### Android screen off when the host sleeps
+
+When the host session is locked, idle, or suspended (detected through logind `Lock`/`IdleHint`/`PrepareForSleep` and the freedesktop ScreenSaver D-Bus interface), connected Android clients can dim their display: the app covers the screen in black, sets its window brightness to 0, and blocks touch/pen input while keeping the stream and Surface alive. When the host becomes active again, the overlay and brightness are restored and the stream resumes immediately (reconnecting if the host was suspended). This can be toggled in the Android app under Settings → Display Session → **Turn screen off when host sleeps** (enabled by default).
+
+Android does not allow a normal app to power off the panel in hardware without locking the device, so this uses a black overlay with brightness 0: on AMOLED tablets the display appears off, while LCD backlights remain at minimum brightness. The `/api/host-state` endpoint exposes the host state to authenticated clients; older hosts return 404 and the Android app treats the host as active.
 
 <a id="faq"></a>
 ## FAQ

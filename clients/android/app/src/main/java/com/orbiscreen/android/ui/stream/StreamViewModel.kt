@@ -105,6 +105,8 @@ data class StreamState(
     val profiles: List<ProfileOption> = emptyList(),
     val activeProfileId: String? = null,
     val activeProfileMode: String? = null,
+    val hostSleeping: Boolean = false,
+    val hostSleepReason: String? = null,
 )
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -356,6 +358,10 @@ class StreamViewModel(
             var healthFailures = 0
             while (isActive) {
                 delay(2000)
+                if (_state.value.hostSleeping && prefs.dimOnHostSleep) {
+                    healthFailures = 0
+                    continue
+                }
                 if (_state.value.event !is StreamEvent.Playing || transportPort <= 0) {
                     healthFailures = 0
                     continue
@@ -372,6 +378,50 @@ class StreamViewModel(
                     )
                 }
             }
+        }
+        viewModelScope.launch {
+            while (isActive) {
+                delay(750)
+                val sessionId = displaySessionId
+                if (sessionId.isNullOrBlank() || transportPort <= 0) continue
+                val token = freshToken()
+                if (token.isBlank()) continue
+                val clientKey = try {
+                    com.orbiscreen.android.net.ClientIdentity.from(context).key
+                } catch (_: Exception) {
+                    ""
+                }
+                val hostState = withContext(Dispatchers.IO) {
+                    hostApi.hostState(
+                        transportHost,
+                        transportPort,
+                        token,
+                        clientKey,
+                        sessionId,
+                    )
+                } ?: continue
+                val sleeping = !hostState.active
+                val wasSleeping = _state.value.hostSleeping
+                _state.value = _state.value.copy(
+                    hostSleeping = sleeping,
+                    hostSleepReason = if (sleeping) hostState.state else null,
+                )
+                if (!wasSleeping && sleeping) {
+                    stopMic()
+                }
+                if (wasSleeping && !sleeping) {
+                    resumeFromHostSleep()
+                }
+            }
+        }
+    }
+
+    private fun resumeFromHostSleep() {
+        val event = _state.value.event
+        if (event is StreamEvent.Disconnected || event is StreamEvent.Error || event is StreamEvent.Idle) {
+            retry()
+        } else {
+            requestIdr()
         }
     }
 

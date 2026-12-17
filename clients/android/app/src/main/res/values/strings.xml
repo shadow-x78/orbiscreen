@@ -128,4 +128,6 @@
     <string name="profile_title">Display Profile</string>
     <string name="profile_default">Auto / Default</string>
     <string name="profile_managed_hint">Resolution and capture mode are managed by this host profile.</string>
+    <string name="dim_on_host_sleep">Turn screen off when host sleeps</string>
+    <string name="dim_on_host_sleep_desc">Shows a black screen at brightness 0 while the host is locked, idle or suspended. The stream stays connected so it wakes instantly.</string>
 </resources>

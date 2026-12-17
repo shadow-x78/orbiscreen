@@ -35,6 +35,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.52.0" date="2026-12-17">
+      <description>
+        <p>Android tablets can now dim their screen when the host session locks, idles or suspends. The host reports its activity state through logind and the freedesktop ScreenSaver interfaces, and the Android app shows a full black overlay at brightness 0 while keeping the stream alive, then restores it instantly when the host wakes.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.52.0</url>
+    </release>
     <release version="0.51.0" date="2026-12-16">
       <description>
         <p>Added per-device display profiles on KDE Plasma Wayland: save relative virtual-display layouts, resolution, scale and rotation, create mirror profiles, and let matching profiles apply automatically based on device and monitor-topology fingerprints. Profiles can be managed from the host GUI, CLI and D-Bus, and selected from the Android, web and host interfaces.</p>

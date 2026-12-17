@@ -65,6 +65,7 @@ object Protocol {
     const val PATH_SESSION = "/api/session"
     const val PATH_INFO = "/api/info"
     const val PATH_PROFILES = "/api/profiles"
+    const val PATH_HOST_STATE = "/api/host-state"
     const val PATH_CLOCK = "/api/clock"
     const val PATH_HEALTH = "/health"
     const val PATH_UDP_KEY = "/api/udp-key"

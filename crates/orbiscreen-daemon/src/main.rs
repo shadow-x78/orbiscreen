@@ -1,5 +1,6 @@
 pub mod client_display;
 pub mod dbus;
+pub mod host_state;
 pub mod pipeline;
 pub mod ui;
 pub mod update;
@@ -1997,6 +1998,8 @@ async fn run_start_per_client(
     drop(video_tx);
 
     let client_dir = resolve_client_dir();
+    let host_state = std::sync::Arc::new(orbiscreen_core::host_state::HostActivity::new());
+    tokio::spawn(host_state::run(host_state.clone(), shutdown_rx.clone()));
     let transport = Transport::with_token(
         ServerConfig {
             signaling_port: cfg.transport.signaling_port,
@@ -2007,7 +2010,8 @@ async fn run_start_per_client(
         input_tx,
         Some(load_or_create_token()),
     )
-    .with_pairing(pairing.clone());
+    .with_pairing(pairing.clone())
+    .with_host_state(host_state);
     let token = transport.token().to_owned();
     info!("stream authentication enabled");
 
@@ -3476,6 +3480,8 @@ async fn run_start(
     let client_dir = resolve_client_dir();
     let token_to_use = load_or_create_token();
 
+    let host_state = std::sync::Arc::new(orbiscreen_core::host_state::HostActivity::new());
+    tokio::spawn(host_state::run(host_state.clone(), shutdown_rx.clone()));
     let transport = Transport::with_token(
         ServerConfig {
             signaling_port: cfg.transport.signaling_port,
@@ -3486,7 +3492,8 @@ async fn run_start(
         input_tx,
         Some(token_to_use),
     )
-    .with_pairing(pairing.clone());
+    .with_pairing(pairing.clone())
+    .with_host_state(host_state);
     let token = transport.token().to_owned();
     info!("stream authentication enabled");
 

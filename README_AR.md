@@ -8,7 +8,7 @@
 
 شاشة ثانية لنظام Linux باستخدام جهاز لوحي أو هاتف Android.
 
-[![الإصدار](https://img.shields.io/badge/version-0.51.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.52.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
@@ -235,6 +235,12 @@ orbiscreen profile apply Portable
 </div>
 
 ملفات تعريف المرآة تستخدم نسخ مخرجات KWin (`kscreen-doctor output.<virtual>.mirror.<source>`) وتتطلب KDE Plasma 6.7 أو أحدث. باقي بيئات سطح المكتب (GNOME/portal وevdi وwlroots وX11) لا تدعمها وتعيد `profiles_unsupported`. يمكن حذف الملفات أو إعادة تسميتها عبر `orbiscreen profile delete` و`orbiscreen profile rename`.
+
+### إطفاء شاشة أندرويد عند نوم الهوست
+
+عند قفل جلسة الهوست أو خمولها أو تعليق النظام (يُكتشف عبر logind `Lock`/`IdleHint`/`PrepareForSleep` وواجهة ScreenSaver في freedesktop)، تستطيع أجهزة أندرويد المتصلة تعتيم شاشتها: يغطي التطبيق الشاشة بالأسود ويضبط سطوع النافذة على 0 ويمنع اللمس/القلم مع إبقاء البث والـ Surface نشطين. عند عودة الهوست للنشاط يُرفع الغطاء ويُستعاد السطوع ويعود البث فوراً (مع إعادة الاتصال إن كان الهوست قد عُلّق). يمكن التحكم بذلك من إعدادات تطبيق أندرويد ← جلسة العرض ← **إطفاء الشاشة عند نوم الهوست** (مفعّل افتراضياً).
+
+لا يسمح أندرويد لتطبيق عادي بإطفاء اللوحة عتادياً دون قفل الجهاز، لذلك يُستخدم غطاء أسود وسطوع 0: على شاشات AMOLED تبدو الشاشة مطفأة، بينما تبقى الإضاءة الخلفية على LCD بأدنى حد. نقطة النهاية `/api/host-state` تعرض حالة الهوست للعملاء المصرح لهم؛ والهوست القديم يعيد 404 فيتعامل التطبيق معه كهوست نشط.
 
 <a id="faq"></a>
 ## الأسئلة الشائعة

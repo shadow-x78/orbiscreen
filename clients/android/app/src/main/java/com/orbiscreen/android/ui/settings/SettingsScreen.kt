@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
@@ -302,6 +303,23 @@ fun SettingsScreen(
                     onCheckedChange = {
                         keepScreen = it
                         prefs.keepScreenAwake = it
+                    },
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                )
+
+                var dimOnHostSleep by remember { mutableStateOf(prefs.dimOnHostSleep) }
+                SwitchPreferenceRow(
+                    title = stringResource(R.string.dim_on_host_sleep),
+                    subtitle = stringResource(R.string.dim_on_host_sleep_desc),
+                    checked = dimOnHostSleep,
+                    icon = Icons.Rounded.VisibilityOff,
+                    onCheckedChange = {
+                        dimOnHostSleep = it
+                        prefs.dimOnHostSleep = it
                     },
                 )
 

@@ -84,6 +84,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -162,12 +163,18 @@ fun StreamScreen(
     val context = LocalContext.current
     val view = LocalView.current
     val prefs = remember { com.orbiscreen.android.data.PrefsStore(context) }
+    val dimOnHostSleep by prefs.dimOnHostSleepFlow.collectAsState(initial = prefs.dimOnHostSleep)
+    val hostSleepDim = state.hostSleeping && dimOnHostSleep
+    var wasHostSleeping by remember { mutableStateOf(false) }
+    var wakeGraceUntil by remember { mutableLongStateOf(0L) }
     var isTouchMode by remember { mutableStateOf(prefs.touchMode) }
     var showStats by remember { mutableStateOf(prefs.showStats) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     BackHandler {
         showExitConfirmDialog = true
+    }
+    BackHandler(enabled = hostSleepDim) {
     }
 
     fun applySystemBars(show: Boolean) {
@@ -182,8 +189,10 @@ fun StreamScreen(
         }
     }
 
-    val shouldShowSystemBars = showControls || showSettingsSheet || showExitConfirmDialog ||
-        state.keyboardVisible
+    val shouldShowSystemBars = !hostSleepDim && (
+        showControls || showSettingsSheet || showExitConfirmDialog ||
+            state.keyboardVisible
+        )
     val currentShouldShowSystemBars = rememberUpdatedState(shouldShowSystemBars)
 
     DisposableEffect(lifecycleOwner) {
@@ -214,15 +223,53 @@ fun StreamScreen(
         applySystemBars(shouldShowSystemBars)
     }
 
-    DisposableEffect(prefs.keepScreenAwake) {
-        view.keepScreenOn = prefs.keepScreenAwake
+    DisposableEffect(prefs.keepScreenAwake, hostSleepDim) {
+        val keepOn = prefs.keepScreenAwake || hostSleepDim
+        view.keepScreenOn = keepOn
         val window = context.findActivity()?.window
-        if (prefs.keepScreenAwake) {
+        if (keepOn) {
             window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         onDispose {
-            view.keepScreenOn = false
-            window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            view.keepScreenOn = prefs.keepScreenAwake
+            if (prefs.keepScreenAwake) {
+                window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
+
+    DisposableEffect(hostSleepDim) {
+        val window = context.findActivity()?.window
+        val previousBrightness = window?.attributes?.screenBrightness
+            ?: android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        if (window != null && hostSleepDim) {
+            val params = window.attributes
+            params.screenBrightness = 0f
+            window.attributes = params
+        }
+        onDispose {
+            if (window != null && hostSleepDim) {
+                val params = window.attributes
+                params.screenBrightness = previousBrightness
+                window.attributes = params
+            }
+        }
+    }
+
+    LaunchedEffect(hostSleepDim) {
+        if (hostSleepDim) {
+            wasHostSleeping = true
+            showControls = false
+            showSettingsSheet = false
+            showExitConfirmDialog = false
+            if (state.keyboardVisible) viewModel.toggleKeyboard()
+        } else if (wasHostSleeping) {
+            wasHostSleeping = false
+            wakeGraceUntil = android.os.SystemClock.elapsedRealtime() + 6_000L
         }
     }
 
@@ -241,8 +288,10 @@ fun StreamScreen(
         }
     }
 
-    LaunchedEffect(state.event) {
-        if (state.event is StreamEvent.Disconnected) {
+    LaunchedEffect(state.event, hostSleepDim) {
+        if (state.event is StreamEvent.Disconnected && !hostSleepDim &&
+            android.os.SystemClock.elapsedRealtime() >= wakeGraceUntil
+        ) {
             val reason = (state.event as StreamEvent.Disconnected).reason
             if (reason.isNotBlank()) {
                 android.widget.Toast.makeText(context, reason, android.widget.Toast.LENGTH_SHORT).show()
@@ -559,6 +608,22 @@ fun StreamScreen(
                 }
             }
         }
+
+        if (hostSleepDim) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { change -> change.consume() }
+                            }
+                        }
+                    },
+            )
+        }
     }
 }
 
@@ -585,6 +650,7 @@ private fun ConnectionSettingsSheet(
     var pointerSpeedState by remember { mutableFloatStateOf(currentPointerSpeed) }
     var scaleMode by remember { mutableStateOf(prefs.scaleMode) }
     var keepAwake by remember { mutableStateOf(prefs.keepScreenAwake) }
+    var dimOnHostSleep by remember { mutableStateOf(prefs.dimOnHostSleep) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -921,6 +987,40 @@ private fun ConnectionSettingsSheet(
                             Text(text = stringResource(R.string.keep_screen_awake_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Switch(checked = keepAwake, onCheckedChange = { keepAwake = it; prefs.keepScreenAwake = it })
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                dimOnHostSleep = !dimOnHostSleep
+                                prefs.dimOnHostSleep = dimOnHostSleep
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (dimOnHostSleep) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Rounded.PhoneAndroid,
+                                    contentDescription = null,
+                                    tint = if (dimOnHostSleep) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(text = stringResource(R.string.dim_on_host_sleep), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text(text = stringResource(R.string.dim_on_host_sleep_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = dimOnHostSleep, onCheckedChange = { dimOnHostSleep = it; prefs.dimOnHostSleep = it })
                     }
                 }
             }

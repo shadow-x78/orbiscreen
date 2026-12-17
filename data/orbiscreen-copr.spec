@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.51.0
+%global version 0.52.0
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -166,6 +166,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Thu Dec 17 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.52.0-1
+- Release 0.52.0: dim Android screens when the host locks, idles or suspends (#132)
+
 * Wed Dec 16 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.51.0-1
 - Release 0.51.0: add per-device display layout and mirror profiles (#130)
 

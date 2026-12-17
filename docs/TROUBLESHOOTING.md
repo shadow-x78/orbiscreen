@@ -2,7 +2,7 @@
 
 # Troubleshooting - Orbiscreen
 
-[![Version](https://img.shields.io/badge/version-0.51.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.52.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -844,6 +844,14 @@ If none of these fixed it, open a [GitHub Issue](https://github.com/shadow-x78/o
 - If a saved profile's reference monitor is not connected, its offset is applied relative to the current primary monitor. Re-apply the profile after changing the monitor layout.
 - A corrupt `~/.config/orbiscreen/profiles.toml` makes profiles read-only until fixed; existing sessions keep working.
 - Use `orbiscreen profile list` and `journalctl --user -u orbiscreen -n 100` for diagnostics.
+
+## Host sleep dimming on Android
+
+- Host state comes from logind (`Lock`/`Unlock`/`IdleHint`/`LockedHint` and `PrepareForSleep`) plus the freedesktop ScreenSaver interface when the desktop exposes it. If a compositor does not emit an idle/blank signal without locking, dimming triggers on lock or suspend only.
+- On a tablet the app shows a full black overlay with window brightness 0 and keeps the stream alive; it does not power off the panel or lock the device. Touch and pen input are blocked while dimmed; hardware volume keys still work.
+- If the host suspends, the tablet keeps the black overlay and retries quietly when the network returns; the app reconnects and requests a fresh keyframe after the host wakes.
+- Disable **Turn screen off when host sleeps** in the Android app settings if you want the screen to stay on while the host is locked.
+- Diagnose host detection with `journalctl --user -u orbiscreen -n 100` (look for `host sleep watcher` lines) and verify `curl --fail --header "Authorization: Bearer <token>" "http://127.0.0.1:8788/api/host-state"` on the host loopback.
 
 ---
 

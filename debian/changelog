@@ -1,3 +1,11 @@
+orbiscreen (0.52.0~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.52.0 for Ubuntu noble.
+  * Dim Android screens with a black overlay and brightness 0 when the host locks, idles or suspends, with instant wake recovery (#132).
+  * Bump version to 0.52.0 across all packages; Android versionCode 242.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Thu, 17 Dec 2026 09:56:08 +0300
+
 orbiscreen (0.51.0~ubuntunoble1) noble; urgency=medium
 
   * Release 0.51.0 for Ubuntu noble.

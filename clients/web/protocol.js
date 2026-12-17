@@ -34,6 +34,7 @@
         session: "/api/session",
         info: "/api/info",
         profiles: "/api/profiles",
+        host_state: "/api/host-state",
         clock: "/api/clock",
         health: "/health",
         udpKey: "/api/udp-key",

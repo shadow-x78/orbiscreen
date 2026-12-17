@@ -83,6 +83,19 @@ class PrefsStore(context: Context) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
+    var dimOnHostSleep: Boolean
+        get() = prefs.getBoolean(KEY_DIM_ON_HOST_SLEEP, true)
+        set(value) { prefs.edit { putBoolean(KEY_DIM_ON_HOST_SLEEP, value) } }
+
+    val dimOnHostSleepFlow: Flow<Boolean> = callbackFlow {
+        trySend(dimOnHostSleep)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_DIM_ON_HOST_SLEEP) trySend(dimOnHostSleep)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
+
     var autoConnectUsb: Boolean
         get() = prefs.getBoolean(KEY_AUTO_CONNECT_USB, true)
         set(value) { prefs.edit { putBoolean(KEY_AUTO_CONNECT_USB, value) } }
@@ -158,6 +171,7 @@ class PrefsStore(context: Context) {
         private const val KEY_THEME = "theme_pref"
         private const val KEY_LANGUAGE = "app_language"
         private const val KEY_KEEP_SCREEN_AWAKE = "keep_screen_awake"
+        private const val KEY_DIM_ON_HOST_SLEEP = "dim_on_host_sleep"
         private const val KEY_AUTO_CONNECT_USB = "auto_connect_usb"
         private const val KEY_SW_DECODER = "sw_decoder"
         private const val KEY_USB_PORT = "usb_port"

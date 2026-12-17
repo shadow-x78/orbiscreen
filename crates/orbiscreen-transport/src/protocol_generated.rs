@@ -68,6 +68,7 @@ pub const PATH_CONTROL: &str = "/api/control";
 pub const PATH_SESSION: &str = "/api/session";
 pub const PATH_INFO: &str = "/api/info";
 pub const PATH_PROFILES: &str = "/api/profiles";
+pub const PATH_HOST_STATE: &str = "/api/host-state";
 pub const PATH_CLOCK: &str = "/api/clock";
 pub const PATH_HEALTH: &str = "/health";
 pub const PATH_UDP_KEY: &str = "/api/udp-key";

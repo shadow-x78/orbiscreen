@@ -128,4 +128,6 @@
     <string name="profile_title">ملف تعريف العرض</string>
     <string name="profile_default">تلقائي / افتراضي</string>
     <string name="profile_managed_hint">تُدار الدقة ووضع الالتقاط بواسطة ملف التعريف هذا على المضيف.</string>
+    <string name="dim_on_host_sleep">إطفاء الشاشة عند نوم الهوست</string>
+    <string name="dim_on_host_sleep_desc">يعرض شاشة سوداء وسطوع 0 أثناء قفل الهوست أو خموله أو تعليقه، مع إبقاء البث متصلاً للاستيقاظ الفوري.</string>
 </resources>

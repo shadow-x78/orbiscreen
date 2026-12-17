@@ -2,7 +2,7 @@
 
 # استكشاف الأخطاء وإصلاحها - Orbiscreen
 
-[![الإصدار](https://img.shields.io/badge/version-0.51.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.52.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -751,6 +751,14 @@ gst-inspect-1.0 x264enc
 - إذا لم تكن الشاشة المرجعية للملف متصلة يُطبَّق الإزاحة نسبةً إلى الشاشة الرئيسية الحالية؛ أعد تطبيق الملف بعد تغيير تخطيط الشاشات.
 - الملف التالف `~/.config/orbiscreen/profiles.toml` يجعل الملفات للقراءة فقط حتى إصلاحه مع بقاء الجلسات الحالية تعمل.
 - استخدم `orbiscreen profile list` و`journalctl --user -u orbiscreen -n 100` للتشخيص.
+
+## تعتيم شاشة أندرويد عند نوم الهوست
+
+- تُقرأ حالة الهوست من logind (`Lock`/`Unlock`/`IdleHint`/`LockedHint` و`PrepareForSleep`) ومن واجهة ScreenSaver في freedesktop إن وفرتها بيئة سطح المكتب. إذا لم ترسل البيئة إشارة خمول/إطفاء دون قفل فسيعمل التعتيم عند القفل أو التعليق فقط.
+- على الجهاز اللوحي يعرض التطبيق غطاءً أسود كامل وسطوع نافذة 0 مع إبقاء البث حياً؛ لا يطفئ اللوحة عتادياً ولا يقفل الجهاز. يُمنع اللمس والقلم أثناء التعتيم وتبقى أزرار الصوت العتادية تعمل.
+- عند تعليق الهوست يبقى الغطاء الأسود ويستمر التطبيق بمحاولات صامتة عند عودة الشبكة، ثم يعيد الاتصال ويطلب إطاراً مفتاحياً جديداً بعد استيقاظ الهوست.
+- عطّل خيار **إطفاء الشاشة عند نوم الهوست** من إعدادات تطبيق أندرويد إذا أردت بقاء الشاشة مضاءة أثناء قفل الهوست.
+- للتشخيص على الهوست: `journalctl --user -u orbiscreen -n 100` (ابحث عن سطور `host sleep watcher`)، وتحقق عبر `curl --fail --header "Authorization: Bearer <token>" "http://127.0.0.1:8788/api/host-state"`.
 
 ---
 

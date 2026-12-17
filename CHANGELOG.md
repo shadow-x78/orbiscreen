@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.52.0] - 2026-12-17
+
+### Added
+
+- **Host sleep screen-off for Android (#132):** when the host session locks, idles or suspends, connected Android clients show a full black overlay at window brightness 0 and block touch/pen input while keeping the stream and Surface alive; the overlay and brightness restore instantly when the host becomes active again, reconnecting and requesting an IDR after system suspend.
+  - Host state (`orbiscreen-core::host_state` + daemon watcher) combines `org.freedesktop.login1` `Lock`/`Unlock`/`LockedHint`/`IdleHint`/`PrepareForSleep` with the freedesktop ScreenSaver `ActiveChanged`/`GetActive` interface, with wake debounce and safe default-active behavior when no source is available.
+  - New authenticated `GET /api/host-state?session=...` endpoint (AUTH_TLS, `Cache-Control: no-store`, session/master token required) and generated `PATH_HOST_STATE` protocol constants.
+  - Android: `dimOnHostSleep` preference (enabled by default, toggle in Settings and the stream settings sheet, EN/AR strings), 750ms host-state polling, sleep-aware reconnect suppression with quiet retry, overlay/back-key/touch blocking, brightness and `keepScreenOn` save/restore, and wake recovery.
+  - Documented Android's hardware limitation (black overlay + brightness 0, not panel power-off/lock) and host idle detection sources.
+- Version bumped to 0.52.0 across the Cargo workspace, Android (`versionCode` 242), PKGBUILD, Debian, Nix, COPR, Flatpak metadata, and documentation badges.
+
 ## [v0.51.0] - 2026-12-16
 
 ### Added
