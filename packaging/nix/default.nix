@@ -1,18 +1,19 @@
-{ lib
-, rustPlatform
-, fetchFromGitHub
-, pkg-config
-, cmake
-, qt6
-, gst_all_1
-, libxkbcommon
-, wayland
-, wayland-protocols
-, libGL
-, libdrm
-, pipewire
-, pulseaudio
-, makeWrapper
+{
+  lib,
+  rustPlatform,
+  fetchFromGitHub,
+  pkg-config,
+  cmake,
+  qt6,
+  gst_all_1,
+  libxkbcommon,
+  wayland,
+  wayland-protocols,
+  libGL,
+  libdrm,
+  pipewire,
+  pulseaudio,
+  makeWrapper,
 }:
 
 rustPlatform.buildRustPackage rec {
@@ -87,11 +88,22 @@ rustPlatform.buildRustPackage rec {
   postFixup = ''
     wrapProgram "$out/bin/orbiscreen" \
       --set ORBISCREEN_CLIENT_DIR "$out/share/orbiscreen/client" \
-      --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : "${lib.makeSearchPath "lib/gstreamer-1.0" [ gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good gst_all_1.gst-plugins-bad gst_all_1.gst-plugins-ugly gst_all_1.gst-libav ]}"
+      --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : "${
+        lib.makeSearchPath "lib/gstreamer-1.0" [
+          gst_all_1.gstreamer
+          gst_all_1.gst-plugins-base
+          gst_all_1.gst-plugins-good
+          gst_all_1.gst-plugins-bad
+          gst_all_1.gst-plugins-ugly
+          gst_all_1.gst-libav
+        ]
+      }"
   '';
 
   qtWrapperArgs = [
-    "--set" "ORBISCREEN_CLIENT_DIR" "$out/share/orbiscreen/client"
+    "--set"
+    "ORBISCREEN_CLIENT_DIR"
+    "$out/share/orbiscreen/client"
   ];
 
   doCheck = false;
