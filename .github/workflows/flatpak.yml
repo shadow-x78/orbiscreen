@@ -8,6 +8,8 @@ name: Flatpak build
 on:
   push:
     branches: [main]
+    tags:
+      - "v*"
     paths:
       - "packaging/flatpak/**"
       - ".github/workflows/flatpak.yml"
@@ -23,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   flatpak:
@@ -59,11 +61,31 @@ jobs:
 
       - name: Bundle
         run: |
-          flatpak build-bundle flatpak-repo orbiscreen.flatpak \
+          flatpak build-bundle flatpak-repo orbiscreen-x86_64.flatpak \
             com.orbiscreen.host
+          sha256sum orbiscreen-x86_64.flatpak > orbiscreen-x86_64.flatpak.sha256
 
-      - name: Upload bundle
+      - name: Upload bundle artifact
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         with:
           name: orbiscreen-flatpak
-          path: orbiscreen.flatpak
+          path: |
+            orbiscreen-x86_64.flatpak
+            orbiscreen-x86_64.flatpak.sha256
+
+      - name: Attach bundle to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          for attempt in $(seq 1 90); do
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+                orbiscreen-x86_64.flatpak orbiscreen-x86_64.flatpak.sha256
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error: release $tag was not created within 30 minutes"
+          exit 1

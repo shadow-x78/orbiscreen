@@ -1,6 +1,4 @@
 { lib
-, stdenv
-, src ? lib.cleanSource ../..
 , rustPlatform
 , fetchFromGitHub
 , pkg-config
@@ -21,8 +19,14 @@ rustPlatform.buildRustPackage rec {
   pname = "orbiscreen";
   version = "0.53.3";
 
+  src = fetchFromGitHub {
+    owner = "shadow-x78";
+    repo = "orbiscreen";
+    tag = "v${version}";
+    hash = "sha256-MUUo0nGY8S8BWRXH/i43g5pnWzivaFcpYfemCZRoJQM=";
+  };
 
-  cargoLock.lockFile = "${src}/Cargo.lock";
+  cargoLock.lockFile = ./Cargo.lock;
 
   nativeBuildInputs = [
     pkg-config
