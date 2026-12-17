@@ -28,6 +28,7 @@ set(ORBISCREEN_GUI_SOURCES
     src/moremenu.cpp
     src/motion.cpp
     src/theme.cpp
+    src/designicons.cpp
     src/uikit.cpp
     src/qrview.cpp
     src/trayicon.cpp
@@ -65,6 +66,7 @@ add_test(NAME gui-tests COMMAND orbiscreen-gui-tests)
 qt_add_executable(orbiscreen-theme-tests
     tests/tst_theme.cpp
     src/theme.cpp
+    src/designicons.cpp
     src/i18n.cpp
     src/motion.cpp
     src/uikit.cpp
@@ -90,6 +92,7 @@ qt_add_executable(orbiscreen-ui-tests
     src/moremenu.cpp
     src/motion.cpp
     src/theme.cpp
+    src/designicons.cpp
     src/uikit.cpp
     src/qrview.cpp
     src/trayicon.cpp

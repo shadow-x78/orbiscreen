@@ -137,12 +137,12 @@ void ThemeTest::logoIconIsVectorAtEverySize()
 
         const QImage image = toImage(pixmap);
         const qreal box = coverage(image);
-        QVERIFY2(box >= 0.70, qPrintable(QStringLiteral("%1px icon covers %2%")
-                                             .arg(size)
-                                             .arg(box * 100.0)));
-        QVERIFY2(box <= 0.93, qPrintable(QStringLiteral("%1px icon covers %2%")
-                                             .arg(size)
-                                             .arg(box * 100.0)));
+        const qreal markBox = coverage(toImage(Theme::mark(size, 1.0)));
+        QVERIFY2(qAbs(box - markBox) < 0.05,
+                 qPrintable(QStringLiteral("%1px icon covers %2% vs mark %3%")
+                                .arg(size)
+                                .arg(box * 100.0)
+                                .arg(markBox * 100.0)));
     }
 }
 

@@ -102,7 +102,10 @@ public:
     void setIconGlyph(Theme::Glyph glyph);
     void setIconTone(Theme::Tone tone);
     void setBodySpacing(int spacing);
-    void addHeaderWidget(QWidget *widget);
+    void setSpacing(int spacing);
+    void setPadding(int padding);
+    void setHeaderStretch(bool enabled);
+    void addHeaderWidget(QWidget *widget, int stretch = 0);
     QVBoxLayout *body() const { return m_body; }
     QHBoxLayout *headerLayout() const { return m_headerLayout; }
 

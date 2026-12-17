@@ -5,7 +5,6 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QProcess>
 #include <QStandardPaths>
 
 namespace {
@@ -29,54 +28,6 @@ void saveObject(const QJsonObject &object)
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
     file.write(QJsonDocument(object).toJson(QJsonDocument::Indented));
-}
-
-QString runGsettings(const QString &schema, const QString &key)
-{
-    QProcess process;
-    process.start(QStringLiteral("gsettings"), {QStringLiteral("get"), schema, key});
-    if (!process.waitForFinished(1500)) {
-        process.kill();
-        return QString();
-    }
-    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-        return QString();
-    }
-    return QString::fromUtf8(process.readAllStandardOutput()).trimmed();
-}
-
-bool kdeButtonsOnLeft()
-{
-    const QString path = configHome() + QStringLiteral("/kdeglobals");
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
-    QString section;
-    const QList<QByteArray> lines = file.readAll().split('\n');
-    for (const QByteArray &raw : lines) {
-        const QString line = QString::fromUtf8(raw).trimmed();
-        if (line.startsWith('[') && line.endsWith(']')) {
-            section = line.mid(1, line.size() - 2);
-            continue;
-        }
-        if (section == QStringLiteral("org.kde.kdecoration2")) {
-            if (line.startsWith(QStringLiteral("ButtonsOnLeft="))) {
-                const QString value = line.section('=', 1).trimmed();
-                return !value.isEmpty() && (value.contains('X') || value.contains('M') || value.contains('I'));
-            }
-        } else if (section == QStringLiteral("General")) {
-            if (line.startsWith(QStringLiteral("Layout="))) {
-                const QString value = line.section('=', 1).trimmed().toLower();
-                const int close = value.indexOf(QStringLiteral("close"));
-                const int min = value.indexOf(QStringLiteral("min"));
-                const int max = value.indexOf(QStringLiteral("max"));
-                if (close >= 0) {
-                    if (min < 0 && max < 0) return true;
-                    return close < min || close < max;
-                }
-            }
-        }
-    }
-    return false;
 }
 
 bool kdeTilingScriptEnabled()
@@ -167,17 +118,6 @@ bool tilingEnvironment()
     return kdeTilingScriptEnabled();
 }
 
-bool gnomeButtonsOnLeft()
-{
-    const QString layout = runGsettings(QStringLiteral("org.gnome.desktop.wm.preferences"),
-                                        QStringLiteral("button-layout"));
-    if (layout.isEmpty()) return false;
-    const QString left = layout.section(':', 0, 0);
-    return left.contains(QStringLiteral("close"), Qt::CaseInsensitive)
-        || left.contains(QStringLiteral("minimize"), Qt::CaseInsensitive)
-        || left.contains(QStringLiteral("maximize"), Qt::CaseInsensitive);
-}
-
 }
 
 namespace GuiConfig {
@@ -220,20 +160,6 @@ void setString(const QString &key, const QString &value)
     QJsonObject object = loadObject();
     object.insert(key, value);
     saveObject(object);
-}
-
-bool systemWindowControlsOnLeft()
-{
-    const QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower();
-    if (desktop.contains(QStringLiteral("kde"))) {
-        return kdeButtonsOnLeft();
-    }
-    if (desktop.contains(QStringLiteral("gnome")) || desktop.contains(QStringLiteral("unity"))
-        || desktop.contains(QStringLiteral("cinnamon")) || desktop.contains(QStringLiteral("mate"))) {
-        return gnomeButtonsOnLeft();
-    }
-    if (kdeButtonsOnLeft()) return true;
-    return gnomeButtonsOnLeft();
 }
 
 bool systemUsesTiling()

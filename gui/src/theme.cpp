@@ -2,6 +2,8 @@
 
 #include "theme.h"
 
+#include "designicons.h"
+
 #include "i18n.h"
 
 #include <QApplication>
@@ -396,6 +398,22 @@ void paintGlyphAt24(QPainter *painter, Theme::Glyph glyph, const QColor &color,
         painter->drawPath(path);
         break;
     }
+    case Theme::Glyph::ChevronRight: {
+        QPainterPath path;
+        path.moveTo(0.0, 0.0);
+        path.lineTo(6.0, 6.5);
+        path.lineTo(0.0, 13.0);
+        painter->drawPath(path);
+        break;
+    }
+    case Theme::Glyph::ChevronLeft: {
+        QPainterPath path;
+        path.moveTo(6.0, 0.0);
+        path.lineTo(0.0, 6.5);
+        path.lineTo(6.0, 13.0);
+        painter->drawPath(path);
+        break;
+    }
     case Theme::Glyph::Chip: {
         painter->drawRoundedRect(QRectF(6.8, 6.8, 10.4, 10.4), 2.6, 2.6);
         painter->drawLine(QPointF(9.7, 3.2), QPointF(9.7, 6.8));
@@ -486,6 +504,7 @@ void paintGlyphAt24(QPainter *painter, Theme::Glyph glyph, const QColor &color,
         break;
     }
     case Theme::Glyph::Count:
+    default:
         break;
     }
 }
@@ -849,6 +868,24 @@ QFont font(FontRole role)
     return result;
 }
 
+QFont latinFont(int pixelSize, bool medium)
+{
+    QFont result;
+    result.setFamilies(QStringList{g_uiFamily, g_monoFamily});
+    result.setPixelSize(pixelSize);
+    result.setWeight(medium ? QFont::DemiBold : QFont::Normal);
+    return result;
+}
+
+QFont arabicFont(int pixelSize, bool medium)
+{
+    QFont result;
+    result.setFamilies(QStringList{g_arFamily, g_uiFamily, g_monoFamily});
+    result.setPixelSize(pixelSize);
+    result.setWeight(medium ? QFont::DemiBold : QFont::Normal);
+    return result;
+}
+
 QFont tabular(const QFont &base)
 {
     QFont result = base;
@@ -891,14 +928,7 @@ QPixmap glyphPixmap(Glyph value, int size, const QColor &color, qreal dpr)
 
 QPixmap logo(int size, qreal dpr)
 {
-    const qreal ratio = dpr > 0.0 ? dpr : 1.0;
-    QPixmap pixmap(QSize(qRound(size * ratio), qRound(size * ratio)));
-    pixmap.setDevicePixelRatio(ratio);
-    pixmap.fill(Qt::transparent);
-    QPainter painter(&pixmap);
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    paintLogo(&painter, QRectF(0, 0, size, size), colors().brand, size <= 28);
-    return pixmap;
+    return mark(size, dpr);
 }
 
 QPixmap mark(int size, qreal dpr)
@@ -921,7 +951,11 @@ QPixmap mark(int size, qreal dpr)
 
 QIcon logoIcon()
 {
-    return QIcon(new LogoEngine);
+    QIcon icon;
+    for (int size : {16, 24, 32, 48, 64, 128, 256}) {
+        icon.addPixmap(mark(size));
+    }
+    return icon;
 }
 
 void paintGlyph(QPainter *painter, Glyph value, const QRectF &rect, const QColor &color)
@@ -931,6 +965,9 @@ void paintGlyph(QPainter *painter, Glyph value, const QRectF &rect, const QColor
     }
     const qreal side = qMin(rect.width(), rect.height());
     if (side <= 0.0) {
+        return;
+    }
+    if (DesignIcons::paint(painter, value, rect, color)) {
         return;
     }
     painter->save();

@@ -14,6 +14,7 @@
 #include "guiconfig.h"
 #include "i18n.h"
 #include "mainwindow.h"
+#include "moremenu.h"
 #include "motion.h"
 #include "pages/connectpage.h"
 #include "pages/displaypage.h"
@@ -35,6 +36,7 @@ private slots:
     void navTabsAndWordOwnership();
     void animationsSmoke();
     void moreMenuAndWindowFrame();
+    void moreMenuGeometryMatchesDesign();
     void guiConfigAndWindowControls();
     void autoSystemFrameForTilingEnvironments();
     void mainWindowBuilds();
@@ -439,7 +441,7 @@ void UiTests::moreMenuAndWindowFrame()
         more->click();
         QCoreApplication::processEvents();
         overlay->setFocus();
-        for (int i = 0; i < 5; ++i) QTest::keyClick(overlay, Qt::Key_Down);
+        for (int i = 0; i < 6; ++i) QTest::keyClick(overlay, Qt::Key_Down);
         QTest::keyClick(overlay, Qt::Key_Right);
         QCoreApplication::processEvents();
     };
@@ -458,17 +460,73 @@ void UiTests::moreMenuAndWindowFrame()
     QVERIFY(titleBar->isVisible());
 
     auto *minimize = window.findChild<QWidget *>(QStringLiteral("TitleMinimize"));
-    QVERIFY(minimize != nullptr);
-    const int beforeX = minimize->mapTo(titleBar, QPoint(0, 0)).x();
-    openWindowSubmenu();
-    QTest::keyClick(overlay, Qt::Key_Down);
-    QTest::keyClick(overlay, Qt::Key_Space);
+    auto *maximize = window.findChild<QWidget *>(QStringLiteral("TitleMaximize"));
+    auto *close = window.findChild<QWidget *>(QStringLiteral("TitleClose"));
+    QVERIFY(minimize && maximize && close);
+    QCOMPARE(minimize->mapTo(titleBar, QPoint(0, 0)).x(), 948);
+    QCOMPARE(maximize->mapTo(titleBar, QPoint(0, 0)).x(), 978);
+    QCOMPARE(close->mapTo(titleBar, QPoint(0, 0)).x(), 1008);
+
+    more->click();
     QCoreApplication::processEvents();
-    const int afterX = minimize->mapTo(titleBar, QPoint(0, 0)).x();
-    QVERIFY(beforeX != afterX);
-    QVERIFY(afterX == 8 || afterX > 900);
+    overlay->setFocus();
+    for (int i = 0; i < 6; ++i) QTest::keyClick(overlay, Qt::Key_Down);
+    QTest::keyClick(overlay, Qt::Key_Right);
+    QCoreApplication::processEvents();
     window.hide();
     qunsetenv("XDG_CONFIG_HOME");
+}
+
+void UiTests::moreMenuGeometryMatchesDesign()
+{
+    QTemporaryDir configDir;
+    QVERIFY(configDir.isValid());
+    const QByteArray previousConfig = qgetenv("XDG_CONFIG_HOME");
+    const QByteArray previousDesktop = qgetenv("XDG_CURRENT_DESKTOP");
+    qputenv("XDG_CONFIG_HOME", configDir.path().toUtf8());
+    qputenv("XDG_CURRENT_DESKTOP", "Generic");
+    QDir().mkpath(configDir.path() + QStringLiteral("/orbiscreen"));
+    QFile seed(configDir.path() + QStringLiteral("/orbiscreen/gui.json"));
+    QVERIFY(seed.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    seed.write("{\"use_system_window_frame\": false}\n");
+    seed.close();
+    I18n::instance().setLang(Lang::En);
+    QApplication::setLayoutDirection(Qt::LeftToRight);
+    MainWindow window;
+    window.show();
+    QCoreApplication::processEvents();
+    auto *more = window.findChild<QAbstractButton *>(QStringLiteral("MoreButton"));
+    auto *overlay = static_cast<MoreMenuOverlay *>(
+        window.findChild<QWidget *>(QStringLiteral("MoreMenuOverlay")));
+    QVERIFY(more && overlay);
+    auto openSubmenu = [&](int downs) {
+        more->click();
+        QCoreApplication::processEvents();
+        overlay->setFocus();
+        for (int i = 0; i < downs; ++i) QTest::keyClick(overlay, Qt::Key_Down);
+        QTest::keyClick(overlay, Qt::Key_Right);
+        QCoreApplication::processEvents();
+    };
+    auto closeMenu = [&]() {
+        QTest::keyClick(overlay, Qt::Key_Escape);
+        QTest::keyClick(overlay, Qt::Key_Escape);
+        QCoreApplication::processEvents();
+    };
+    openSubmenu(5);
+    QCOMPARE(overlay->panelRect().toRect(), QRect(776, 120, 272, 413));
+    QCOMPARE(overlay->submenuRect().toRect(), QRect(548, 277, 224, 122));
+    closeMenu();
+    openSubmenu(6);
+    QCOMPARE(overlay->submenuRect().toRect(), QRect(500, 313, 272, 50));
+    closeMenu();
+    openSubmenu(7);
+    QCOMPARE(overlay->submenuRect().toRect(), QRect(548, 349, 224, 86));
+    closeMenu();
+    window.hide();
+    if (previousConfig.isEmpty()) qunsetenv("XDG_CONFIG_HOME");
+    else qputenv("XDG_CONFIG_HOME", previousConfig);
+    if (previousDesktop.isEmpty()) qunsetenv("XDG_CURRENT_DESKTOP");
+    else qputenv("XDG_CURRENT_DESKTOP", previousDesktop);
 }
 
 void UiTests::guiConfigAndWindowControls()
@@ -482,11 +540,10 @@ void UiTests::guiConfigAndWindowControls()
     QDir().mkpath(configDir.path() + QStringLiteral("/orbiscreen"));
     QFile seed(configDir.path() + QStringLiteral("/orbiscreen/gui.json"));
     QVERIFY(seed.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    seed.write("{\"language\":\"ar\",\"window_controls_on_left\":false,"
-               "\"use_system_window_frame\":false,\"custom_key\":42}\n");
+    seed.write("{\"language\":\"ar\",\"use_system_window_frame\":false,"
+               "\"custom_key\":42}\n");
     seed.close();
 
-    GuiConfig::setBool(QStringLiteral("window_controls_on_left"), true);
     GuiConfig::setBool(QStringLiteral("use_system_window_frame"), true);
     QFile check(configDir.path() + QStringLiteral("/orbiscreen/gui.json"));
     QVERIFY(check.open(QIODevice::ReadOnly));
@@ -494,21 +551,18 @@ void UiTests::guiConfigAndWindowControls()
     check.close();
     QCOMPARE(merged.value(QStringLiteral("language")).toString(), QStringLiteral("ar"));
     QCOMPARE(merged.value(QStringLiteral("custom_key")).toInt(), 42);
-    QVERIFY(merged.value(QStringLiteral("window_controls_on_left")).toBool());
     QVERIFY(merged.value(QStringLiteral("use_system_window_frame")).toBool());
+    QVERIFY(!merged.contains(QStringLiteral("window_controls_on_left")));
 
     I18n::instance().setLang(Lang::En);
     QVERIFY(check.open(QIODevice::ReadOnly));
     const QJsonObject afterLang = QJsonDocument::fromJson(check.readAll()).object();
     check.close();
     QCOMPARE(afterLang.value(QStringLiteral("language")).toString(), QStringLiteral("en"));
-    QVERIFY(afterLang.value(QStringLiteral("window_controls_on_left")).toBool());
     QVERIFY(afterLang.value(QStringLiteral("use_system_window_frame")).toBool());
     QCOMPARE(afterLang.value(QStringLiteral("custom_key")).toInt(), 42);
     QVERIFY(GuiConfig::boolValue(QStringLiteral("use_system_window_frame"), false));
-    QVERIFY(GuiConfig::optionalBool(QStringLiteral("window_controls_on_left")).value_or(false));
 
-    GuiConfig::setBool(QStringLiteral("window_controls_on_left"), false);
     GuiConfig::setBool(QStringLiteral("use_system_window_frame"), false);
     {
         MainWindow window;
@@ -530,28 +584,7 @@ void UiTests::guiConfigAndWindowControls()
         more->click();
         QCoreApplication::processEvents();
         overlay->setFocus();
-        for (int i = 0; i < 5; ++i) QTest::keyClick(overlay, Qt::Key_Down);
-        QTest::keyClick(overlay, Qt::Key_Right);
-        QTest::keyClick(overlay, Qt::Key_Down);
-        QTest::keyClick(overlay, Qt::Key_Space);
-        QCoreApplication::processEvents();
-        QCOMPARE(minimize->mapTo(titleBar, QPoint(0, 0)).x(), 8);
-        QCOMPARE(maximize->mapTo(titleBar, QPoint(0, 0)).x(), 38);
-        QCOMPARE(close->mapTo(titleBar, QPoint(0, 0)).x(), 68);
-        QLabel *title = nullptr;
-        for (QLabel *label : titleBar->findChildren<QLabel *>()) {
-            if (label->text() == QStringLiteral("Orbiscreen")) title = label;
-        }
-        QVERIFY(title != nullptr);
-        QCOMPARE(title->mapTo(titleBar, QPoint(0, 0)).x(), 128);
-
-        overlay->setFocus();
-        QTest::keyClick(overlay, Qt::Key_Escape);
-        QCoreApplication::processEvents();
-        more->click();
-        QCoreApplication::processEvents();
-        overlay->setFocus();
-        for (int i = 0; i < 5; ++i) QTest::keyClick(overlay, Qt::Key_Down);
+        for (int i = 0; i < 6; ++i) QTest::keyClick(overlay, Qt::Key_Down);
         QTest::keyClick(overlay, Qt::Key_Right);
         QTest::keyClick(overlay, Qt::Key_Space);
         QCoreApplication::processEvents();
@@ -569,7 +602,25 @@ void UiTests::guiConfigAndWindowControls()
         QVERIFY(!titleBar->isVisible());
         QCOMPARE(restored.minimumSize(), QSize(800, 600));
     }
+    GuiConfig::setBool(QStringLiteral("use_system_window_frame"), false);
+    {
+        I18n::instance().setLang(Lang::Ar);
+        QApplication::setLayoutDirection(Qt::RightToLeft);
+        MainWindow window;
+        window.show();
+        QCoreApplication::processEvents();
+        auto *titleBar = window.findChild<QWidget *>(QStringLiteral("TitleBar"));
+        auto *minimize = window.findChild<QWidget *>(QStringLiteral("TitleMinimize"));
+        auto *maximize = window.findChild<QWidget *>(QStringLiteral("TitleMaximize"));
+        auto *close = window.findChild<QWidget *>(QStringLiteral("TitleClose"));
+        QVERIFY(titleBar && minimize && maximize && close);
+        QCOMPARE(minimize->mapTo(titleBar, QPoint(0, 0)).x(), 8);
+        QCOMPARE(maximize->mapTo(titleBar, QPoint(0, 0)).x(), 38);
+        QCOMPARE(close->mapTo(titleBar, QPoint(0, 0)).x(), 68);
+        window.hide();
+    }
     I18n::instance().setLang(Lang::En);
+    QApplication::setLayoutDirection(Qt::LeftToRight);
     if (previousConfig.isEmpty()) qunsetenv("XDG_CONFIG_HOME");
     else qputenv("XDG_CONFIG_HOME", previousConfig);
     if (previousDesktop.isEmpty()) qunsetenv("XDG_CURRENT_DESKTOP");
@@ -683,7 +734,7 @@ void UiTests::captureSnapshotsIfRequested()
     QDir().mkpath(configDir.path() + QStringLiteral("/orbiscreen"));
     QFile configFile(configDir.path() + QStringLiteral("/orbiscreen/gui.json"));
     if (configFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        configFile.write("{\"window_controls_on_left\": true, \"use_system_window_frame\": false}\n");
+        configFile.write("{\"use_system_window_frame\": false}\n");
         configFile.close();
     }
 
@@ -740,14 +791,14 @@ void UiTests::captureSnapshotsIfRequested()
     window.show();
     QCoreApplication::processEvents();
     window.grab().save(dirPath + QStringLiteral("/shell.png"));
-    auto captureMoreMenu = [&](const QString &name) {
+    auto captureMoreMenu = [&](const QString &name, int downs) {
         auto *more = window.findChild<QAbstractButton *>(QStringLiteral("MoreButton"));
         auto *overlay = window.findChild<QWidget *>(QStringLiteral("MoreMenuOverlay"));
         if (!more || !overlay) return;
         more->click();
         QCoreApplication::processEvents();
         overlay->setFocus();
-        for (int i = 0; i < 5; ++i) QTest::keyClick(overlay, Qt::Key_Down);
+        for (int i = 0; i < downs; ++i) QTest::keyClick(overlay, Qt::Key_Down);
         const bool rtl = QApplication::layoutDirection() == Qt::RightToLeft;
         QTest::keyClick(overlay, rtl ? Qt::Key_Left : Qt::Key_Right);
         QCoreApplication::processEvents();
@@ -757,7 +808,9 @@ void UiTests::captureSnapshotsIfRequested()
         QTest::keyClick(overlay, Qt::Key_Escape);
         QCoreApplication::processEvents();
     };
-    captureMoreMenu(QStringLiteral("more-menu"));
+    captureMoreMenu(QStringLiteral("more-menu"), 6);
+    captureMoreMenu(QStringLiteral("more-menu-view"), 5);
+    captureMoreMenu(QStringLiteral("more-menu-language"), 7);
 
     QByteArray manyClients = QByteArrayLiteral("{\"requests\":[],\"clients\":[");
     for (int i = 0; i < 7; ++i) {
@@ -784,7 +837,9 @@ void UiTests::captureSnapshotsIfRequested()
     QCoreApplication::processEvents();
     window.update();
     window.grab().save(dirPath + QStringLiteral("/shell-dark.png"));
-    captureMoreMenu(QStringLiteral("more-menu-dark"));
+    captureMoreMenu(QStringLiteral("more-menu-dark"), 6);
+    captureMoreMenu(QStringLiteral("more-menu-view-dark"), 5);
+    captureMoreMenu(QStringLiteral("more-menu-language-dark"), 7);
     const QList<QAction *> actions = window.findChildren<QAction *>();
     for (QAction *action : actions) {
         if (action->text() == QStringLiteral("العربية")) {
@@ -796,7 +851,9 @@ void UiTests::captureSnapshotsIfRequested()
     QTest::qWait(60);
     window.update();
     window.grab().save(dirPath + QStringLiteral("/shell-dark-ar.png"));
-    captureMoreMenu(QStringLiteral("more-menu-ar"));
+    captureMoreMenu(QStringLiteral("more-menu-ar"), 6);
+    captureMoreMenu(QStringLiteral("more-menu-view-ar"), 5);
+    captureMoreMenu(QStringLiteral("more-menu-language-ar"), 7);
     qputenv("ORBISCREEN_THEME", "light");
     I18n::instance().setLang(Lang::En);
     Theme::apply();

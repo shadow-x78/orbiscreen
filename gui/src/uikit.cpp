@@ -268,7 +268,7 @@ void IconTile::paintEvent(QPaintEvent *event)
     painter.setPen(QPen(colors.border, 1.0));
     painter.setBrush(Qt::NoBrush);
     painter.drawPath(path);
-    const qreal glyphSide = qRound(m_size * 0.56);
+    const qreal glyphSide = qRound(m_size * 0.60);
     const QRectF glyphRect((width() - glyphSide) / 2.0, (height() - glyphSide) / 2.0,
                            glyphSide, glyphSide);
     Theme::paintGlyph(&painter, m_glyph, glyphRect, colors.base);
@@ -290,8 +290,8 @@ Card::Card(Theme::Glyph glyph, const QString &title, QWidget *parent)
     setGraphicsEffect(shadow);
 
     auto *outer = new QVBoxLayout(this);
-    outer->setContentsMargins(Theme::Metrics::cardPadding, Theme::Metrics::cardPadding,
-                              Theme::Metrics::cardPadding, Theme::Metrics::cardPadding);
+    const int padding = Theme::Metrics::cardPadding + 1;
+    outer->setContentsMargins(padding, padding, padding, padding);
     outer->setSpacing(Theme::Metrics::cardGap);
 
     m_headerLayout = new QHBoxLayout;
@@ -334,9 +334,29 @@ void Card::setBodySpacing(int spacing)
     m_body->setSpacing(spacing);
 }
 
-void Card::addHeaderWidget(QWidget *widget)
+void Card::setSpacing(int spacing)
 {
-    m_headerLayout->addWidget(widget, 0, Qt::AlignVCenter);
+    if (auto *box = qobject_cast<QVBoxLayout *>(layout())) box->setSpacing(spacing);
+}
+
+void Card::setPadding(int padding)
+{
+    const int inset = padding + 1;
+    if (auto *box = qobject_cast<QVBoxLayout *>(layout())) {
+        box->setContentsMargins(inset, inset, inset, inset);
+    }
+}
+
+void Card::setHeaderStretch(bool enabled)
+{
+    if (m_headerLayout && m_headerLayout->count() > 2) {
+        m_headerLayout->setStretch(2, enabled ? 1 : 0);
+    }
+}
+
+void Card::addHeaderWidget(QWidget *widget, int stretch)
+{
+    m_headerLayout->addWidget(widget, stretch, Qt::AlignVCenter);
 }
 
 QSize Card::sizeHint() const
@@ -371,7 +391,7 @@ OrbiButton::OrbiButton(const QString &text, Theme::Glyph glyph, const QString &v
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::StrongFocus);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    setFixedHeight(small ? Theme::Metrics::smallControlHeight : Theme::Metrics::controlHeight);
+    setFixedHeight(Theme::Metrics::controlHeight);
     m_hoverAnim = new QPropertyAnimation(this, "hoverProgress", this);
     m_hoverAnim->setEasingCurve(Motion::outCubic());
     m_rotateAnim = new QPropertyAnimation(this, "rotation", this);
@@ -413,7 +433,7 @@ void OrbiButton::setSmall(bool small)
 {
     if (m_small == small) return;
     m_small = small;
-    setFixedHeight(small ? Theme::Metrics::smallControlHeight : Theme::Metrics::controlHeight);
+    setFixedHeight(Theme::Metrics::controlHeight);
     setFixedSize(sizeHint());
     updateGeometry();
     update();
@@ -447,11 +467,10 @@ void OrbiButton::setRotation(qreal rotation)
 QSize OrbiButton::sizeHint() const
 {
     QFont f = Theme::font(Theme::FontRole::Button);
-    if (m_small) f.setPixelSize(13);
     const QFontMetricsF fm(f);
-    const int height = m_small ? Theme::Metrics::smallControlHeight : Theme::Metrics::controlHeight;
-    const int padding = m_small ? 12 : (m_variant == QStringLiteral("ghost") ? 12 : 16);
-    const int iconSize = m_small ? 14 : Theme::Metrics::buttonIconSize;
+    const int height = Theme::Metrics::controlHeight;
+    const int padding = m_variant == QStringLiteral("ghost") ? 12 : 16;
+    const int iconSize = m_glyph == Theme::Glyph::Copy ? 20 : Theme::Metrics::buttonIconSize;
     const bool hasText = !m_text.isEmpty();
     const bool hasGlyph = m_glyph != Theme::Glyph::Count;
     if (!hasText && hasGlyph) {
@@ -534,7 +553,7 @@ void OrbiButton::paintEvent(QPaintEvent *event)
         border = p.pressBorder;
         foreground = p.pressForeground;
     }
-    const qreal radius = m_small ? Theme::Radius::small : Theme::Radius::control;
+    const qreal radius = Theme::Radius::control;
     const QRectF rect = QRectF(this->rect()).adjusted(0.5, 0.5, -0.5, -0.5);
     QPainterPath path;
     path.addRoundedRect(rect, radius, radius);
@@ -556,10 +575,9 @@ void OrbiButton::paintEvent(QPaintEvent *event)
     }
 
     QFont f = Theme::font(Theme::FontRole::Button);
-    if (m_small) f.setPixelSize(13);
     painter.setFont(f);
     const QFontMetricsF fm(f);
-    const int iconSize = m_small ? 14 : Theme::Metrics::buttonIconSize;
+    const int iconSize = m_glyph == Theme::Glyph::Copy ? 20 : Theme::Metrics::buttonIconSize;
     const bool hasText = !m_text.isEmpty();
     const bool hasGlyph = m_glyph != Theme::Glyph::Count;
     const qreal gap = (hasText && hasGlyph) ? 8.0 : 0.0;
@@ -606,7 +624,7 @@ Switch::Switch(bool checked, QWidget *parent)
     setCheckable(true);
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::StrongFocus);
-    setFixedSize(42, 24);
+    setFixedSize(44, 24);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     m_anim = new QPropertyAnimation(this, "progress", this);
     m_anim->setEasingCurve(Motion::outCubic());
@@ -622,7 +640,7 @@ void Switch::setProgress(qreal progress)
 
 QSize Switch::sizeHint() const
 {
-    return QSize(42, 24);
+    return QSize(44, 24);
 }
 
 void Switch::animateTo(bool checked)
@@ -673,7 +691,7 @@ void Switch::paintEvent(QPaintEvent *event)
     painter.setRenderHint(QPainter::Antialiasing, true);
     const Theme::Colors &c = Theme::colors();
     const qreal t = qBound<qreal>(0.0, m_progress, 1.0);
-    const QRectF track = QRectF(0.0, (height() - 24.0) / 2.0, 42.0, 24.0);
+    const QRectF track = QRectF(0.0, (height() - 24.0) / 2.0, 44.0, 24.0);
     QColor offBackground = isEnabled() ? c.surfaceAlt : c.surface;
     QColor onBackground = isEnabled() ? c.accent : mixColor(c.surfaceAlt, c.muted, 0.35);
     QColor background = mixColor(offBackground, onBackground, t);
@@ -684,7 +702,7 @@ void Switch::paintEvent(QPaintEvent *event)
     painter.setPen(QPen(border, 1.0));
     painter.setBrush(Qt::NoBrush);
     painter.drawPath(path);
-    const qreal knobX = 3.0 + 9.0 + 18.0 * t;
+    const qreal knobX = 12.0 + 20.0 * t;
     const QPointF knobCenter(knobX, height() / 2.0);
     painter.setPen(QPen(mixColor(c.borderStrong, background, 0.4), 1.0));
     painter.setBrush(isEnabled() ? c.surface : c.surfaceAlt);
@@ -890,7 +908,7 @@ void Badge::paintEvent(QPaintEvent *event)
     painter.drawEllipse(QRectF(this->rect()).adjusted(0.5, 0.5, -0.5, -0.5));
     QFont f = Theme::font(Theme::FontRole::Caption);
     f.setWeight(QFont::DemiBold);
-    f.setPixelSize(11);
+    f.setPixelSize(12);
     painter.setFont(f);
     painter.setPen(c.accentText);
     painter.drawText(rect(), Qt::AlignCenter, m_text);
@@ -1018,14 +1036,14 @@ PageHeader::PageHeader(QWidget *parent)
     outer->setSpacing(24);
     auto *left = new QVBoxLayout;
     left->setContentsMargins(0, 0, 0, 0);
-    left->setSpacing(2);
+    left->setSpacing(6);
     m_title = new QLabel(this);
     m_title->setProperty("themeFont", int(Theme::FontRole::PageHeader));
     m_title->setFont(Theme::font(Theme::FontRole::PageHeader));
     m_title->setTextFormat(Qt::PlainText);
     m_subtitle = new QLabel(this);
-    m_subtitle->setProperty("themeFont", int(Theme::FontRole::BodySmall));
-    m_subtitle->setFont(Theme::font(Theme::FontRole::BodySmall));
+    m_subtitle->setProperty("themeFont", int(Theme::FontRole::Body));
+    m_subtitle->setFont(Theme::font(Theme::FontRole::Body));
     m_subtitle->setObjectName(QStringLiteral("Muted"));
     m_subtitle->setWordWrap(true);
     m_subtitle->setTextFormat(Qt::PlainText);

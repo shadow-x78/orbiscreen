@@ -15,6 +15,8 @@ struct MoreMenuItem {
     enum class Kind { Action, Separator, Submenu, Checkbox };
     Kind kind = Kind::Action;
     QString text;
+    qreal menuWidth = 0.0;
+    bool active = false;
     Theme::Glyph glyph = Theme::Glyph::Count;
     QString shortcut;
     bool checked = false;
@@ -31,6 +33,8 @@ public:
     void rebuild(const QList<MoreMenuItem> &items);
     void closeMenu();
     bool isOpen() const { return m_open; }
+    QRectF panelRect() const { return m_panel; }
+    QRectF submenuRect() const { return m_submenu; }
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -42,8 +46,6 @@ protected:
 
 private:
     void computeGeometry();
-    QRectF panelRect() const;
-    QRectF submenuRect() const;
     int itemIndexAt(const QPointF &point, const QRectF &panel) const;
     int submenuIndexAt(const QPointF &point) const;
     QRectF itemRect(const QRectF &panel, int index) const;

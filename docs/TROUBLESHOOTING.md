@@ -854,9 +854,9 @@ If none of these fixed it, open a [GitHub Issue](https://github.com/shadow-x78/o
 
 **Fix:** Orbiscreen detects tiling window managers and KDE tiling scripts (including Krohnkite and Polonium) and automatically uses the native system frame so tiled windows sit edge to edge. You can change the choice in the `...` **More** menu under **Window**:
 - Enable **Use System Window Frame** to use the compositor's native decoration and remove the custom shadow margin, rounded border and custom title bar. The window then tiles edge to edge.
-- Enable **Window Controls on Left** to move the custom title bar buttons to the left (positions x=8/38/68 with the logo and title following). The first launch reads the button side from KDE (`~/.config/kdeglobals`) or GNOME (`button-layout`); changing the option manually is remembered.
+The custom title bar controls stay on the right in left-to-right layouts and mirror to the left in right-to-left languages such as Arabic.
 
-Both options are stored in `~/.config/orbiscreen/gui.json` and apply without restarting. With the system frame enabled, the desktop's own decoration controls button placement.
+The option is stored in `~/.config/orbiscreen/gui.json` and applies without restarting. With the system frame enabled, the desktop's own decoration controls button placement.
 
 ## Host sleep dimming on Android
 

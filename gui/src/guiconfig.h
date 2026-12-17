@@ -11,7 +11,6 @@ bool boolValue(const QString &key, bool fallback);
 std::optional<bool> optionalBool(const QString &key);
 void setBool(const QString &key, bool value);
 void setString(const QString &key, const QString &value);
-bool systemWindowControlsOnLeft();
 bool systemUsesTiling();
 
 }

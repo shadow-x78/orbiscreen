@@ -43,8 +43,8 @@
     </release>
     <release version="0.53.0" date="2026-12-17">
       <description>
-        <p>The desktop host GUI now matches the latest design: a custom More menu with View, Window and Language submenus, a left-controls title bar option, the updated USB icon and active-screen details, and refreshed English/Arabic copy.</p>
-        <p>More &gt; Window adds Use System Window Frame for tiling managers such as Krohnkite, removing the custom shadow margin and using the desktop decoration, plus Window Controls on Left with automatic KDE/GNOME button-side detection. The native frame is selected automatically when a tiling window manager or KDE tiling script is detected, and both options are saved in gui.json and apply immediately.</p>
+        <p>The desktop host GUI now matches the latest design: a custom More menu with View, Window and Language submenus, the updated USB icon and active-screen details, and refreshed English/Arabic copy.</p>
+        <p>More &gt; Window adds Use System Window Frame for tiling managers such as Krohnkite, removing the custom shadow margin and using the desktop decoration, The native frame is selected automatically when a tiling window manager or KDE tiling script is detected, and the option is saved in gui.json and applies immediately. Window controls stay on the right in LTR and mirror to the left in RTL.</p>
         <p>EVDI frame capture is now paced to the requested refresh rate instead of grabbing frames in a tight loop, eliminating the ~333 fps CPU spike and sluggishness seen with EVDI hosts at 30 fps.</p>
       </description>
       <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.53.0</url>

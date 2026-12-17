@@ -47,7 +47,6 @@ private:
     QList<MoreMenuItem> buildMoreMenuItems();
     void applyWindowMode(bool recreate);
     void setUseSystemFrame(bool enabled);
-    void setControlsOnLeft(bool enabled);
     void createStatusBar();
     void connectSignals();
     void retranslate();
@@ -130,7 +129,6 @@ private:
     bool m_trayNotice = false;
     bool m_maximized = false;
     bool m_useSystemFrame = false;
-    bool m_controlsOnLeft = false;
     QString m_url;
     QString m_qrUrl;
     QString m_updateVersion;

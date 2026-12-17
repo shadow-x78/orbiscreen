@@ -34,6 +34,8 @@ enum class Glyph {
     Download,
     More,
     Chevron,
+    ChevronRight,
+    ChevronLeft,
     Chip,
     Pen,
     Touch,
@@ -43,6 +45,17 @@ enum class Glyph {
     Maximize,
     Restore,
     CloseWindow,
+    Results,
+    Guide,
+    Mirror,
+    MenuStop,
+    MenuRestart,
+    MenuRefresh,
+    MenuDashboard,
+    MenuUpdates,
+    MenuAbout,
+    MenuQuit,
+    MenuCheck,
     Count,
 };
 
@@ -131,12 +144,12 @@ constexpr int navHeight = 62;
 constexpr int navInset = 4;
 constexpr int tabHeight = 34;
 constexpr int controlHeight = 36;
-constexpr int smallControlHeight = 32;
+constexpr int smallControlHeight = 36;
 constexpr int iconButtonSize = 36;
 constexpr int iconTileSize = 32;
 constexpr int statusBarHeight = 32;
 constexpr int qrTileSize = 152;
-constexpr int badgeSize = 24;
+constexpr int badgeSize = 28;
 constexpr int breakpointTwoColumns = 900;
 constexpr int cardPadding = 20;
 constexpr int shadowMargin = 32;
@@ -169,6 +182,8 @@ QColor statusColor(const QString &kind);
 
 int fontPixelSize(FontRole role);
 QFont font(FontRole role);
+QFont latinFont(int pixelSize, bool medium = false);
+QFont arabicFont(int pixelSize, bool medium = false);
 QFont tabular(const QFont &base);
 QFont mono(int pixelSize = 12, bool medium = false);
 QIcon glyph(Glyph glyph);

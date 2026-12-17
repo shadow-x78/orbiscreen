@@ -5,6 +5,7 @@
 #include "theme.h"
 
 #include <QFocusEvent>
+#include <QGraphicsDropShadowEffect>
 #include <QFontMetricsF>
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -16,6 +17,8 @@ namespace {
 
 constexpr qreal kPanelWidth = 272.0;
 constexpr qreal kPanelPadding = 6.0;
+constexpr qreal kPanelBorder = 1.0;
+constexpr qreal kPanelInset = kPanelPadding + kPanelBorder;
 constexpr qreal kRowHeight = 36.0;
 constexpr qreal kSeparatorHeight = 13.0;
 constexpr qreal kPanelRadius = 12.0;
@@ -23,24 +26,17 @@ constexpr qreal kRowRadius = 8.0;
 constexpr qreal kGap = 4.0;
 constexpr qreal kAnchorDrop = 6.0;
 
-QColor popupShadowColor()
+bool containsArabic(const QString &text)
 {
-    return Theme::colors().dark ? QColor(0, 0, 0, 96) : QColor(0x0B, 0x1B, 0x3A, 0x1F);
+    for (const QChar ch : text) {
+        if (ch.unicode() >= 0x0600 && ch.unicode() <= 0x06FF) return true;
+    }
+    return false;
 }
 
-void drawShadow(QPainter &painter, const QRectF &rect)
+QFont labelFontFor(const QString &text)
 {
-    const QColor base = popupShadowColor();
-    for (int i = 8; i >= 1; --i) {
-        QColor color = base;
-        color.setAlphaF(qBound<qreal>(0.0, base.alphaF() * 0.12 * (1.0 - qreal(i) / 14.0), 1.0));
-        QPainterPath path;
-        path.addRoundedRect(
-            rect.adjusted(-i * 0.6, -i * 0.35 + kAnchorDrop * 0.35,
-                          i * 0.6, i * 0.35 + kAnchorDrop * 0.65),
-            kPanelRadius + i * 0.6, kPanelRadius + i * 0.6);
-        painter.fillPath(path, color);
-    }
+    return containsArabic(text) ? Theme::arabicFont(13) : Theme::latinFont(14);
 }
 
 }
@@ -52,6 +48,11 @@ MoreMenuOverlay::MoreMenuOverlay(QWidget *parent)
     setAttribute(Qt::WA_TranslucentBackground, true);
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
+    auto *shadow = new QGraphicsDropShadowEffect(this);
+    shadow->setBlurRadius(20.0);
+    shadow->setOffset(0.0, 6.0);
+    shadow->setColor(QColor(0x0B, 0x1B, 0x3A, 0x1F));
+    setGraphicsEffect(shadow);
     hide();
     m_anim = new QVariantAnimation(this);
     m_anim->setDuration(120);
@@ -71,7 +72,7 @@ void MoreMenuOverlay::openMenu(const QList<MoreMenuItem> &items, QWidget *anchor
     m_open = true;
     m_openSubmenu = -1;
     m_hoveredSub = -1;
-    m_hovered = firstSelectable(0, 1);
+    m_hovered = -1;
     if (parentWidget()) setGeometry(parentWidget()->rect());
     computeGeometry();
     show();
@@ -128,7 +129,7 @@ void MoreMenuOverlay::computeGeometry()
     if (!m_anchor || !parentWidget() || !parentWidget()->isAncestorOf(m_anchor)) return;
     const QPoint anchorTopLeft = m_anchor->mapTo(parentWidget(), QPoint(0, 0)) - pos();
     const QRectF anchor(anchorTopLeft, QSizeF(m_anchor->width(), m_anchor->height()));
-    qreal totalHeight = kPanelPadding * 2.0;
+    qreal totalHeight = kPanelInset * 2.0;
     for (const MoreMenuItem &item : m_items) totalHeight += itemHeight(item);
     const bool rtl = layoutDirection() == Qt::RightToLeft;
     qreal x = rtl ? anchor.left() : anchor.right() - kPanelWidth;
@@ -139,33 +140,23 @@ void MoreMenuOverlay::computeGeometry()
     m_submenu = QRectF();
     if (m_openSubmenu >= 0 && m_openSubmenu < m_items.size()
         && m_items.at(m_openSubmenu).kind == MoreMenuItem::Kind::Submenu) {
+        const MoreMenuItem &menu = m_items.at(m_openSubmenu);
         const QRectF parentRow = itemRect(m_panel, m_openSubmenu);
-        qreal subHeight = kPanelPadding * 2.0;
-        for (const MoreMenuItem &child : m_items.at(m_openSubmenu).children) {
-            subHeight += itemHeight(child);
-        }
-        qreal sx = rtl ? m_panel.right() + kGap : m_panel.left() - kGap - kPanelWidth;
-        sx = qBound<qreal>(0.0, sx, width() - kPanelWidth);
-        qreal sy = parentRow.top() - kPanelPadding;
+        const qreal subWidth = menu.menuWidth > 0.0 ? menu.menuWidth : kPanelWidth;
+        qreal subHeight = kPanelInset * 2.0;
+        for (const MoreMenuItem &child : menu.children) subHeight += itemHeight(child);
+        qreal sx = rtl ? m_panel.right() + kGap : m_panel.left() - kGap - subWidth;
+        sx = qBound<qreal>(0.0, sx, width() - subWidth);
+        qreal sy = parentRow.top() - kPanelInset;
         if (sy < 0.0) sy = 0.0;
         if (sy + subHeight > height()) sy = qMax<qreal>(0.0, height() - subHeight);
-        m_submenu = QRectF(sx, sy, kPanelWidth, subHeight);
+        m_submenu = QRectF(sx, sy, subWidth, subHeight);
     }
-}
-
-QRectF MoreMenuOverlay::panelRect() const
-{
-    return m_panel;
-}
-
-QRectF MoreMenuOverlay::submenuRect() const
-{
-    return m_submenu;
 }
 
 QRectF MoreMenuOverlay::itemRect(const QRectF &panel, int index) const
 {
-    qreal y = panel.top() + kPanelPadding;
+    qreal y = panel.top() + kPanelInset;
     const QList<MoreMenuItem> *list = &m_items;
     if (panel == m_submenu && m_openSubmenu >= 0 && m_openSubmenu < m_items.size()) {
         list = &m_items.at(m_openSubmenu).children;
@@ -173,7 +164,7 @@ QRectF MoreMenuOverlay::itemRect(const QRectF &panel, int index) const
     for (int i = 0; i < index && i < list->size(); ++i) {
         y += itemHeight(list->at(i));
     }
-    return QRectF(panel.left() + kPanelPadding, y, kPanelWidth - kPanelPadding * 2.0,
+    return QRectF(panel.left() + kPanelInset, y, panel.width() - kPanelInset * 2.0,
                   list->value(index).kind == MoreMenuItem::Kind::Separator
                       ? kSeparatorHeight
                       : kRowHeight);
@@ -340,6 +331,19 @@ void MoreMenuOverlay::keyPressEvent(QKeyEvent *event)
                 }
                 next += step;
             }
+        } else if (m_openSubmenu >= 0 && m_hoveredSub < 0) {
+            const int count = m_items.at(m_openSubmenu).children.size();
+            int next = step > 0 ? 0 : count - 1;
+            for (int guard = 0; guard < count; ++guard) {
+                if (next < 0) next = count - 1;
+                if (next >= count) next = 0;
+                if (m_items.at(m_openSubmenu).children.at(next).kind
+                    != MoreMenuItem::Kind::Separator) {
+                    m_hoveredSub = next;
+                    break;
+                }
+                next += step;
+            }
         } else {
             m_hovered = firstSelectable(m_hovered + step, step);
         }
@@ -355,9 +359,7 @@ void MoreMenuOverlay::keyPressEvent(QKeyEvent *event)
             if (m_hovered >= 0
                 && m_items.at(m_hovered).kind == MoreMenuItem::Kind::Submenu) {
                 openSubmenu(m_hovered);
-                m_hoveredSub = m_items.at(m_hovered).children.isEmpty()
-                    ? -1
-                    : 0;
+                m_hoveredSub = -1;
             }
         } else if (m_openSubmenu >= 0) {
             if (m_hoveredSub >= 0) {
@@ -375,6 +377,17 @@ void MoreMenuOverlay::keyPressEvent(QKeyEvent *event)
     case Qt::Key_Space:
         if (m_openSubmenu >= 0 && m_hoveredSub >= 0) {
             activate(m_openSubmenu, m_hoveredSub);
+        } else if (m_openSubmenu >= 0 && m_hovered >= m_openSubmenu) {
+            const int count = m_items.at(m_openSubmenu).children.size();
+            int first = -1;
+            for (int i = 0; i < count; ++i) {
+                if (m_items.at(m_openSubmenu).children.at(i).kind
+                    != MoreMenuItem::Kind::Separator) {
+                    first = i;
+                    break;
+                }
+            }
+            if (first >= 0) activate(m_openSubmenu, first);
         } else if (m_hovered >= 0) {
             activate(m_hovered, -1);
         }
@@ -404,29 +417,20 @@ void MoreMenuOverlay::drawPanel(QPainter &painter, const QRectF &panel,
     Q_UNUSED(openSubmenuIndex);
     const Theme::Colors &c = Theme::colors();
     const bool rtl = layoutDirection() == Qt::RightToLeft;
-    drawShadow(painter, panel);
     QPainterPath panelPath;
-    panelPath.addRoundedRect(panel, kPanelRadius, kPanelRadius);
+    panelPath.addRoundedRect(panel.adjusted(0.5, 0.5, -0.5, -0.5),
+                             kPanelRadius, kPanelRadius);
     painter.fillPath(panelPath, c.surface);
     painter.setPen(QPen(c.border, 1.0));
     painter.setBrush(Qt::NoBrush);
     painter.drawPath(panelPath);
 
-    auto fontForItem = [&]() {
-        QFont f = Theme::font(Theme::FontRole::Body);
-        if (I18n::instance().lang() == Lang::Ar) f.setPixelSize(13);
-        return f;
-    };
-    const QFont labelFont = fontForItem();
-    const QFont shortcutFont = Theme::font(Theme::FontRole::BodySmall);
-
-    qreal y = panel.top() + kPanelPadding;
+    const QFont shortcutFont = Theme::latinFont(12);
+    qreal y = panel.top() + kPanelInset;
     for (int i = 0; i < items.size(); ++i) {
         const MoreMenuItem &item = items.at(i);
-        const qreal height = item.kind == MoreMenuItem::Kind::Separator
-            ? kSeparatorHeight
-            : kRowHeight;
-        const QRectF row(panel.left() + kPanelPadding, y, kPanelWidth - kPanelPadding * 2.0,
+        const qreal height = itemHeight(item);
+        const QRectF row(panel.left() + kPanelInset, y, panel.width() - kPanelInset * 2.0,
                          height);
         y += height;
         if (item.kind == MoreMenuItem::Kind::Separator) {
@@ -436,10 +440,12 @@ void MoreMenuOverlay::drawPanel(QPainter &painter, const QRectF &panel,
             continue;
         }
         const bool isOpenParent = i == m_openSubmenu && item.kind == MoreMenuItem::Kind::Submenu;
-        if (i == hovered || isOpenParent) {
+        const bool highlight = item.active || isOpenParent || i == hovered;
+        if (highlight) {
             QPainterPath rowPath;
             rowPath.addRoundedRect(row, kRowRadius, kRowRadius);
-            painter.fillPath(rowPath, isOpenParent ? c.accentSoft : c.surfaceHover);
+            painter.fillPath(rowPath, (item.active || isOpenParent) ? c.accentSoft
+                                                                     : c.surfaceHover);
         }
         const QColor foreground = c.text;
         const QColor chevronColor = isOpenParent ? c.accent : c.muted;
@@ -457,8 +463,8 @@ void MoreMenuOverlay::drawPanel(QPainter &painter, const QRectF &panel,
                 painter.fillPath(boxPath, c.accent);
                 painter.setPen(QPen(c.accent, 1.0));
                 painter.drawPath(boxPath);
-                Theme::paintGlyph(&painter, Theme::Glyph::CheckMark,
-                                  box.adjusted(1.0, 1.0, -1.0, -1.0), c.accentText);
+                Theme::paintGlyph(&painter, Theme::Glyph::MenuCheck,
+                                  box.adjusted(2.0, 2.0, -2.0, -2.0), c.accentText);
             } else {
                 painter.setPen(QPen(c.borderStrong, 1.5));
                 painter.setBrush(Qt::NoBrush);
@@ -474,15 +480,14 @@ void MoreMenuOverlay::drawPanel(QPainter &painter, const QRectF &panel,
             else textLeft += iconSlot + gap;
         }
 
-        QFont f = labelFont;
-        painter.setFont(f);
-        const QFontMetricsF fm(f);
+        const QFont lf = labelFontFor(item.text);
+        painter.setFont(lf);
+        const QFontMetricsF fm(lf);
         qreal reservedRight = 0.0;
         if (item.kind == MoreMenuItem::Kind::Submenu) {
-            reservedRight = iconSlot + gap;
+            reservedRight = 16.0;
         } else if (!item.shortcut.isEmpty()) {
-            QFont sf = shortcutFont;
-            const QFontMetricsF sfm(sf);
+            const QFontMetricsF sfm(shortcutFont);
             reservedRight = sfm.horizontalAdvance(item.shortcut);
         }
         if (rtl) textLeft += reservedRight;
@@ -495,22 +500,17 @@ void MoreMenuOverlay::drawPanel(QPainter &painter, const QRectF &panel,
                          (rtl ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter, elided);
 
         if (item.kind == MoreMenuItem::Kind::Submenu) {
-            const qreal chevronSize = 16.0;
-            const qreal cx = rtl ? row.left() + pad : row.right() - pad - chevronSize;
-            const QRectF chevronRect(cx, row.center().y() - chevronSize / 2.0,
-                                     chevronSize, chevronSize);
-            painter.save();
-            painter.translate(chevronRect.center());
-            painter.rotate(rtl ? 90.0 : -90.0);
-            Theme::paintGlyph(&painter, Theme::Glyph::Chevron,
-                              QRectF(-chevronSize / 2.0, -chevronSize / 2.0,
-                                     chevronSize, chevronSize),
-                              chevronColor);
-            painter.restore();
+            const qreal chevronWidth = 6.0;
+            const qreal chevronHeight = 13.0;
+            const qreal cx = rtl ? row.left() + pad : row.right() - pad - chevronWidth;
+            const QRectF chevronRect(cx, row.center().y() - chevronHeight / 2.0,
+                                     chevronWidth, chevronHeight);
+            Theme::paintGlyph(&painter, rtl ? Theme::Glyph::ChevronLeft
+                                            : Theme::Glyph::ChevronRight,
+                              chevronRect, chevronColor);
         } else if (!item.shortcut.isEmpty()) {
-            QFont sf = shortcutFont;
-            painter.setFont(sf);
-            const QFontMetricsF sfm(sf);
+            painter.setFont(shortcutFont);
+            const QFontMetricsF sfm(shortcutFont);
             const qreal width = sfm.horizontalAdvance(item.shortcut);
             painter.setPen(c.muted);
             const QRectF shortcutRect(rtl ? row.left() + pad : row.right() - pad - width,

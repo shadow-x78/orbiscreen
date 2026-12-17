@@ -23,7 +23,7 @@ QFrame *insetPanel(QWidget *parent)
     panel->setFrameShape(QFrame::NoFrame);
     panel->setAttribute(Qt::WA_StyledBackground, true);
     panel->setStyleSheet(QStringLiteral(
-        "QFrame#InsetPanel { background: %1; border: 1px solid %2; border-radius: 12px; }")
+        "QFrame#InsetPanel { background: %1; border: 1px solid %2; border-radius: 14px; }")
         .arg(Theme::colors().surfaceAlt.name(), Theme::colors().border.name()));
     return panel;
 }
@@ -56,11 +56,13 @@ DoctorPage::DoctorPage(QWidget *parent)
     auto *grid = new UiKit::ResponsiveColumns(2, scroll);
     grid->setGap(Theme::Metrics::gridGap);
 
-    m_resultsCard = UiKit::card(Theme::Glyph::Dashboard, t("doctorResults"), grid);
+    m_resultsCard = UiKit::card(Theme::Glyph::Results, t("doctorResults"), grid);
     m_scan = UiKit::button(t("scan"), Theme::Glyph::Refresh, QStringLiteral("primary"));
     m_scan->setSmall(true);
     m_fix = UiKit::button(t("autoFix"), Theme::Glyph::CheckMark, QStringLiteral("secondary"));
     m_fix->setSmall(true);
+    m_resultsCard->setSpacing(14);
+    m_resultsCard->setMinimumHeight(362);
     m_resultsCard->addHeaderWidget(m_scan);
     m_resultsCard->addHeaderWidget(m_fix);
 
@@ -69,7 +71,7 @@ DoctorPage::DoctorPage(QWidget *parent)
     m_resultsCard->body()->addWidget(m_progress);
 
     m_emptyPanel = insetPanel(m_resultsCard);
-    m_emptyPanel->setMinimumHeight(118);
+    m_emptyPanel->setMinimumHeight(124);
     auto *emptyLayout = new QVBoxLayout(m_emptyPanel);
     emptyLayout->setContentsMargins(16, 20, 16, 20);
     emptyLayout->setSpacing(8);
@@ -86,35 +88,31 @@ DoctorPage::DoctorPage(QWidget *parent)
     m_rowsHost = new QWidget(m_resultsCard);
     auto *rowsLayout = new QVBoxLayout(m_rowsHost);
     rowsLayout->setContentsMargins(0, 0, 0, 0);
-    rowsLayout->setSpacing(0);
+    rowsLayout->setSpacing(6);
     const char *rowKeys[6] = {"docCompositor", "docBackend", "docUinput",
                               "docEncoder", "portsTitle", "docUsb"};
     for (int index = 0; index < 6; ++index) {
-        if (index > 0) {
-            auto *divider = new QFrame(m_rowsHost);
-            divider->setFixedHeight(1);
-            divider->setStyleSheet(QStringLiteral("background: %1; border: none;")
-                                       .arg(Theme::colors().border.name()));
-            rowsLayout->addWidget(divider);
-            m_dividers.append(divider);
-        }
-        auto *row = new QWidget(m_rowsHost);
-        row->setMinimumHeight(40);
+        auto *row = new QFrame(m_rowsHost);
+        row->setFixedHeight(40);
+        row->setStyleSheet(QStringLiteral("QFrame { background: %1; border: none; }")
+                               .arg(Theme::colors().surfaceAlt.name()));
         auto *line = new QHBoxLayout(row);
-        line->setContentsMargins(0, 7, 0, 7);
+        line->setContentsMargins(12, 6, 12, 6);
         line->setSpacing(10);
-        m_rowIcons[index] = new UiKit::IconTile(Theme::Glyph::CheckMark, Theme::Tone::Success,
-                                                24, row);
+        m_rowIcons[index] = new UiKit::IconTile(Theme::Glyph::Check, Theme::Tone::Success,
+                                                28, row);
         line->addWidget(m_rowIcons[index], 0, Qt::AlignVCenter);
         m_rowTitles[index] = UiKit::label(t(rowKeys[index]), QStringLiteral("Small"));
+        QFont titleFont = Theme::latinFont(13);
+        titleFont.setWeight(QFont::Medium);
         m_rowTitles[index]->setProperty("themeFont", int(Theme::FontRole::BodySmall));
-        m_rowTitles[index]->setFont(Theme::font(Theme::FontRole::BodySmall));
+        m_rowTitles[index]->setFont(titleFont);
         line->addWidget(m_rowTitles[index], 0, Qt::AlignVCenter);
         line->addStretch(1);
-        m_rowValues[index] = UiKit::label(QString(), QStringLiteral("Value"), true);
+        m_rowValues[index] = UiKit::label(QString(), QStringLiteral("Value"), false);
         m_rowValues[index]->setProperty("themeFont", int(Theme::FontRole::BodySmall));
         m_rowValues[index]->setAlignment(Qt::AlignTrailing | Qt::AlignVCenter);
-        m_rowValues[index]->setFont(Theme::tabular(Theme::font(Theme::FontRole::BodySmall)));
+        m_rowValues[index]->setFont(Theme::tabular(Theme::latinFont(12)));
         line->addWidget(m_rowValues[index], 1, Qt::AlignVCenter);
         rowsLayout->addWidget(row);
         m_rows.append(row);
@@ -122,13 +120,16 @@ DoctorPage::DoctorPage(QWidget *parent)
     rowsLayout->addStretch(1);
     m_resultsCard->body()->addWidget(m_rowsHost);
 
-    m_notesCard = UiKit::card(Theme::Glyph::Info, t("docTipTitle"), grid);
+    m_notesCard = UiKit::card(Theme::Glyph::Guide, t("docTipTitle"), grid);
+    m_notesCard->setSpacing(14);
+    m_notesCard->setMinimumHeight(148);
     m_notesText = UiKit::label(QString(), QStringLiteral("Muted"), true);
+    m_notesText->setFont(Theme::latinFont(13));
     m_notesCard->body()->addWidget(m_notesText);
     m_notesCard->body()->addStretch(1);
 
-    grid->addWidget(m_resultsCard, 2);
-    grid->addWidget(m_notesCard, 1);
+    grid->addWidget(m_resultsCard, 41);
+    grid->addWidget(m_notesCard, 20);
     layout->addWidget(grid);
     layout->addStretch(1);
     outer->addWidget(scroll);
@@ -183,6 +184,7 @@ void DoctorPage::applyReport()
     m_notesText->setText(notesText());
     m_emptyPanel->setVisible(!m_hasReport);
     m_rowsHost->setVisible(m_hasReport);
+    m_resultsCard->setMinimumHeight(!m_hasReport ? 216 : 362);
     if (!m_hasReport) {
         return;
     }
@@ -309,6 +311,9 @@ void DoctorPage::setBusy(bool scanning, bool fixing)
     m_fix->setText(fixing ? t("fixing") : t("autoFix"));
     m_progress->setVisible(busy);
     m_progress->setRunning(busy);
+    if (m_resultsCard) {
+        m_resultsCard->setMinimumHeight(!m_hasReport ? 216 : (busy ? 380 : 362));
+    }
     if (m_rowsHost && m_rowsHost->isVisible()) {
         UiKit::setWidgetOpacity(m_rowsHost, busy ? 0.45 : 1.0, 160);
     }

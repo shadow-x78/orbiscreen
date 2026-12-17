@@ -46,7 +46,7 @@ QFrame *insetPanel(QWidget *parent)
     panel->setFrameShape(QFrame::NoFrame);
     panel->setAttribute(Qt::WA_StyledBackground, true);
     panel->setStyleSheet(QStringLiteral(
-        "QFrame#InsetPanel { background: %1; border: 1px solid %2; border-radius: 12px; }")
+        "QFrame#InsetPanel { background: %1; border: 1px solid %2; border-radius: 14px; }")
         .arg(Theme::colors().surfaceAlt.name(), Theme::colors().border.name()));
     return panel;
 }
@@ -75,7 +75,7 @@ QLabel *profilePill(const QString &text, Theme::Tone tone, bool neutral = false)
     label->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     label->setFont(Theme::font(Theme::FontRole::Caption));
     label->setStyleSheet(QStringLiteral(
-        "QLabel { color: %1; background: %2; border: 1px solid %3; border-radius: 10px; "
+        "QLabel { color: %1; background: %2; border: 1px solid %3; border-radius: 999px; "
         "padding: 2px 8px; font-weight: 600; }")
         .arg(foreground.name(), background.name(), border.name()));
     return label;
@@ -115,6 +115,8 @@ DisplayPage::DisplayPage(QWidget *parent)
     rightLayout->setSpacing(Theme::Metrics::gridGap);
 
     m_geometryCard = UiKit::card(Theme::Glyph::Monitor, t("resGroup"), leftColumn);
+    m_geometryCard->setSpacing(14);
+    m_geometryCard->setMinimumHeight(146);
     auto *geometryRow = new QHBoxLayout;
     geometryRow->setContentsMargins(0, 0, 0, 0);
     geometryRow->setSpacing(12);
@@ -148,6 +150,8 @@ DisplayPage::DisplayPage(QWidget *parent)
     leftLayout->addWidget(m_geometryCard);
 
     m_inputCard = UiKit::card(Theme::Glyph::Touch, t("inputGroup"), leftColumn);
+    m_inputCard->setSpacing(14);
+    m_inputCard->setMinimumHeight(170);
     auto *inputRow = new QHBoxLayout;
     inputRow->setContentsMargins(0, 0, 0, 0);
     inputRow->setSpacing(12);
@@ -183,6 +187,8 @@ DisplayPage::DisplayPage(QWidget *parent)
     leftLayout->addStretch(1);
 
     m_encoderCard = UiKit::card(Theme::Glyph::Chip, t("encoder"), rightColumn);
+    m_encoderCard->setSpacing(14);
+    m_encoderCard->setMinimumHeight(132);
     auto *encoderPanel = insetPanel(m_encoderCard);
     auto *encoderLayout = new QHBoxLayout(encoderPanel);
     encoderLayout->setContentsMargins(12, 10, 12, 10);
@@ -197,6 +203,8 @@ DisplayPage::DisplayPage(QWidget *parent)
     rightLayout->addWidget(m_encoderCard);
 
     m_systemCard = UiKit::card(Theme::Glyph::Login, t("systemGroup"), rightColumn);
+    m_systemCard->setSpacing(14);
+    m_systemCard->setMinimumHeight(154);
     auto *systemRow = new QHBoxLayout;
     systemRow->setContentsMargins(0, 0, 0, 0);
     systemRow->setSpacing(12);
@@ -215,11 +223,12 @@ DisplayPage::DisplayPage(QWidget *parent)
     rightLayout->addWidget(m_systemCard);
     rightLayout->addStretch(1);
 
-    grid->addWidget(leftColumn, 584);
-    grid->addWidget(rightColumn, 392);
+    grid->addWidget(leftColumn, 151);
+    grid->addWidget(rightColumn, 93);
     layout->addWidget(grid);
 
     m_profilesCard = UiKit::card(Theme::Glyph::Layers, t("profilesTitle"), scroll);
+    m_profilesCard->setMinimumHeight(136);
     m_newProfile = UiKit::button(t("profileNew"), Theme::Glyph::Count,
                                  QStringLiteral("primary"));
     m_newProfile->setSmall(true);
@@ -356,7 +365,7 @@ void DisplayPage::renderProfiles()
         auto *line = new QHBoxLayout(row);
         line->setContentsMargins(12, 6, 12, 6);
         line->setSpacing(8);
-        auto *icon = new UiKit::IconTile(mirror ? Theme::Glyph::Copy : Theme::Glyph::Monitor,
+        auto *icon = new UiKit::IconTile(mirror ? Theme::Glyph::Mirror : Theme::Glyph::Monitor,
                                          mirror ? Theme::Tone::Warning : Theme::Tone::Accent,
                                          Theme::Metrics::iconTileSize, row);
         line->addWidget(icon, 0, Qt::AlignVCenter);

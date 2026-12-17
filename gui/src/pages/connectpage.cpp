@@ -43,7 +43,7 @@ QFrame *insetRow(QWidget *parent)
     row->setFrameShape(QFrame::NoFrame);
     row->setAttribute(Qt::WA_StyledBackground, true);
     row->setStyleSheet(QStringLiteral(
-        "QFrame#InsetRow { background: %1; border: 1px solid %2; border-radius: 12px; }")
+        "QFrame#InsetRow { background: %1; border: 1px solid %2; border-radius: 14px; }")
         .arg(Theme::colors().surfaceAlt.name(), Theme::colors().border.name()));
     return row;
 }
@@ -87,15 +87,17 @@ ConnectPage::ConnectPage(QWidget *parent)
     auto *leftColumn = new QWidget(grid);
     auto *leftLayout = new QVBoxLayout(leftColumn);
     leftLayout->setContentsMargins(0, 0, 0, 0);
-    leftLayout->setSpacing(Theme::Metrics::gridGap);
+    leftLayout->setSpacing(12);
 
     auto *rightColumn = new QWidget(grid);
     auto *rightLayout = new QVBoxLayout(rightColumn);
     rightLayout->setContentsMargins(0, 0, 0, 0);
-    rightLayout->setSpacing(Theme::Metrics::gridGap);
+    rightLayout->setSpacing(16);
 
     m_wifiCard = UiKit::card(Theme::Glyph::Wifi, t("modeWifi"), leftColumn);
     m_wifiCard->setIconTone(Theme::Tone::Accent);
+    m_wifiCard->setSpacing(14);
+    m_wifiCard->setMinimumHeight(240);
     auto *wifiRow = new QHBoxLayout;
     wifiRow->setContentsMargins(0, 0, 0, 0);
     wifiRow->setSpacing(20);
@@ -139,6 +141,7 @@ ConnectPage::ConnectPage(QWidget *parent)
     leftLayout->addWidget(m_wifiCard);
 
     m_screensCard = UiKit::card(Theme::Glyph::Monitor, t("screensTitle"), leftColumn);
+    m_screensCard->setMinimumHeight(156);
     m_newScreen = UiKit::button(t("newScreen"), Theme::Glyph::ExternalLink,
                                 QStringLiteral("primary"));
     m_newScreen->setSmall(true);
@@ -158,6 +161,7 @@ ConnectPage::ConnectPage(QWidget *parent)
 
     m_usbCard = UiKit::card(Theme::Glyph::Usb, t("usbTitle"), rightColumn);
     m_usbCard->setIconTone(Theme::Tone::Success);
+    m_usbCard->setMinimumHeight(210);
     auto *usbStateRow = new QHBoxLayout;
     usbStateRow->setContentsMargins(0, 0, 0, 0);
     usbStateRow->setSpacing(8);
@@ -180,6 +184,7 @@ ConnectPage::ConnectPage(QWidget *parent)
     rightLayout->addWidget(m_usbCard);
 
     m_pairingCard = UiKit::card(Theme::Glyph::Login, t("pairingTitle"), rightColumn);
+    m_pairingCard->setMinimumHeight(108);
     m_refreshPairings = UiKit::button(t("refresh"), Theme::Glyph::Refresh,
                                       QStringLiteral("ghost"));
     m_refreshPairings->setSmall(true);
@@ -191,17 +196,23 @@ ConnectPage::ConnectPage(QWidget *parent)
     rightLayout->addWidget(m_pairingCard);
     rightLayout->addStretch(1);
 
-    grid->addWidget(leftColumn, 584);
-    grid->addWidget(rightColumn, 392);
+    grid->addWidget(leftColumn, 604);
+    grid->addWidget(rightColumn, 372);
     layout->addWidget(grid);
 
-    m_guideCard = UiKit::card(Theme::Glyph::Info, t("gettingStarted"), scroll);
+    m_guideCard = UiKit::card(Theme::Glyph::Guide, t("gettingStarted"), scroll);
     m_guideCard->setIconTone(Theme::Tone::Accent);
+    m_guideCard->setPadding(16);
+    m_guideCard->setFixedHeight(70);
+    m_guideCard->setSpacing(16);
+    m_guideCard->setHeaderStretch(false);
     m_guideCard->body()->setSpacing(0);
     m_guideCard->addHeaderWidget(UiKit::separator(true));
     const char *guideKeys[3] = {"guide1", "guide2", "guide3"};
     for (int index = 0; index < 3; ++index) {
         auto *step = new QWidget(m_guideCard);
+        step->setMinimumHeight(28);
+        step->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         auto *stepLayout = new QHBoxLayout(step);
         stepLayout->setContentsMargins(0, 0, 0, 0);
         stepLayout->setSpacing(8);
@@ -212,7 +223,7 @@ ConnectPage::ConnectPage(QWidget *parent)
         m_guide[index] = text;
         stepLayout->addWidget(badge, 0, Qt::AlignVCenter);
         stepLayout->addWidget(text, 1, Qt::AlignVCenter);
-        m_guideCard->addHeaderWidget(step);
+        m_guideCard->addHeaderWidget(step, 1);
     }
     layout->addWidget(m_guideCard);
     layout->addStretch(1);

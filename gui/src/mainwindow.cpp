@@ -315,14 +315,6 @@ public:
         rebuildLayout();
     }
 
-    void setControlsOnLeft(bool onLeft)
-    {
-        if (m_controlsOnLeft == onLeft) return;
-        m_controlsOnLeft = onLeft;
-        rebuildLayout();
-        update();
-    }
-
     void rebuildLayout()
     {
         while (QLayoutItem *item = m_layout->takeAt(0)) {
@@ -334,25 +326,17 @@ public:
             m_layout->addWidget(widget, 0, alignment);
         };
         const bool rtl = QApplication::layoutDirection() == Qt::RightToLeft;
-        const bool left = m_controlsOnLeft || rtl;
-        if (left) {
+        if (rtl) {
             add(m_minimize, Qt::AlignVCenter);
             m_layout->addSpacing(6);
             add(m_maximize, Qt::AlignVCenter);
             m_layout->addSpacing(6);
             add(m_close, Qt::AlignVCenter);
-            if (rtl) {
-                m_layout->addStretch(1);
-                add(m_title, Qt::AlignVCenter);
-                m_layout->addSpacing(6);
-                add(m_logo, Qt::AlignVCenter);
-            } else {
-                m_layout->addSpacing(12);
-                add(m_logo, Qt::AlignVCenter);
-                m_layout->addSpacing(6);
-                add(m_title, Qt::AlignVCenter);
-                m_layout->addStretch(1);
-            }
+            m_layout->addSpacing(12);
+            add(m_logo, Qt::AlignVCenter);
+            m_layout->addSpacing(6);
+            add(m_title, Qt::AlignVCenter);
+            m_layout->addStretch(1);
         } else {
             add(m_logo, Qt::AlignVCenter);
             m_layout->addSpacing(6);
@@ -397,7 +381,7 @@ protected:
     void changeEvent(QEvent *event) override
     {
         QWidget::changeEvent(event);
-        if (event->type() == QEvent::LayoutDirectionChange) {
+        if (event->type() == QEvent::LayoutDirectionChange && m_layout) {
             rebuildLayout();
         }
     }
@@ -473,7 +457,6 @@ private:
     TitleButton *m_minimize = nullptr;
     TitleButton *m_maximize = nullptr;
     TitleButton *m_close = nullptr;
-    bool m_controlsOnLeft = false;
     std::function<void()> m_onMinimize;
     std::function<void()> m_onToggleMaximize;
     std::function<void()> m_onClose;
@@ -677,8 +660,6 @@ void MainWindow::buildUi()
 {
     m_useSystemFrame = GuiConfig::optionalBool(QStringLiteral("use_system_window_frame"))
                            .value_or(GuiConfig::systemUsesTiling());
-    m_controlsOnLeft = GuiConfig::optionalBool(QStringLiteral("window_controls_on_left"))
-                           .value_or(GuiConfig::systemWindowControlsOnLeft());
     setWindowTitle(QStringLiteral("Orbiscreen"));
     setWindowFlags(m_useSystemFrame ? Qt::Window
                                     : (Qt::Window | Qt::FramelessWindowHint));
@@ -704,7 +685,6 @@ void MainWindow::buildUi()
     surfaceLayout->setSpacing(0);
 
     m_titleBar = new TitleBar(m_surface);
-    m_titleBar->setControlsOnLeft(m_controlsOnLeft);
     m_titleBar->setVisible(!m_useSystemFrame);
     m_titleBar->setCallbacks(
         [this]() { showMinimized(); },
@@ -900,25 +880,35 @@ QList<MoreMenuItem> MainWindow::buildMoreMenuItems()
     };
 
     addAction(m_startStop->text(),
-              m_status.report.running ? Theme::Glyph::Stop : Theme::Glyph::Play,
+              m_status.report.running ? Theme::Glyph::MenuStop : Theme::Glyph::Play,
               QString(),
               [this]() { m_startStop->trigger(); });
-    addAction(m_restart->text(), Theme::Glyph::Restart, QString(),
+    addAction(m_restart->text(), Theme::Glyph::MenuRestart, QString(),
               [this]() { m_restart->trigger(); });
-    addAction(m_refresh->text(), Theme::Glyph::Refresh, QStringLiteral("F5"),
+    addAction(m_refresh->text(), Theme::Glyph::MenuRefresh, QStringLiteral("F5"),
               [this]() { m_refresh->trigger(); });
-    addAction(m_openDashboard->text(), Theme::Glyph::Dashboard, QStringLiteral("Ctrl+D"),
+    addAction(m_openDashboard->text(), Theme::Glyph::MenuDashboard, QStringLiteral("Ctrl+D"),
               [this]() { m_openDashboard->trigger(); });
     addSeparator();
 
     MoreMenuItem viewMenu;
     viewMenu.kind = MoreMenuItem::Kind::Submenu;
     viewMenu.text = t("menuView");
-    for (QAction *action : {m_viewConnect, m_viewDisplay, m_viewDoctor}) {
+    viewMenu.menuWidth = 224.0;
+    const QList<QPair<QAction *, QString>> viewActions = {
+        {m_viewConnect, t("tabConnect")},
+        {m_viewDisplay, t("tabDisplay")},
+        {m_viewDoctor, t("tabDoctor")},
+    };
+    for (const auto &entry : viewActions) {
         MoreMenuItem child;
         child.kind = MoreMenuItem::Kind::Action;
-        child.text = action->text();
-        QAction *target = action;
+        child.text = entry.second;
+        child.active = m_nav && entry.first == m_viewConnect
+            ? m_nav->currentIndex() == 0
+            : entry.first == m_viewDisplay ? m_nav && m_nav->currentIndex() == 1
+                                           : m_nav && m_nav->currentIndex() == 2;
+        QAction *target = entry.first;
         child.onActivate = [target]() { target->trigger(); };
         viewMenu.children.append(child);
     }
@@ -927,29 +917,19 @@ QList<MoreMenuItem> MainWindow::buildMoreMenuItems()
     MoreMenuItem windowMenu;
     windowMenu.kind = MoreMenuItem::Kind::Submenu;
     windowMenu.text = t("menuWindow");
+    windowMenu.menuWidth = 272.0;
     MoreMenuItem systemFrame;
     systemFrame.kind = MoreMenuItem::Kind::Checkbox;
     systemFrame.text = t("windowUseSystemFrame");
     systemFrame.checked = m_useSystemFrame;
     systemFrame.onActivate = [this]() { setUseSystemFrame(!m_useSystemFrame); };
     windowMenu.children.append(systemFrame);
-    MoreMenuItem controlsLeft;
-    controlsLeft.kind = MoreMenuItem::Kind::Checkbox;
-    controlsLeft.text = t("windowControlsOnLeft");
-    controlsLeft.checked = m_controlsOnLeft;
-    controlsLeft.keepOpen = true;
-    controlsLeft.onActivate = [this]() {
-        setControlsOnLeft(!m_controlsOnLeft);
-        if (m_moreMenu && m_moreMenu->isOpen()) {
-            m_moreMenu->rebuild(buildMoreMenuItems());
-        }
-    };
-    windowMenu.children.append(controlsLeft);
     items.append(windowMenu);
 
     MoreMenuItem languageMenu;
     languageMenu.kind = MoreMenuItem::Kind::Submenu;
     languageMenu.text = t("menuLanguage");
+    languageMenu.menuWidth = 224.0;
     MoreMenuItem english;
     english.kind = MoreMenuItem::Kind::Checkbox;
     english.text = QStringLiteral("English");
@@ -965,12 +945,12 @@ QList<MoreMenuItem> MainWindow::buildMoreMenuItems()
     items.append(languageMenu);
     addSeparator();
 
-    addAction(m_checkUpdates->text(), Theme::Glyph::Download, QString(),
+    addAction(m_checkUpdates->text(), Theme::Glyph::MenuUpdates, QString(),
               [this]() { m_checkUpdates->trigger(); });
-    addAction(m_about->text(), Theme::Glyph::Info, QString(),
+    addAction(m_about->text(), Theme::Glyph::MenuAbout, QString(),
               [this]() { m_about->trigger(); });
     addSeparator();
-    addAction(m_quit->text(), Theme::Glyph::CloseWindow, QStringLiteral("Ctrl+Q"),
+    addAction(m_quit->text(), Theme::Glyph::MenuQuit, QStringLiteral("Ctrl+Q"),
               [this]() { m_quit->trigger(); });
     return items;
 }
@@ -981,17 +961,6 @@ void MainWindow::setUseSystemFrame(bool enabled)
     GuiConfig::setBool(QStringLiteral("use_system_window_frame"), enabled);
     m_useSystemFrame = enabled;
     applyWindowMode(true);
-}
-
-void MainWindow::setControlsOnLeft(bool enabled)
-{
-    if (m_controlsOnLeft == enabled) return;
-    GuiConfig::setBool(QStringLiteral("window_controls_on_left"), enabled);
-    m_controlsOnLeft = enabled;
-    if (m_titleBar) m_titleBar->setControlsOnLeft(enabled);
-    if (m_moreMenu && m_moreMenu->isOpen()) {
-        m_moreMenu->rebuild(buildMoreMenuItems());
-    }
 }
 
 void MainWindow::applyWindowMode(bool recreate)
@@ -1011,7 +980,6 @@ void MainWindow::applyWindowMode(bool recreate)
     const int margin = m_useSystemFrame ? 0 : Theme::Metrics::shadowMargin;
     m_surface->setNativeFrame(m_useSystemFrame);
     m_titleBar->setVisible(!m_useSystemFrame);
-    m_titleBar->setControlsOnLeft(m_controlsOnLeft);
     m_statusBar->setRounded(!m_useSystemFrame && !m_maximized);
     setMinimumSize(800 + margin * 2, 600 + margin * 2);
     if (wasVisible && recreate) {

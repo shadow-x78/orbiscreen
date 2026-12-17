@@ -198,9 +198,7 @@ Mirror profiles use KWin output replication (`kscreen-doctor output.<virtual>.mi
 The host GUI uses the custom rounded Orbiscreen frame by default. When a tiling window manager or KDE tiling script (such as Krohnkite, Polonium, Sway, Hyprland or Niri) is detected, it automatically switches to the desktop's native frame instead. Open the `...` **More** menu and choose **Window** to override the choice:
 
 - **Use System Window Frame**: drops the custom title bar, shadow margin and rounded border and uses the desktop's native decoration. This is enabled automatically in tiling environments so tiled windows sit edge to edge without gaps.
-- **Window Controls on Left**: moves Minimize, Maximize and Close to the left of the custom title bar. The first launch detects the button side from KDE (`kdeglobals`) or GNOME (`button-layout`) and remembers your choice.
-
-Both options are saved in `~/.config/orbiscreen/gui.json` and apply immediately without restarting the GUI. Both title bars and the More menu follow the interface language, including right-to-left Arabic.
+The custom title bar keeps the window controls on the right in English (left-to-right), mirrored to the left in right-to-left layouts such as Arabic. The window-frame option is saved in `~/.config/orbiscreen/gui.json` and applies immediately without restarting the GUI. Both title bars and the More menu follow the interface language.
 
 ### Android screen off when the host sleeps
 
