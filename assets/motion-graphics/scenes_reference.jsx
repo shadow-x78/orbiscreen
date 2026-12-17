@@ -1,8 +1,6 @@
-// Reference implementation of the storyboard (fallback). Do not give it to the model.
 background();
 var t;
 
-// S1 0.0-3.5  problem
 var h1 = text("Out of screen space?", { x: 960, y: 190, size: 84, color: C.white, weight: "ExtraBold" });
 fadeUp(h1, 0.2);
 var lp1 = laptop(960, 600, 760);
@@ -15,7 +13,6 @@ for (i = 0; i < w.length; i++) {
 }
 fadeOutAll(s1, 3.2); span(s1, 0, 3.5);
 
-// S2 3.5-7.0  the idle tablet becomes the dot
 var h2 = text("That tablet can help.", { x: 960, y: 190, size: 84, color: C.white, weight: "ExtraBold" });
 fadeUp(h2, 3.6); fadeOut(h2, 6.3);
 var tb2 = tablet(960, 580, 640);
@@ -27,7 +24,6 @@ var seed = circle({ name: "seed", x: 1070, y: 530, d: 113, fill: C.blue });
 fadeIn(seed, 6.4, 0.5); span(seed, 6.4, 7.0);
 span([h2].concat(tb2), 3.5, 7.0);
 
-// S3 7.0-11.0  logo reveal
 var lg = logo(960, 420, 360, 7.0);
 orbitDot(lg.dot, 960, 420, lg.radius, 7.0, 8.5, -315, 45);
 fadeIn(lg.orbit, 7.8);
@@ -37,7 +33,6 @@ fadeUp(tag, 8.6);
 var s3 = lg.all.concat([wm, tag]);
 fadeOutAll([lg.ring, lg.dot, wm, tag], 10.7); span(s3, 7.0, 11.0);
 
-// S4 11.0-16.5  extended display
 var h4 = text("A real virtual monitor", { x: 960, y: 175, size: 72, color: C.white, weight: "ExtraBold" });
 var p4 = text("Move windows across, like on any other screen", { x: 960, y: 250, size: 34, color: C.muted });
 fadeUp(h4, 11.1); fadeUp(p4, 11.3);
@@ -51,7 +46,6 @@ key(g4, "Position", [[12.4, [850, 600]], [14.2, [1420, 645]]]);
 var s4 = [h4, p4].concat(lp4, tb4, main4, mv, [cur]);
 fadeInAll(lp4.concat(tb4, main4, mv, [cur]), 11.0); fadeOutAll(s4, 16.2); span(s4, 11.0, 16.5);
 
-// S5 16.5-21.0  touch and stylus
 var h5 = text("Touch it. Draw on it.", { x: 960, y: 175, size: 72, color: C.white, weight: "ExtraBold" });
 var p5 = text("Touch, keyboard and stylus input flow back to your desktop", { x: 960, y: 250, size: 34, color: C.muted });
 fadeUp(h5, 16.6); fadeUp(p5, 16.8);
@@ -73,7 +67,6 @@ fadeInAll(k1, 18.6); fadeInAll(k2, 19.0);
 var s5 = [h5, p5].concat(tb5, ps, k1, k2);
 fadeOutAll(s5, 20.7); span([h5, p5].concat(tb5, k1, k2), 16.5, 21.0); span(ps[0], 17.8, 21.0); span(ps[1], 17.6, 21.0);
 
-// S6 21.0-24.5  Wi-Fi or USB
 var h6 = text("Wi-Fi or USB. Your choice.", { x: 960, y: 175, size: 72, color: C.white, weight: "ExtraBold" });
 fadeUp(h6, 21.1);
 var lp6 = laptop(520, 600, 520), tb6 = tablet(1440, 600, 420);
@@ -95,7 +88,6 @@ fadeIn(fn, 23.0);
 var s6 = [h6, l1, l2, n1, n2, fn].concat(lp6, tb6, q1, q2, q3);
 fadeInAll(lp6.concat(tb6), 21.0); fadeOutAll(s6, 24.2); span(s6, 21.0, 24.5);
 
-// S7 24.5-27.5  desktops
 var h7 = text("Made for the Linux desktop", { x: 960, y: 175, size: 72, color: C.white, weight: "ExtraBold" });
 fadeUp(h7, 24.6);
 var names = ["KDE Plasma", "GNOME", "COSMIC", "Sway", "Hyprland", "X11"], cols = [C.blue, C.lavender, C.peach, C.sapphire, C.green, C.yellow];
@@ -117,7 +109,6 @@ fadeInAll(tm, 25.0);
 s7 = s7.concat(tm, [ok]);
 fadeOutAll(s7, 27.2); span(s7, 24.5, 27.5);
 
-// S8 27.5-30.0  end card
 var end = logo(960, 360, 260);
 for (i = 0; i < 3; i++) fadeIn(end.all[i], 27.5);
 var e1 = wordmark(960, 640, 130), e2 = text("orbiscreen.com", { x: 960, y: 745, size: 52, color: C.blue, weight: "SemiBold" });

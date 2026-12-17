@@ -1,15 +1,11 @@
-// scenes.jsx: Orbiscreen 30-second promo video (English)
-// LANG = "en"
 
 var DUR = 30;
 comp.duration = DUR;
 
-// Custom background without grid
 var bgLayer = comp.layers.addSolid(hex(C.bg), "background", W, H, 1);
 bgLayer.startTime = 0;
 bgLayer.outPoint = DUR;
 
-// ========== S1: Problem (0.0-3.5) ==========
 var s1h = text("Out of screen space?", { x: 960, y: 190, size: 84, color: C.white, weight: "ExtraBold" });
 fadeUp(s1h, 0.2);
 span(s1h, 0, 3.5);
@@ -33,7 +29,6 @@ span(s1w4, 0, 3.5);
 
 fadeOutAll([s1h].concat(s1laptop).concat(s1w1).concat(s1w2).concat(s1w3).concat(s1w4), 3.2);
 
-// ========== S2: The idle tablet (3.5-6.5) ==========
 var s2h = text("That tablet can help", { x: 960, y: 190, size: 84, color: C.white, weight: "ExtraBold" });
 fadeUp(s2h, 3.7);
 fadeOut(s2h, 6.0);
@@ -50,7 +45,6 @@ var s2dot = circle({ x: 1070, y: 530, d: 113, fill: C.blue });
 fadeIn(s2dot, 5.8, 0.4);
 span(s2dot, 3.5, 6.5);
 
-// ========== S3: Logo reveal (6.5-10.5) ==========
 var s3logo = logo(960, 420, 360, 6.5);
 fadeIn(s3logo.orbit, 7.2);
 orbitDot(s3logo.dot, 960, 420, s3logo.radius, 6.5, 8.0, -315, 45);
@@ -66,7 +60,6 @@ span(s3tag, 6.5, 10.5);
 
 fadeOutAll(s3logo.all.concat([s3wm, s3tag]), 10.2);
 
-// ========== S4: Extended display (10.5-14.5) ==========
 var s4h = text("A real virtual monitor", { x: 960, y: 175, size: 72, color: C.white, weight: "ExtraBold" });
 var s4sub = text("Move windows across, like on any other screen", { x: 960, y: 250, size: 34, color: C.muted });
 fadeUp(s4h, 10.7);
@@ -102,7 +95,6 @@ span(s4moving, 10.5, 14.5);
 
 fadeOutAll([s4h, s4sub].concat(s4laptop).concat(s4tablet).concat(s4static).concat(s4moving), 14.2);
 
-// ========== S5: Touch and stylus (14.5-18.5) ==========
 var s5h = text("Touch it Draw on it", { x: 960, y: 175, size: 72, color: C.white, weight: "ExtraBold" });
 var s5sub = text("Touch, keyboard and stylus input flow back to your desktop", { x: 960, y: 250, size: 34, color: C.muted });
 fadeUp(s5h, 14.7);
@@ -144,7 +136,6 @@ span(s5chip2, 14.5, 18.5);
 
 fadeOutAll([s5h, s5sub].concat(s5tab).concat(s5chip1).concat(s5chip2).concat(s5stroke), 18.2);
 
-// ========== S6: Connection (18.5-23.0) ==========
 var s6h = text("Wi-Fi or USB Your choice", { x: 960, y: 175, size: 72, color: C.white, weight: "ExtraBold" });
 fadeUp(s6h, 18.7);
 span(s6h, 18.5, 23.0);
@@ -217,7 +208,6 @@ span(s6footnote, 18.5, 23.0);
 
 fadeOutAll([s6h].concat(s6laptop).concat(s6tablet).concat([s6wifi, s6wifiLabel, s6usb, s6usbLabel]).concat(s6chip1).concat(s6chip2).concat(s6chip3).concat([s6footnote]), 22.7);
 
-// ========== S7: Desktops (23.0-27.0) ==========
 var s7h = text("Made for the Linux desktop", { x: 960, y: 175, size: 72, color: C.white, weight: "ExtraBold" });
 fadeUp(s7h, 23.2);
 span(s7h, 23.0, 27.0);
@@ -266,7 +256,6 @@ span(s7ready, 23.0, 27.0);
 
 fadeOutAll([s7h].concat(s7chip1).concat(s7chip2).concat(s7chip3).concat(s7chip4).concat(s7chip5).concat(s7chip6).concat([s7term, s7dot1, s7dot2, s7dot3, s7cmd, s7ready]), 26.7);
 
-// ========== S8: End card (27.0-30.0) - no exit fade ==========
 var s8logo = logo(960, 360, 260);
 fadeInAll(s8logo.all, 27.2);
 span(s8logo.all, 27.0, 30.0);

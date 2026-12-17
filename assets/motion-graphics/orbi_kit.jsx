@@ -1,5 +1,3 @@
-// orbi_kit.jsx: tested helpers for the Orbiscreen video (EffectCraft 0.26.0)
-// Do not edit. Put scenes in scenes.jsx, then: cat orbi_kit.jsx scenes.jsx > build.jsx
 
 var W = 1920, H = 1080, FPS = 30, DUR = 30;
 
@@ -18,12 +16,10 @@ var comp = app.project.items.addComp("Main", W, H, 1, DUR, FPS);
 comp.openInViewer();
 comp.motionBlur = true;
 
-// ---------- internal ----------
 function _group(layer) {
   return layer.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group");
 }
 function _paint(gc, o) {
-  // In a shape group the stroke is added before the fill so it draws on top.
   if (o.stroke) {
     var s = gc.addProperty("ADBE Vector Graphic - Stroke");
     s.property("ADBE Vector Stroke Color").setValue(hex(o.stroke));
@@ -49,8 +45,7 @@ function _place(layer, o) {
   return layer;
 }
 
-// ---------- shapes (x, y = CENTER of the shape, in comp pixels) ----------
-function rect(o) { // {name,x,y,w,h,r,fill,stroke,strokeW,fillOpacity}
+function rect(o) {
   var l = comp.layers.addShape(), gc = _group(l);
   var p = gc.addProperty("ADBE Vector Shape - Rect");
   p.property("ADBE Vector Rect Size").setValue([o.w, o.h]);
@@ -58,13 +53,13 @@ function rect(o) { // {name,x,y,w,h,r,fill,stroke,strokeW,fillOpacity}
   _paint(gc, o);
   return _place(l, o);
 }
-function circle(o) { // {name,x,y,d,fill,stroke,strokeW,dash}
+function circle(o) {
   var l = comp.layers.addShape(), gc = _group(l);
   gc.addProperty("ADBE Vector Shape - Ellipse").property("ADBE Vector Ellipse Size").setValue([o.d, o.d]);
   _paint(gc, o);
   return _place(l, o);
 }
-function _pathLayer(o) { // points are relative to (o.x, o.y)
+function _pathLayer(o) {
   var l = comp.layers.addShape(), gc = _group(l);
   var sh = new Shape(), n = o.points.length, zero = [], i;
   for (i = 0; i < n; i++) zero.push([0, 0]);
@@ -75,13 +70,12 @@ function _pathLayer(o) { // points are relative to (o.x, o.y)
   gc.addProperty("ADBE Vector Shape - Group").property("ADBE Vector Shape").setValue(sh);
   return { layer: l, gc: gc };
 }
-function path(o) { // {name,x,y,points,inT,outT,closed,stroke,strokeW,fill,dash}
+function path(o) {
   var p = _pathLayer(o);
   _paint(p.gc, o);
   return _place(p.layer, o);
 }
-// Draw-on line: trim goes 0 -> 100 between t0 and t1. kind: path (default) or circle.
-function drawOn(o, t0, t1) { // same options as path(), or {d:...} for a circle
+function drawOn(o, t0, t1) {
   var l, gc, p;
   if (o.d) {
     l = comp.layers.addShape(); gc = _group(l);
@@ -95,9 +89,7 @@ function drawOn(o, t0, t1) { // same options as path(), or {d:...} for a circle
   return _place(l, o);
 }
 
-// ---------- text ----------
-// weight: Regular | Medium | SemiBold | Bold | ExtraBold (Inter, bundled)
-function text(str, o) { // {name,x,y,size,color,weight,align:"center"|"left"|"right",tracking,font,rtl}
+function text(str, o) {
   var l = comp.layers.addText(str);
   var src = l.property("Source Text"), td = src.value;
   td.resetCharStyle();
@@ -114,31 +106,27 @@ function text(str, o) { // {name,x,y,size,color,weight,align:"center"|"left"|"ri
   if (o.rtl) app.run("layer.setText", { layer: "#" + l.index, direction: "rtl" });
   return l;
 }
-// Two-colour wordmark. x,y = centre of the baseline.
 function wordmark(x, y, size) {
   var l = text("ORBISCREEN", { name: "wordmark", x: x, y: y, size: size, color: C.white, weight: "ExtraBold", tracking: -20 });
   app.run("layer.setText", { layer: "#" + l.index, range: [4, 10], fill: C.blue });
   return l;
 }
 
-// ---------- animation ----------
 function _keys(prop, keys, influence) {
   var i;
   for (i = 0; i < keys.length; i++) prop.setValueAtTime(keys[i][0], keys[i][1]);
   var n = prop.value instanceof Array ? prop.value.length : 1;
-  // Spatial properties (position, anchor point) take ONE ease, the others one per dimension.
   if (prop.matchName === "ADBE Position" || prop.matchName === "ADBE Anchor Point") n = 1;
   var ease = [], j;
   for (j = 0; j < n; j++) ease.push(new KeyframeEase(0, influence || 70));
   for (i = 1; i <= prop.numKeys; i++) prop.setTemporalEaseAtKey(i, ease, ease);
 }
-// prop: "Position" | "Scale" | "Rotation" | "Opacity". keys: [[seconds, value], ...]
 function key(layer, prop, keys, influence) {
   _keys(layer.property("Transform").property(prop), keys, influence);
   return layer;
 }
 function fadeIn(layer, t, dur) { return key(layer, "Opacity", [[t, 0], [t + (dur || 0.4), 100]]); }
-function fadeOut(layer, t, dur) { // safe after fadeIn: adds two more keys
+function fadeOut(layer, t, dur) {
   var op = layer.property("Transform").property("Opacity");
   op.setValueAtTime(t, 100); op.setValueAtTime(t + (dur || 0.3), 0);
   return layer;
@@ -152,7 +140,6 @@ function pop(layer, t) {
   key(layer, "Scale", [[t, [0, 0]], [t + 0.3, [108, 108]], [t + 0.45, [100, 100]]], 60);
   return fadeIn(layer, t, 0.1);
 }
-// A layer is visible only between t0 and t1.
 function span(layers, t0, t1) {
   var list = layers instanceof Array ? layers : [layers], i;
   for (i = 0; i < list.length; i++) { list[i].inPoint = t0; list[i].outPoint = t1; }
@@ -160,13 +147,11 @@ function span(layers, t0, t1) {
 function each(layers, fn) { var i; for (i = 0; i < layers.length; i++) fn(layers[i]); }
 function fadeInAll(layers, t, dur) { each(layers, function (l) { fadeIn(l, t, dur); }); }
 function fadeOutAll(layers, t, dur) { each(layers, function (l) { fadeOut(l, t, dur); }); }
-// Pop a whole group from its centre (x, y). Returns the null so you can move it later.
 function popGroup(name, x, y, layers, t) {
   var n = group(name, x, y, layers);
   key(n, "Scale", [[t, [0, 0]], [t + 0.3, [106, 106]], [t + 0.45, [100, 100]]], 60);
   return n;
 }
-// Null controller: move/scale it to move the whole group. Call BEFORE keying the null.
 function group(name, x, y, children) {
   var n = comp.layers.addNull(), i;
   n.name = name;
@@ -176,10 +161,8 @@ function group(name, x, y, children) {
   return n;
 }
 
-// ---------- brand ----------
-// p0, p1: for the bg solid = comp pixels. For shape layers = offsets from the shape centre.
 function gradient(layer, from, to, p0, p1) {
-  if (!(layer.source)) { // shape layer: effect space is comp-sized, centred on the content
+  if (!(layer.source)) {
     p0 = [W / 2 + p0[0], H / 2 + p0[1]];
     p1 = [W / 2 + p1[0], H / 2 + p1[1]];
   }
@@ -188,10 +171,8 @@ function gradient(layer, from, to, p0, p1) {
   fx.property(3).setValue(p1); fx.property(4).setValue(hex(to));
   return layer;
 }
-// Official mark on its 512 grid. size = outer diameter of the ring in px.
-// drawFrom (optional): second at which the ring starts drawing itself (takes 1 s).
 function logo(x, y, size, drawFrom) {
-  var k = size / 420; // 362 centreline + 58 stroke
+  var k = size / 420;
   var off = 128 * k;
   var ro = { name: "logoRing", x: x, y: y, d: 362 * k, stroke: C.blue, strokeW: 58 * k };
   var ring = drawFrom === undefined ? circle(ro) : drawOn(ro, drawFrom, drawFrom + 1);
@@ -201,7 +182,6 @@ function logo(x, y, size, drawFrom) {
   gradient(dot, C.blue, C.sapphire, [-66 * k, -66 * k], [66 * k, 66 * k]);
   return { ring: ring, orbit: orbit, dot: dot, all: [ring, orbit, dot], radius: 181 * k };
 }
-// Points on the ring centreline for orbiting; 0 deg = right, 90 = down. Final logo angle = 45.
 function onOrbit(cx, cy, radius, deg) {
   var a = deg * Math.PI / 180;
   return [cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
@@ -215,8 +195,7 @@ function orbitDot(layer, cx, cy, radius, t0, t1, deg0, deg1) {
   return layer;
 }
 
-// ---------- follow a path (same o as path()) ----------
-function _sample(o) { // returns points along the path with cumulative length
+function _sample(o) {
   var pts = o.points, n = pts.length, out = [], len = 0, s, i, t, u, a, b, c, d, p, prev = null;
   for (s = 0; s < n - 1; s++) {
     a = pts[s]; d = pts[s + 1];
@@ -232,7 +211,6 @@ function _sample(o) { // returns points along the path with cumulative length
   }
   return out;
 }
-// Move a layer along the path at constant speed from t0 to t1.
 function follow(layer, o, t0, t1) {
   var s = _sample(o), total = s[s.length - 1][2], pos = layer.property("Transform").property("Position");
   var frames = Math.round((t1 - t0) * FPS), f, want, j = 0;
@@ -243,7 +221,6 @@ function follow(layer, o, t0, t1) {
   }
   return layer;
 }
-// Stylus stroke: the line appears exactly under the moving pen tip. Returns [line, pen].
 function penStroke(o, t0, t1) {
   var line = drawOn(o, t0, t1);
   var end = line.property("ADBE Root Vectors Group").property(1).property("ADBE Vectors Group").property("ADBE Vector Filter - Trim").property("ADBE Vector Trim End");
@@ -254,20 +231,17 @@ function penStroke(o, t0, t1) {
   follow(pen, o, t0, t1);
   return [line, pen];
 }
-// Small data dot travelling along a path, visible only while moving.
 function packet(o, color, t0, t1) {
   var d = circle({ name: "packet", x: o.x + o.points[0][0], y: o.y + o.points[0][1], d: 18, fill: color });
   follow(d, o, t0, t1); span(d, t0, t1);
   return d;
 }
-// Typewriter effect for a LEFT aligned text layer.
 function typeIn(layer, t0, cps) {
   layer.property("Source Text").expression =
     "var n = Math.floor(Math.max(0, time - " + t0 + ") * " + (cps || 24) + "); value.toString().substr(0, n)";
   return layer;
 }
 
-// ---------- background (create FIRST, so it stays at the bottom) ----------
 function background() {
   var bg = comp.layers.addSolid(hex(C.bg), "bg", W, H, 1);
   gradient(bg, C.bg, C.bg2, [0, 0], [W, H]);
@@ -284,8 +258,7 @@ function background() {
   l.property("Transform").property("Position").setValue([960, 540]);
 }
 
-// ---------- devices (return arrays of layers) ----------
-function laptop(x, y, w) { // x,y = centre of the screen
+function laptop(x, y, w) {
   var h = w * 0.6;
   return [
     rect({ x: x, y: y, w: w, h: h, r: 24, fill: C.surface, stroke: C.line, strokeW: 10 }),
@@ -308,7 +281,6 @@ function appWindow(x, y, w, h, accent) {
   var l3 = rect({ x: x - w * 0.06, y: y + h * 0.28, w: w * 0.74, h: 12, r: 6, fill: C.muted, fillOpacity: 45 });
   return [body, bar, dot, l1, l2, l3];
 }
-// Pill with centred label. Returns [box, label].
 function chip(label, x, y, color, w) {
   var box = rect({ x: x, y: y, w: w || (label.length * 17 + 56), h: 66, r: 14, fill: C.surface, stroke: color, strokeW: 2 });
   var t = text(label, { x: x, y: y + 11, size: 30, color: color, weight: "SemiBold" });
