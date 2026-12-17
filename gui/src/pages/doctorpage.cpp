@@ -217,10 +217,9 @@ void DoctorPage::applyReport()
 
     const bool portsOkay = m_status.report.signalingPort > 0 && m_status.udpPort > 0;
     setRow(4, portsOkay ? QStringLiteral("ok") : QStringLiteral("bad"),
-           QStringLiteral("%1 / %2 - %3")
+           t("docPortsValue")
                .arg(m_status.report.signalingPort)
-               .arg(m_status.udpPort)
-               .arg(t("docPortsDesc")));
+               .arg(m_status.udpPort));
 
     const QString joined = m_report.usb.devices.join(QStringLiteral(", "));
     QString usbText;

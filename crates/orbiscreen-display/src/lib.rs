@@ -1,6 +1,6 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use evdi::device_node::DeviceNodeStatus;
 use evdi::prelude::*;
@@ -10,6 +10,7 @@ use tracing::{info, instrument, warn};
 pub const OPEN_MODE_TIMEOUT: Duration = Duration::from_secs(3);
 pub const UPDATE_BUFFER_TIMEOUT: Duration = Duration::from_millis(250);
 pub const EVDI_STALL_REPORT_AFTER: Duration = Duration::from_secs(5);
+const MAX_EVDI_REFRESH_HZ: u32 = 240;
 
 #[derive(Debug, Error)]
 pub enum DisplayError {
@@ -75,6 +76,47 @@ fn device_config_for(spec: VirtualDisplaySpec) -> DeviceConfig {
             spec.width,
             spec.height,
         )
+    }
+}
+
+struct FramePacer {
+    interval: Duration,
+    next: Instant,
+}
+
+impl FramePacer {
+    fn new(refresh_rate_hz: u32) -> Self {
+        Self::starting_at(refresh_rate_hz, Instant::now())
+    }
+
+    fn starting_at(refresh_rate_hz: u32, now: Instant) -> Self {
+        let hz = refresh_rate_hz.clamp(1, MAX_EVDI_REFRESH_HZ);
+        let interval = Duration::from_nanos(1_000_000_000u64 / u64::from(hz));
+        Self {
+            interval,
+            next: now,
+        }
+    }
+
+    fn interval(&self) -> Duration {
+        self.interval
+    }
+
+    fn delay_until_next(&mut self, now: Instant) -> Option<Duration> {
+        if self.next > now {
+            let delay = self.next - now;
+            self.next = self.next.checked_add(self.interval).unwrap_or(now);
+            Some(delay)
+        } else {
+            self.next = now.checked_add(self.interval).unwrap_or(now);
+            None
+        }
+    }
+
+    async fn wait_next(&mut self) {
+        if let Some(delay) = self.delay_until_next(Instant::now()) {
+            tokio::time::sleep(delay).await;
+        }
     }
 }
 
@@ -314,7 +356,7 @@ pub struct EvdiFramePump {
 impl EvdiFramePump {
     pub fn spawn(spec: VirtualDisplaySpec) -> Result<Self, DisplayError> {
         let (done_tx, done_rx) = std::sync::mpsc::channel::<Result<EvdiPumpInfo, DisplayError>>();
-        let (frames_tx, frames_rx) = tokio::sync::mpsc::channel::<OwnedFrame>(4);
+        let (frames_tx, frames_rx) = tokio::sync::mpsc::channel::<OwnedFrame>(1);
         let stop = Arc::new(AtomicBool::new(false));
         let stop_for_thread = Arc::clone(&stop);
 
@@ -350,11 +392,21 @@ impl EvdiFramePump {
                     };
                     let _ = done_tx.send(Ok(info));
 
+                    let mut pacer = FramePacer::new(spec.refresh_rate_hz);
+                    info!(
+                        refresh_hz = spec.refresh_rate_hz.clamp(1, MAX_EVDI_REFRESH_HZ),
+                        interval_ms = pacer.interval().as_secs_f64() * 1000.0,
+                        "evdi frame pacing active"
+                    );
                     let opened_at = std::time::Instant::now();
                     let connector_name = display.drm_connector_name();
                     let mut frames_seen: u64 = 0;
                     let mut stall_reported = false;
                     loop {
+                        if stop_for_thread.load(std::sync::atomic::Ordering::Relaxed) {
+                            break;
+                        }
+                        pacer.wait_next().await;
                         if stop_for_thread.load(std::sync::atomic::Ordering::Relaxed) {
                             break;
                         }
@@ -759,5 +811,57 @@ mod tests {
         let frame =
             to_tight_bgra(&bytes, 2, 1, 1, Ok(drm_fourcc::DrmFourcc::Rgb565)).expect("convert");
         assert_eq!(frame.data, vec![0xFF, 0xFF, 0xFF, 0xFF]);
+    }
+
+    #[test]
+    fn frame_pacer_uses_requested_refresh_interval() {
+        let base = Instant::now();
+        assert_eq!(
+            FramePacer::starting_at(30, base).interval(),
+            Duration::from_nanos(33_333_333)
+        );
+        assert_eq!(
+            FramePacer::starting_at(60, base).interval(),
+            Duration::from_nanos(16_666_666)
+        );
+    }
+
+    #[test]
+    fn frame_pacer_clamps_invalid_and_excessive_refresh_rates() {
+        let base = Instant::now();
+        assert_eq!(
+            FramePacer::starting_at(0, base).interval(),
+            Duration::from_secs(1)
+        );
+        assert_eq!(
+            FramePacer::starting_at(1000, base).interval(),
+            Duration::from_nanos(1_000_000_000 / 240)
+        );
+    }
+
+    #[test]
+    fn frame_pacer_waits_for_the_next_slot() {
+        let base = Instant::now();
+        let mut pacer = FramePacer::starting_at(30, base);
+        assert_eq!(pacer.delay_until_next(base), None);
+        assert_eq!(
+            pacer.delay_until_next(base + Duration::from_millis(5)),
+            Some(Duration::from_nanos(28_333_333))
+        );
+    }
+
+    #[test]
+    fn frame_pacer_resyncs_without_burst_after_a_stall() {
+        let base = Instant::now();
+        let mut pacer = FramePacer::starting_at(30, base);
+        assert_eq!(pacer.delay_until_next(base), None);
+        assert_eq!(
+            pacer.delay_until_next(base + Duration::from_millis(250)),
+            None
+        );
+        assert_eq!(
+            pacer.delay_until_next(base + Duration::from_millis(255)),
+            Some(Duration::from_nanos(28_333_333))
+        );
     }
 }

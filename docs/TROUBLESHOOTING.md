@@ -2,7 +2,7 @@
 
 # Troubleshooting - Orbiscreen
 
-[![Version](https://img.shields.io/badge/version-0.52.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.53.0-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=flat-square)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=flat-square&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=flat-square&logo=linux)
@@ -42,6 +42,7 @@ This guide covers common problems while running Orbiscreen: setup, desktop compo
   - [Mouse or touch does nothing](#mouse-or-touch-does-nothing)
   - [Host daemon exits immediately](#host-daemon-exits-immediately)
   - [Runtime: KDE Plasma (virtual display without evdi or root)](#runtime-kde-plasma-virtual-display-without-evdi-or-root)
+  - [Host window leaves gaps in a tiling manager or has buttons on the wrong side](#host-window-leaves-gaps-in-a-tiling-manager-or-has-buttons-on-the-wrong-side)
 - [Android Client](#android-client)
   - [Decoder falls back to software, or the picture never appears](#decoder-falls-back-to-software-or-the-picture-never-appears)
   - [App crashes immediately on launch](#app-crashes-immediately-on-launch)
@@ -844,6 +845,18 @@ If none of these fixed it, open a [GitHub Issue](https://github.com/shadow-x78/o
 - If a saved profile's reference monitor is not connected, its offset is applied relative to the current primary monitor. Re-apply the profile after changing the monitor layout.
 - A corrupt `~/.config/orbiscreen/profiles.toml` makes profiles read-only until fixed; existing sessions keep working.
 - Use `orbiscreen profile list` and `journalctl --user -u orbiscreen -n 100` for diagnostics.
+
+## Host window leaves gaps in a tiling manager or has buttons on the wrong side
+
+**Symptom:** with a tiling manager such as Krohnkite, the Orbiscreen GUI does not tile edge to edge and leaves a transparent margin around the window; or the custom title bar puts Minimize/Maximize/Close on the wrong side for your desktop.
+
+**Cause:** the default custom frame keeps a 32 px shadow margin inside the window rectangle for its rounded corners and drop shadow.
+
+**Fix:** Orbiscreen detects tiling window managers and KDE tiling scripts (including Krohnkite and Polonium) and automatically uses the native system frame so tiled windows sit edge to edge. You can change the choice in the `...` **More** menu under **Window**:
+- Enable **Use System Window Frame** to use the compositor's native decoration and remove the custom shadow margin, rounded border and custom title bar. The window then tiles edge to edge.
+- Enable **Window Controls on Left** to move the custom title bar buttons to the left (positions x=8/38/68 with the logo and title following). The first launch reads the button side from KDE (`~/.config/kdeglobals`) or GNOME (`button-layout`); changing the option manually is remembered.
+
+Both options are stored in `~/.config/orbiscreen/gui.json` and apply without restarting. With the system frame enabled, the desktop's own decoration controls button placement.
 
 ## Host sleep dimming on Android
 

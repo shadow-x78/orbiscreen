@@ -3399,13 +3399,14 @@ async fn run_start(
     let frame_count = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
     let fc = frame_count.clone();
     let encoder_for_pump = Arc::clone(&encoder);
+    let source_paces_itself = matches!(source, FrameSource::Evdi(..));
     let mut source = source;
     let cap_pump = tokio::spawn(async move {
         pipeline::run_capture_pump(
             &mut source,
             encoder_for_pump,
             pipeline::CapturePumpConfig {
-                refresh_hz: None,
+                refresh_hz: (!source_paces_itself).then_some(spec.refresh_rate_hz),
                 shutdown: None,
                 frame_count: Some(fc),
             },

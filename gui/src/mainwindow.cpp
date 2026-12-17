@@ -1,8 +1,10 @@
 #include "mainwindow.h"
 
 #include "daemonclient.h"
+#include "guiconfig.h"
 #include "i18n.h"
 #include "motion.h"
+#include "moremenu.h"
 #include "pages/connectpage.h"
 #include "pages/displaypage.h"
 #include "pages/doctorpage.h"
@@ -53,6 +55,7 @@ public:
     explicit WindowSurface(QWidget *parent = nullptr)
         : QWidget(parent)
     {
+        setObjectName(QStringLiteral("WindowSurface"));
         setMouseTracking(true);
         m_layout = new QVBoxLayout(this);
         m_layout->setSpacing(0);
@@ -64,13 +67,20 @@ public:
     void setMaximizedState(bool maximized)
     {
         m_maximized = maximized;
-        setMargins(maximized ? 0 : Theme::Metrics::shadowMargin);
+        updateMargins();
+        update();
+    }
+
+    void setNativeFrame(bool native)
+    {
+        m_nativeFrame = native;
+        updateMargins();
         update();
     }
 
     int shadowMargin() const
     {
-        return m_maximized ? 0 : Theme::Metrics::shadowMargin;
+        return (m_maximized || m_nativeFrame) ? 0 : Theme::Metrics::shadowMargin;
     }
 
     QRectF surfaceRect() const
@@ -80,6 +90,12 @@ public:
     }
 
 protected:
+    void updateMargins()
+    {
+        const int margin = shadowMargin();
+        m_layout->setContentsMargins(margin, margin, margin, margin);
+    }
+
     void setMargins(int margin)
     {
         m_layout->setContentsMargins(margin, margin, margin, margin);
@@ -87,7 +103,7 @@ protected:
 
     Qt::Edges edgesAt(const QPointF &position) const
     {
-        if (m_maximized) return Qt::Edges();
+        if (m_maximized || m_nativeFrame) return Qt::Edges();
         const QRectF surface = surfaceRect();
         const qreal threshold = 6.0;
         const bool left = position.x() < surface.left() + threshold;
@@ -122,6 +138,10 @@ protected:
         painter.setRenderHint(QPainter::Antialiasing, true);
         const Theme::Colors &c = Theme::colors();
         const QRectF surface = surfaceRect();
+        if (m_nativeFrame) {
+            painter.fillRect(rect(), c.background);
+            return;
+        }
         const qreal radius = m_maximized ? 0.0 : Theme::Radius::window;
         if (!m_maximized) {
             for (int i = 12; i >= 1; --i) {
@@ -197,6 +217,7 @@ protected:
 private:
     QVBoxLayout *m_layout = nullptr;
     bool m_maximized = false;
+    bool m_nativeFrame = false;
     bool m_manualResize = false;
     Qt::Edges m_resizeEdges;
     QPoint m_pressGlobal;
@@ -266,24 +287,22 @@ public:
     explicit TitleBar(QWidget *parent = nullptr)
         : QWidget(parent)
     {
+        setObjectName(QStringLiteral("TitleBar"));
+        setLayoutDirection(Qt::LeftToRight);
         setFixedHeight(Theme::Metrics::titleBarHeight);
-        auto *layout = new QHBoxLayout(this);
-        layout->setContentsMargins(8, 4, 8, 4);
-        layout->setSpacing(6);
-        auto *logo = new UiKit::LogoWidget(Theme::Metrics::titleLogoSize, this);
-        layout->addWidget(logo, 0, Qt::AlignVCenter);
+        m_layout = new QHBoxLayout(this);
+        m_layout->setContentsMargins(8, 4, 8, 4);
+        m_logo = new UiKit::LogoWidget(Theme::Metrics::titleLogoSize, this);
         m_title = new QLabel(QStringLiteral("Orbiscreen"), this);
         QFont titleFont = Theme::font(Theme::FontRole::Caption);
         titleFont.setWeight(QFont::DemiBold);
         m_title->setFont(titleFont);
-        layout->addWidget(m_title, 0, Qt::AlignVCenter);
-        layout->addStretch(1);
         m_minimize = new TitleButton(Theme::Glyph::Minimize, false, this);
+        m_minimize->setObjectName(QStringLiteral("TitleMinimize"));
         m_maximize = new TitleButton(Theme::Glyph::Maximize, false, this);
+        m_maximize->setObjectName(QStringLiteral("TitleMaximize"));
         m_close = new TitleButton(Theme::Glyph::CloseWindow, true, this);
-        layout->addWidget(m_minimize, 0, Qt::AlignVCenter);
-        layout->addWidget(m_maximize, 0, Qt::AlignVCenter);
-        layout->addWidget(m_close, 0, Qt::AlignVCenter);
+        m_close->setObjectName(QStringLiteral("TitleClose"));
         connect(m_minimize, &QAbstractButton::clicked, this, [this]() {
             if (m_onMinimize) m_onMinimize();
         });
@@ -293,6 +312,58 @@ public:
         connect(m_close, &QAbstractButton::clicked, this, [this]() {
             if (m_onClose) m_onClose();
         });
+        rebuildLayout();
+    }
+
+    void setControlsOnLeft(bool onLeft)
+    {
+        if (m_controlsOnLeft == onLeft) return;
+        m_controlsOnLeft = onLeft;
+        rebuildLayout();
+        update();
+    }
+
+    void rebuildLayout()
+    {
+        while (QLayoutItem *item = m_layout->takeAt(0)) {
+            delete item;
+        }
+        m_layout->setDirection(QBoxLayout::LeftToRight);
+        m_layout->setSpacing(0);
+        const auto add = [this](QWidget *widget, Qt::Alignment alignment = Qt::Alignment()) {
+            m_layout->addWidget(widget, 0, alignment);
+        };
+        const bool rtl = QApplication::layoutDirection() == Qt::RightToLeft;
+        const bool left = m_controlsOnLeft || rtl;
+        if (left) {
+            add(m_minimize, Qt::AlignVCenter);
+            m_layout->addSpacing(6);
+            add(m_maximize, Qt::AlignVCenter);
+            m_layout->addSpacing(6);
+            add(m_close, Qt::AlignVCenter);
+            if (rtl) {
+                m_layout->addStretch(1);
+                add(m_title, Qt::AlignVCenter);
+                m_layout->addSpacing(6);
+                add(m_logo, Qt::AlignVCenter);
+            } else {
+                m_layout->addSpacing(12);
+                add(m_logo, Qt::AlignVCenter);
+                m_layout->addSpacing(6);
+                add(m_title, Qt::AlignVCenter);
+                m_layout->addStretch(1);
+            }
+        } else {
+            add(m_logo, Qt::AlignVCenter);
+            m_layout->addSpacing(6);
+            add(m_title, Qt::AlignVCenter);
+            m_layout->addStretch(1);
+            add(m_minimize, Qt::AlignVCenter);
+            m_layout->addSpacing(6);
+            add(m_maximize, Qt::AlignVCenter);
+            m_layout->addSpacing(6);
+            add(m_close, Qt::AlignVCenter);
+        }
     }
 
     void setCallbacks(std::function<void()> minimize, std::function<void()> toggleMaximize,
@@ -313,6 +384,7 @@ public:
 
     void retranslate()
     {
+        rebuildLayout();
         m_minimize->setToolTip(t("windowMinimize"));
         m_minimize->setAccessibleName(t("windowMinimize"));
         m_maximize->setToolTip(m_maximized ? t("windowRestore") : t("windowMaximize"));
@@ -322,6 +394,14 @@ public:
     }
 
 protected:
+    void changeEvent(QEvent *event) override
+    {
+        QWidget::changeEvent(event);
+        if (event->type() == QEvent::LayoutDirectionChange) {
+            rebuildLayout();
+        }
+    }
+
     void paintEvent(QPaintEvent *event) override
     {
         Q_UNUSED(event);
@@ -387,10 +467,13 @@ protected:
     }
 
 private:
+    QHBoxLayout *m_layout = nullptr;
+    UiKit::LogoWidget *m_logo = nullptr;
     QLabel *m_title = nullptr;
     TitleButton *m_minimize = nullptr;
     TitleButton *m_maximize = nullptr;
     TitleButton *m_close = nullptr;
+    bool m_controlsOnLeft = false;
     std::function<void()> m_onMinimize;
     std::function<void()> m_onToggleMaximize;
     std::function<void()> m_onClose;
@@ -592,10 +675,15 @@ MainWindow::MainWindow(QWidget *parent)
 
 void MainWindow::buildUi()
 {
+    m_useSystemFrame = GuiConfig::optionalBool(QStringLiteral("use_system_window_frame"))
+                           .value_or(GuiConfig::systemUsesTiling());
+    m_controlsOnLeft = GuiConfig::optionalBool(QStringLiteral("window_controls_on_left"))
+                           .value_or(GuiConfig::systemWindowControlsOnLeft());
     setWindowTitle(QStringLiteral("Orbiscreen"));
-    setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
-    setAttribute(Qt::WA_TranslucentBackground, true);
-    const int margin = Theme::Metrics::shadowMargin;
+    setWindowFlags(m_useSystemFrame ? Qt::Window
+                                    : (Qt::Window | Qt::FramelessWindowHint));
+    setAttribute(Qt::WA_TranslucentBackground, !m_useSystemFrame);
+    const int margin = m_useSystemFrame ? 0 : Theme::Metrics::shadowMargin;
     setMinimumSize(800 + margin * 2, 600 + margin * 2);
     resize(Theme::Metrics::windowWidth + margin * 2,
            Theme::Metrics::windowHeight + margin * 2);
@@ -610,11 +698,14 @@ void MainWindow::buildUi()
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(0);
     m_surface = new WindowSurface(this);
+    m_surface->setNativeFrame(m_useSystemFrame);
     outer->addWidget(m_surface);
     QVBoxLayout *surfaceLayout = m_surface->contentLayout();
     surfaceLayout->setSpacing(0);
 
     m_titleBar = new TitleBar(m_surface);
+    m_titleBar->setControlsOnLeft(m_controlsOnLeft);
+    m_titleBar->setVisible(!m_useSystemFrame);
     m_titleBar->setCallbacks(
         [this]() { showMinimized(); },
         [this]() { if (isMaximized()) showNormal(); else showMaximized(); },
@@ -644,6 +735,7 @@ void MainWindow::buildUi()
                                            QStringLiteral("primary"));
     headerLayout->addWidget(m_headerAction, 0, Qt::AlignVCenter);
     m_menuButton = UiKit::iconButton(Theme::Glyph::More, t("moreOptions"));
+    m_menuButton->setObjectName(QStringLiteral("MoreButton"));
     headerLayout->addWidget(m_menuButton, 0, Qt::AlignVCenter);
     surfaceLayout->addWidget(m_headerBar);
 
@@ -676,6 +768,7 @@ void MainWindow::buildUi()
     surfaceLayout->addWidget(m_stack, 1);
 
     m_statusBar = new StatusBarWidget(m_surface);
+    m_statusBar->setRounded(!m_useSystemFrame);
     surfaceLayout->addWidget(m_statusBar);
     createStatusBar();
 
@@ -683,18 +776,14 @@ void MainWindow::buildUi()
     m_aboutDialog = new UiKit::AboutDialog(this);
 
     createActions();
-    createMenu();
+    createMoreMenu();
 
     connect(m_updateBar->downloadButton(), &QAbstractButton::clicked, this,
             [this]() { openUrl(m_updateUrl); });
     connect(m_updateBar->laterButton(), &QAbstractButton::clicked, this,
             [this]() { m_updateBar->setShown(false); });
     connect(m_headerAction, &QAbstractButton::clicked, this, &MainWindow::toggleService);
-    connect(m_menuButton, &QAbstractButton::clicked, this, [this]() {
-        const QSize hint = m_overflow->sizeHint();
-        const QPoint rightTop = m_menuButton->mapToGlobal(QPoint(m_menuButton->width(), 0));
-        m_overflow->popup(QPoint(rightTop.x() - hint.width(), rightTop.y() + m_menuButton->height() + 6));
-    });
+    connect(m_menuButton, &QAbstractButton::clicked, this, &MainWindow::openMoreMenu);
 
     connectSignals();
 
@@ -709,6 +798,7 @@ void MainWindow::buildUi()
     }
     if (!desktop.isEmpty()) {
         m_display->setDesktopName(desktop);
+        m_connect->setDesktopName(desktop);
     }
 
     retranslate();
@@ -777,28 +867,171 @@ void MainWindow::createActions()
     connect(m_langAr, &QAction::triggered, this, [this]() { setLanguage(Lang::Ar); });
 }
 
-void MainWindow::createMenu()
+void MainWindow::createMoreMenu()
 {
-    m_overflow = new UiKit::OrbiMenu(this);
-    m_overflow->addAction(m_startStop);
-    m_overflow->addAction(m_restart);
-    m_overflow->addAction(m_refresh);
-    m_overflow->addAction(m_openDashboard);
-    m_overflow->addSeparator();
-    m_viewMenu = new UiKit::OrbiMenu(m_overflow);
-    m_viewMenu->addAction(m_viewConnect);
-    m_viewMenu->addAction(m_viewDisplay);
-    m_viewMenu->addAction(m_viewDoctor);
-    m_overflow->addMenu(m_viewMenu);
-    m_languageMenu = new UiKit::OrbiMenu(m_overflow);
-    m_languageMenu->addAction(m_langEn);
-    m_languageMenu->addAction(m_langAr);
-    m_overflow->addMenu(m_languageMenu);
-    m_overflow->addSeparator();
-    m_overflow->addAction(m_checkUpdates);
-    m_overflow->addAction(m_about);
-    m_overflow->addSeparator();
-    m_overflow->addAction(m_quit);
+    m_moreMenu = new MoreMenuOverlay(this);
+    m_moreMenu->hide();
+}
+
+void MainWindow::openMoreMenu()
+{
+    if (!m_moreMenu) return;
+    m_moreMenu->setGeometry(rect());
+    m_moreMenu->openMenu(buildMoreMenuItems(), m_menuButton);
+}
+
+QList<MoreMenuItem> MainWindow::buildMoreMenuItems()
+{
+    QList<MoreMenuItem> items;
+    auto addAction = [&items](const QString &text, Theme::Glyph glyph,
+                              const QString &shortcut, std::function<void()> fn) {
+        MoreMenuItem item;
+        item.kind = MoreMenuItem::Kind::Action;
+        item.text = text;
+        item.glyph = glyph;
+        item.shortcut = shortcut;
+        item.onActivate = std::move(fn);
+        items.append(item);
+    };
+    auto addSeparator = [&items]() {
+        MoreMenuItem item;
+        item.kind = MoreMenuItem::Kind::Separator;
+        items.append(item);
+    };
+
+    addAction(m_startStop->text(),
+              m_status.report.running ? Theme::Glyph::Stop : Theme::Glyph::Play,
+              QString(),
+              [this]() { m_startStop->trigger(); });
+    addAction(m_restart->text(), Theme::Glyph::Restart, QString(),
+              [this]() { m_restart->trigger(); });
+    addAction(m_refresh->text(), Theme::Glyph::Refresh, QStringLiteral("F5"),
+              [this]() { m_refresh->trigger(); });
+    addAction(m_openDashboard->text(), Theme::Glyph::Dashboard, QStringLiteral("Ctrl+D"),
+              [this]() { m_openDashboard->trigger(); });
+    addSeparator();
+
+    MoreMenuItem viewMenu;
+    viewMenu.kind = MoreMenuItem::Kind::Submenu;
+    viewMenu.text = t("menuView");
+    for (QAction *action : {m_viewConnect, m_viewDisplay, m_viewDoctor}) {
+        MoreMenuItem child;
+        child.kind = MoreMenuItem::Kind::Action;
+        child.text = action->text();
+        QAction *target = action;
+        child.onActivate = [target]() { target->trigger(); };
+        viewMenu.children.append(child);
+    }
+    items.append(viewMenu);
+
+    MoreMenuItem windowMenu;
+    windowMenu.kind = MoreMenuItem::Kind::Submenu;
+    windowMenu.text = t("menuWindow");
+    MoreMenuItem systemFrame;
+    systemFrame.kind = MoreMenuItem::Kind::Checkbox;
+    systemFrame.text = t("windowUseSystemFrame");
+    systemFrame.checked = m_useSystemFrame;
+    systemFrame.onActivate = [this]() { setUseSystemFrame(!m_useSystemFrame); };
+    windowMenu.children.append(systemFrame);
+    MoreMenuItem controlsLeft;
+    controlsLeft.kind = MoreMenuItem::Kind::Checkbox;
+    controlsLeft.text = t("windowControlsOnLeft");
+    controlsLeft.checked = m_controlsOnLeft;
+    controlsLeft.keepOpen = true;
+    controlsLeft.onActivate = [this]() {
+        setControlsOnLeft(!m_controlsOnLeft);
+        if (m_moreMenu && m_moreMenu->isOpen()) {
+            m_moreMenu->rebuild(buildMoreMenuItems());
+        }
+    };
+    windowMenu.children.append(controlsLeft);
+    items.append(windowMenu);
+
+    MoreMenuItem languageMenu;
+    languageMenu.kind = MoreMenuItem::Kind::Submenu;
+    languageMenu.text = t("menuLanguage");
+    MoreMenuItem english;
+    english.kind = MoreMenuItem::Kind::Checkbox;
+    english.text = QStringLiteral("English");
+    english.checked = I18n::instance().lang() == Lang::En;
+    english.onActivate = [this]() { setLanguage(Lang::En); };
+    languageMenu.children.append(english);
+    MoreMenuItem arabic;
+    arabic.kind = MoreMenuItem::Kind::Checkbox;
+    arabic.text = QStringLiteral("العربية");
+    arabic.checked = I18n::instance().lang() == Lang::Ar;
+    arabic.onActivate = [this]() { setLanguage(Lang::Ar); };
+    languageMenu.children.append(arabic);
+    items.append(languageMenu);
+    addSeparator();
+
+    addAction(m_checkUpdates->text(), Theme::Glyph::Download, QString(),
+              [this]() { m_checkUpdates->trigger(); });
+    addAction(m_about->text(), Theme::Glyph::Info, QString(),
+              [this]() { m_about->trigger(); });
+    addSeparator();
+    addAction(m_quit->text(), Theme::Glyph::CloseWindow, QStringLiteral("Ctrl+Q"),
+              [this]() { m_quit->trigger(); });
+    return items;
+}
+
+void MainWindow::setUseSystemFrame(bool enabled)
+{
+    if (m_useSystemFrame == enabled) return;
+    GuiConfig::setBool(QStringLiteral("use_system_window_frame"), enabled);
+    m_useSystemFrame = enabled;
+    applyWindowMode(true);
+}
+
+void MainWindow::setControlsOnLeft(bool enabled)
+{
+    if (m_controlsOnLeft == enabled) return;
+    GuiConfig::setBool(QStringLiteral("window_controls_on_left"), enabled);
+    m_controlsOnLeft = enabled;
+    if (m_titleBar) m_titleBar->setControlsOnLeft(enabled);
+    if (m_moreMenu && m_moreMenu->isOpen()) {
+        m_moreMenu->rebuild(buildMoreMenuItems());
+    }
+}
+
+void MainWindow::applyWindowMode(bool recreate)
+{
+    const bool wasVisible = isVisible();
+    const bool wasMax = isMaximized();
+    const bool wasFrameless = windowFlags().testFlag(Qt::FramelessWindowHint);
+    const int oldMargin = wasFrameless ? Theme::Metrics::shadowMargin : 0;
+    const QRect oldGeo = geometry();
+    const QSize surfaceSize = oldGeo.size() - QSize(oldMargin * 2, oldMargin * 2);
+    if (recreate && wasVisible) hide();
+    if (recreate) {
+        setWindowFlags(m_useSystemFrame ? Qt::Window
+                                        : (Qt::Window | Qt::FramelessWindowHint));
+        setAttribute(Qt::WA_TranslucentBackground, !m_useSystemFrame);
+    }
+    const int margin = m_useSystemFrame ? 0 : Theme::Metrics::shadowMargin;
+    m_surface->setNativeFrame(m_useSystemFrame);
+    m_titleBar->setVisible(!m_useSystemFrame);
+    m_titleBar->setControlsOnLeft(m_controlsOnLeft);
+    m_statusBar->setRounded(!m_useSystemFrame && !m_maximized);
+    setMinimumSize(800 + margin * 2, 600 + margin * 2);
+    if (wasVisible && recreate) {
+        if (wasMax) {
+            showMaximized();
+        } else {
+            const QPoint surfaceTopLeft = oldGeo.topLeft() + QPoint(oldMargin, oldMargin);
+            const QPoint newTopLeft = surfaceTopLeft - QPoint(margin, margin);
+            if (surfaceSize.width() > 0 && surfaceSize.height() > 0) {
+                setGeometry(QRect(newTopLeft, surfaceSize + QSize(margin * 2, margin * 2)));
+            }
+            show();
+            raise();
+            activateWindow();
+        }
+    }
+    if (m_moreMenu && m_moreMenu->isOpen()) {
+        m_moreMenu->setGeometry(rect());
+        m_moreMenu->rebuild(buildMoreMenuItems());
+    }
 }
 
 void MainWindow::connectSignals()
@@ -885,9 +1118,6 @@ void MainWindow::retranslate()
     QApplication::setLayoutDirection(rtl ? Qt::RightToLeft : Qt::LeftToRight);
     Theme::apply();
 
-    m_viewMenu->setTitle(t("menuView"));
-    m_languageMenu->setTitle(t("menuLanguage"));
-
     m_startStop->setText(m_status.report.running ? t("stopDisplay") : t("startDisplay"));
     m_startStop->setIcon(Theme::glyph(m_status.report.running ? Theme::Glyph::Stop
                                                               : Theme::Glyph::Play));
@@ -930,6 +1160,10 @@ void MainWindow::retranslate()
     m_tray->retranslate();
     refreshUpdateBanner();
     applyState();
+    if (m_moreMenu && m_moreMenu->isOpen()) {
+        m_moreMenu->setGeometry(rect());
+        m_moreMenu->rebuild(buildMoreMenuItems());
+    }
 }
 
 void MainWindow::showToast(const QString &message, Theme::Tone tone)
@@ -977,6 +1211,8 @@ void MainWindow::syncHeaderAction()
                                        : QStringLiteral("primary"));
     m_headerAction->setGlyph(running ? Theme::Glyph::Stop : Theme::Glyph::Play);
     m_headerAction->setText(running ? t("stopDisplay") : t("startDisplay"));
+    m_startStop->setText(running ? t("stopDisplay") : t("startDisplay"));
+    m_startStop->setIcon(Theme::glyph(running ? Theme::Glyph::Stop : Theme::Glyph::Play));
 }
 
 QString MainWindow::stateText() const
@@ -1133,7 +1369,10 @@ void MainWindow::handleDoctorReady(const DoctorReport &report)
     m_doctor->update(m_status, m_doctorReport, true);
     const QString desktop = report.compositor.isEmpty() ? report.currentDesktop
                                                         : report.compositor;
-    if (!desktop.isEmpty()) m_display->setDesktopName(desktop);
+    if (!desktop.isEmpty()) {
+        m_display->setDesktopName(desktop);
+        m_connect->setDesktopName(desktop);
+    }
 }
 
 void MainWindow::handleDoctorFailed(const QString &error)
@@ -1205,7 +1444,7 @@ void MainWindow::updateWindowChrome()
     m_maximized = maximized;
     m_surface->setMaximizedState(maximized);
     m_titleBar->setMaximized(maximized);
-    m_statusBar->setRounded(!maximized);
+    m_statusBar->setRounded(!m_useSystemFrame && !maximized);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
@@ -1236,5 +1475,9 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     if (m_toast) m_toast->place();
     if (m_aboutDialog && m_aboutDialog->isVisible()) {
         m_aboutDialog->setGeometry(rect());
+    }
+    if (m_moreMenu) {
+        m_moreMenu->setGeometry(rect());
+        if (m_moreMenu->isOpen()) m_moreMenu->rebuild(buildMoreMenuItems());
     }
 }

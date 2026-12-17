@@ -8,7 +8,7 @@
 
 Secondary monitor for Linux, powered by an Android tablet or phone.
 
-[![Version](https://img.shields.io/badge/version-0.52.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.53.0-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
@@ -192,6 +192,15 @@ orbiscreen profile apply Portable
 ```
 
 Mirror profiles use KWin output replication (`kscreen-doctor output.<virtual>.mirror.<source>`), which requires KDE Plasma 6.7 or newer. Other desktop backends (GNOME/portal, evdi, wlroots, X11) do not support profiles and report `profiles_unsupported`. `orbiscreen profile delete` and `orbiscreen profile rename` manage saved entries. Profiles are stored in `~/.config/orbiscreen/profiles.toml`.
+
+### Desktop window options
+
+The host GUI uses the custom rounded Orbiscreen frame by default. When a tiling window manager or KDE tiling script (such as Krohnkite, Polonium, Sway, Hyprland or Niri) is detected, it automatically switches to the desktop's native frame instead. Open the `...` **More** menu and choose **Window** to override the choice:
+
+- **Use System Window Frame**: drops the custom title bar, shadow margin and rounded border and uses the desktop's native decoration. This is enabled automatically in tiling environments so tiled windows sit edge to edge without gaps.
+- **Window Controls on Left**: moves Minimize, Maximize and Close to the left of the custom title bar. The first launch detects the button side from KDE (`kdeglobals`) or GNOME (`button-layout`) and remembers your choice.
+
+Both options are saved in `~/.config/orbiscreen/gui.json` and apply immediately without restarting the GUI. Both title bars and the More menu follow the interface language, including right-to-left Arabic.
 
 ### Android screen off when the host sleeps
 

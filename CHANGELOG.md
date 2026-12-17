@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.53.0] - 2026-12-17
+
+### Added
+
+- **Host GUI design parity and window options (#133):**
+  - Replaced the plain `QMenu` overflow with a custom 272px More menu overlay matching the design frames: submenus for View, Window and Language, checkbox rows, keyboard navigation, outside-click/focus-out dismissal, RTL mirroring, and light/dark styling. The header More button now uses the horizontal `...` glyph.
+  - `More > Window > Use System Window Frame` switches from the custom rounded frameless frame to the compositor's native decoration, removing the 32px shadow margin, rounded border and custom title bar so tiling managers such as Krohnkite tile the window edge to edge with no gaps. The app also detects tiling window managers and KDE tiling scripts (Krohnkite, Polonium, Sway, Hyprland, Niri, i3, and similar) and selects the native frame automatically, while an explicit `use_system_window_frame` choice in `gui.json` overrides the detection.
+  - `More > Window > Window Controls on Left` moves Minimize, Maximize and Close to the left of the custom title bar; the first launch detects the button side from KDE (`kdeglobals`) or GNOME (`button-layout`), and manual changes persist.
+  - Both window options are stored in `~/.config/orbiscreen/gui.json` alongside the language setting without clearing other keys; the UI applies them live through the rebuilt More menu.
+  - Updated the default title bar geometry (`x=948/978/1008` right, `x=8/38/68` left with logo at `104` and title at `128`), the upright Iconoir-style USB outline glyph, and the active screen detail line showing refresh rate, compositor and profile name.
+  - Aligned English and Arabic Connect, Display, Doctor and More menu copy with the current design frames, including the QR prompt, stopped-stream URL prompt, Arabic USB/Display/Doctor strings and RTL title bar that keeps controls on the left.
+  - Added GUI config persistence, title bar geometry, tiling auto-detection and window-mode tests, plus refreshed More menu light/dark/Arabic snapshots.
+- **EVDI frame pacing (#512):** EVDI capture now paces `request_update` calls to the requested refresh rate instead of grabbing frames in a tight loop. EVDI vblank events fire immediately after each grab, so requesting updates as fast as possible drove the compositor to ~333 fps and burned CPU; a fixed-rate pacer now sleeps between update requests without catch-up bursts, uses a single-frame channel, and avoids double pacing in the legacy capture pump. Capture timing also resynchronises after stalls instead of bursting, and non-EVDI legacy sources now honour the configured refresh rate.
+
+### Changed
+
+- Version bumped to 0.53.0 across the Cargo workspace, Android (`versionCode` 243), Tauri, PKGBUILD, Debian, Nix, COPR, Flatpak metadata, and documentation badges.
+
 ## [v0.52.0] - 2026-12-17
 
 ### Added

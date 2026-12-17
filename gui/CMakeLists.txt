@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(orbiscreen-gui VERSION 0.52.0 LANGUAGES CXX)
+project(orbiscreen-gui VERSION 0.53.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,7 +23,9 @@ set(ORBISCREEN_GUI_SOURCES
     src/mainwindow.cpp
     src/daemonclient.cpp
     src/report.cpp
+    src/guiconfig.cpp
     src/i18n.cpp
+    src/moremenu.cpp
     src/motion.cpp
     src/theme.cpp
     src/uikit.cpp
@@ -83,7 +85,9 @@ qt_add_executable(orbiscreen-ui-tests
     src/mainwindow.cpp
     src/daemonclient.cpp
     src/report.cpp
+    src/guiconfig.cpp
     src/i18n.cpp
+    src/moremenu.cpp
     src/motion.cpp
     src/theme.cpp
     src/uikit.cpp

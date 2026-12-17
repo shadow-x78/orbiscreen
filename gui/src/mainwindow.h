@@ -7,6 +7,7 @@
 #include <QWidget>
 
 #include "i18n.h"
+#include "moremenu.h"
 #include "report.h"
 #include "theme.h"
 #include "uikit.h"
@@ -41,7 +42,12 @@ protected:
 private:
     void buildUi();
     void createActions();
-    void createMenu();
+    void createMoreMenu();
+    void openMoreMenu();
+    QList<MoreMenuItem> buildMoreMenuItems();
+    void applyWindowMode(bool recreate);
+    void setUseSystemFrame(bool enabled);
+    void setControlsOnLeft(bool enabled);
     void createStatusBar();
     void connectSignals();
     void retranslate();
@@ -102,9 +108,7 @@ private:
     QAction *m_langEn = nullptr;
     QAction *m_langAr = nullptr;
 
-    UiKit::OrbiMenu *m_overflow = nullptr;
-    UiKit::OrbiMenu *m_viewMenu = nullptr;
-    UiKit::OrbiMenu *m_languageMenu = nullptr;
+    MoreMenuOverlay *m_moreMenu = nullptr;
 
     UiKit::LogoWidget *m_appIcon = nullptr;
     QLabel *m_appTitle = nullptr;
@@ -125,6 +129,8 @@ private:
     bool m_quitting = false;
     bool m_trayNotice = false;
     bool m_maximized = false;
+    bool m_useSystemFrame = false;
+    bool m_controlsOnLeft = false;
     QString m_url;
     QString m_qrUrl;
     QString m_updateVersion;

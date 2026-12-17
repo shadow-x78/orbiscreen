@@ -315,13 +315,19 @@ void ConnectPage::renderScreens()
         const QString id = screen.value(QStringLiteral("id")).toString();
         const QString name = screen.value(QStringLiteral("name")).toString(id);
         const QString connector = screen.value(QStringLiteral("connector")).toString();
-        QString detail = QStringLiteral("%1 × %2")
-                             .arg(screen.value(QStringLiteral("width")).toInt())
-                             .arg(screen.value(QStringLiteral("height")).toInt());
-        if (!connector.isEmpty()) detail += QStringLiteral(" · %1").arg(connector);
+        QStringList detailParts;
+        if (m_refreshHz > 0) detailParts << QStringLiteral("%1 Hz").arg(m_refreshHz);
+        if (!m_desktopName.isEmpty()) detailParts << m_desktopName;
         const QString profileName =
             screen.value(QStringLiteral("profile_name")).toString();
-        if (!profileName.isEmpty()) detail += QStringLiteral(" · %1").arg(profileName);
+        if (!profileName.isEmpty()) detailParts << profileName;
+        QString detail = detailParts.join(QStringLiteral(" · "));
+        if (detail.isEmpty()) {
+            detail = QStringLiteral("%1 × %2")
+                         .arg(screen.value(QStringLiteral("width")).toInt())
+                         .arg(screen.value(QStringLiteral("height")).toInt());
+            if (!connector.isEmpty()) detail += QStringLiteral(" · %1").arg(connector);
+        }
 
         auto *row = insetRow(m_screensCard);
         auto *line = new QHBoxLayout(row);
@@ -473,11 +479,26 @@ void ConnectPage::renderPairings()
     m_pairingCard->updateGeometry();
 }
 
+void ConnectPage::setDesktopName(const QString &desktop)
+{
+    if (m_desktopName == desktop) return;
+    m_desktopName = desktop;
+    m_hasRenderedScreens = false;
+    renderScreens();
+}
+
 void ConnectPage::update(const DaemonStatus &status, const QImage &qr, const QString &url)
 {
     m_hasStatus = true;
     const StatusReport &report = status.report;
     const bool running = report.running;
+    if (m_refreshHz != report.displayFps) {
+        m_refreshHz = report.displayFps;
+        if (!m_screensJson.isEmpty()) {
+            m_hasRenderedScreens = false;
+            renderScreens();
+        }
+    }
 
     QString headline;
     QString subtitle;
@@ -530,6 +551,7 @@ void ConnectPage::update(const DaemonStatus &status, const QImage &qr, const QSt
         m_open->hide();
         m_qr->setDimmed(true);
     }
+    m_wifiPrompt->setText(running ? t("qrPrompt") : t("qrPromptStopped"));
     if (!qr.isNull()) {
         m_qr->setMatrix(qr);
     } else if (!running) {

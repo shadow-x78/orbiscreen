@@ -180,16 +180,28 @@ impl CaptureTiming {
         pts_ns
     }
 
+    fn next_delay_ns(&mut self, now_ns: u64) -> Option<u64> {
+        let interval = self.frame_interval_ns?;
+        let target_ns = if self.next_target_ns == 0 {
+            now_ns.saturating_add(interval)
+        } else {
+            let scheduled_ns = self.next_target_ns.saturating_add(interval);
+            if scheduled_ns > now_ns {
+                scheduled_ns
+            } else {
+                now_ns.saturating_add(interval)
+            }
+        };
+        self.next_target_ns = target_ns;
+        target_ns.checked_sub(now_ns)
+    }
+
     async fn pace(&mut self, now_ns: u64) {
-        let Some(interval) = self.frame_interval_ns else {
+        let Some(sleep_ns) = self.next_delay_ns(now_ns) else {
             return;
         };
-        self.next_target_ns = self.next_target_ns.saturating_add(interval);
-        if self.next_target_ns > now_ns {
-            let sleep_ns = self.next_target_ns - now_ns;
-            if sleep_ns > 1_000_000 {
-                tokio::time::sleep(Duration::from_nanos(sleep_ns)).await;
-            }
+        if sleep_ns > 1_000_000 {
+            tokio::time::sleep(Duration::from_nanos(sleep_ns)).await;
         }
     }
 }
@@ -446,6 +458,28 @@ mod tests {
         let mut base = TimestampBase::default();
         assert_eq!(base.normalize(chunk(2_000)).pts_ns, 0);
         assert_eq!(base.normalize(chunk(1_000)).pts_ns, 0);
+    }
+
+    #[test]
+    fn capture_timing_paces_at_the_requested_refresh_rate() {
+        let mut timing = CaptureTiming::new(Some(30));
+        assert_eq!(timing.next_delay_ns(0), Some(33_333_333));
+        assert_eq!(timing.next_delay_ns(40_000_000), Some(26_666_666));
+        assert_eq!(timing.next_delay_ns(66_666_666), Some(33_333_333));
+    }
+
+    #[test]
+    fn capture_timing_resyncs_after_a_stall_without_bursting() {
+        let mut timing = CaptureTiming::new(Some(30));
+        assert_eq!(timing.next_delay_ns(0), Some(33_333_333));
+        assert_eq!(timing.next_delay_ns(10_000_000_000), Some(33_333_333));
+        assert_eq!(timing.next_delay_ns(10_033_333_333), Some(33_333_333));
+    }
+
+    #[test]
+    fn capture_timing_can_be_disabled() {
+        let mut timing = CaptureTiming::new(None);
+        assert_eq!(timing.next_delay_ns(123_456), None);
     }
 
     #[test]

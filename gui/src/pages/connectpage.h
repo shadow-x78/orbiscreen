@@ -28,6 +28,7 @@ public:
     void setScreens(const QByteArray &payload);
     void setPairings(const QByteArray &payload);
     void retranslate();
+    void setDesktopName(const QString &desktop);
 
 signals:
     void openRequested(const QString &url);
@@ -90,4 +91,6 @@ private:
     bool m_hasRenderedScreens = false;
     bool m_hasRenderedPairings = false;
     bool m_hasStatus = false;
+    QString m_desktopName;
+    int m_refreshHz = 0;
 };

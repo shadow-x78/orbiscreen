@@ -288,29 +288,28 @@ void paintGlyphAt24(QPainter *painter, Theme::Glyph glyph, const QColor &color,
         break;
     }
     case Theme::Glyph::Usb: {
-        painter->drawLine(QPointF(12.0, 4.4), QPointF(12.0, 20.2));
-        painter->drawEllipse(QPointF(12.0, 20.6), 1.4, 1.4);
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(color);
-        QPolygonF head;
-        head << QPointF(12.0, 2.4) << QPointF(9.8, 6.4) << QPointF(14.2, 6.4);
-        painter->drawPolygon(head);
-        painter->setPen(pen);
+        QPen usbPen(color, qMax(strokeWidth, 1.75), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+        painter->setPen(usbPen);
         painter->setBrush(Qt::NoBrush);
+        painter->drawLine(QPointF(12.0, 5.0), QPointF(12.0, 19.2));
+        QPainterPath arrow;
+        arrow.moveTo(9.2, 7.6);
+        arrow.lineTo(12.0, 4.6);
+        arrow.lineTo(14.8, 7.6);
+        painter->drawPath(arrow);
+        painter->drawEllipse(QPointF(12.0, 19.3), 1.2, 1.2);
         QPainterPath left;
-        left.moveTo(12.0, 16.2);
-        left.lineTo(6.6, 12.6);
-        left.lineTo(6.6, 9.6);
+        left.moveTo(12.0, 15.4);
+        left.lineTo(7.0, 12.8);
+        left.lineTo(7.0, 10.2);
         painter->drawPath(left);
-        painter->drawRect(QRectF(5.4, 6.9, 2.4, 2.4));
+        painter->drawRoundedRect(QRectF(5.8, 7.5, 2.4, 2.4), 0.5, 0.5);
         QPainterPath right;
-        right.moveTo(12.0, 12.6);
-        right.lineTo(17.4, 9.2);
-        right.lineTo(17.4, 7.6);
+        right.moveTo(12.0, 12.4);
+        right.lineTo(17.0, 9.8);
+        right.lineTo(17.0, 8.0);
         painter->drawPath(right);
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(color);
-        painter->drawEllipse(QPointF(17.4, 6.0), 1.3, 1.3);
+        painter->drawEllipse(QPointF(17.0, 6.7), 1.2, 1.2);
         break;
     }
     case Theme::Glyph::Copy: {
@@ -384,9 +383,9 @@ void paintGlyphAt24(QPainter *painter, Theme::Glyph glyph, const QColor &color,
     case Theme::Glyph::More: {
         painter->setPen(Qt::NoPen);
         painter->setBrush(color);
-        painter->drawEllipse(QPointF(12.0, 5.4), 1.8, 1.8);
+        painter->drawEllipse(QPointF(5.4, 12.0), 1.8, 1.8);
         painter->drawEllipse(QPointF(12.0, 12.0), 1.8, 1.8);
-        painter->drawEllipse(QPointF(12.0, 18.6), 1.8, 1.8);
+        painter->drawEllipse(QPointF(18.6, 12.0), 1.8, 1.8);
         break;
     }
     case Theme::Glyph::Chevron: {
