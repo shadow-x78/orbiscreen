@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.53.1
+%global version 0.53.2
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -166,6 +166,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Thu Dec 17 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.2-1
+- Release 0.53.2: Audit cleanup: remove code comments, normalize config docs, resolve CVE advisories and update site dependencies
+
 * Thu Dec 17 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.1-1
 - Release 0.53.1: Bump to 0.53.1 to rerun the Launchpad PPA build after the 0.53.0 builder failure
 

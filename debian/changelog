@@ -1,3 +1,11 @@
+orbiscreen (0.53.2~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.53.2 for Ubuntu noble.
+  * Audit cleanup: remove code comments, normalize config docs, resolve CVE advisories and update site dependencies
+  * Bump version to 0.53.2 across all packages; Android versionCode 245.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Thu, 17 Dec 2026 18:29:14 +0300
+
 orbiscreen (0.53.1~ubuntunoble1) noble; urgency=medium
 
   * Release 0.53.1 for Ubuntu noble.

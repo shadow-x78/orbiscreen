@@ -36,6 +36,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.53.2" date="2026-12-17">
+      <description>
+        <p>Codebase audit and cleanup release: removed body comments from shell, motion-graphics and Python helper scripts while keeping credit banners and tool directives, and normalized comments in environment, workflow and Android resource files.</p>
+        <p>Dependency lockfiles refreshed after an MCP/OSV CVE scan and npm/Cargo audits: root and site npm audits now report 0 vulnerabilities (Wrangler 4.175.0, Astro 7.5.2 with css-what/css-select overrides), yanked serde crates updated to 1.0.230, and pre-existing ruff issues fixed. Site production build and checks pass.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.53.2</url>
+    </release>
     <release version="0.53.1" date="2026-12-17">
       <description>
         <p>Patch re-release of 0.53.0 to rerun the Launchpad PPA build after the 0.53.0 Launchpad builder failed without producing a build log. No source changes.</p>
@@ -45,7 +52,7 @@
     <release version="0.53.0" date="2026-12-17">
       <description>
         <p>The desktop host GUI now matches the latest design: a custom More menu with View, Window and Language submenus, the updated USB icon and active-screen details, and refreshed English/Arabic copy.</p>
-        <p>More &gt; Window adds Use System Window Frame for tiling managers such as Krohnkite, removing the custom shadow margin and using the desktop decoration, The native frame is selected automatically when a tiling window manager or KDE tiling script is detected, and the option is saved in gui.json and applies immediately. Window controls stay on the right in LTR and mirror to the left in RTL.</p>
+        <p>More &gt; Window adds Use System Window Frame for tiling managers such as Krohnkite, removing the custom shadow margin and using the desktop decoration. The native frame is selected automatically when a tiling window manager or KDE tiling script is detected, and the option is saved in gui.json and applies immediately. Window controls stay on the right in LTR and mirror to the left in RTL.</p>
         <p>EVDI frame capture is now paced to the requested refresh rate instead of grabbing frames in a tight loop, eliminating the ~333 fps CPU spike and sluggishness seen with EVDI hosts at 30 fps.</p>
       </description>
       <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.53.0</url>

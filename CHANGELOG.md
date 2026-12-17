@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.53.2] - 2026-12-17
+
+### Security
+
+- Refreshed dependency lockfiles after the codebase audit and MCP CVE scan:
+  - Updated root `package-lock.json` (Wrangler 4.175.0 / `ws`) and site `package-lock.json` to Astro 7.5.2 with `css-what` 8.1.0 / `css-select` 7.0.0 overrides and Wrangler 4.175.0; `npm audit` now reports 0 vulnerabilities in the root and site.
+  - Updated yanked `serde`, `serde_core` and `serde_derive` 1.0.229 to 1.0.230 in `Cargo.lock`; `cargo audit` has only the allowed `derivative` unmaintained warning via latest `evdi 0.8.0`.
+- Narrowed exception handling in the Launchpad helper scripts (`OSError`, `ValueError`) and fixed `re.MULTILINE` usage so `ruff check scripts` passes.
+
+### Changed
+
+- Removed body comments from 12 shell scripts, 4 motion-graphics JSX files and 3 Python helpers (including non-runtime docstrings); kept credit banners, shebangs and `shellcheck` directives.
+- Normalized comments in `.env.example`, 6 GitHub Actions workflows and `ic_splash_logo.xml` without changing configuration values; audited the remaining config files for the house header/section style.
+- Tracked `AGENTS.md` and retargeted the signed `pre-audit` tag to the audit baseline.
+- Version bumped to 0.53.2 across the Cargo workspace, Android (`versionCode` 245), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.53.1] - 2026-12-17
 
 ### Changed
