@@ -22,6 +22,30 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  commit-messages:
+    name: Commit message convention
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - name: Check commit messages
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            ./scripts/check-commit-message.sh --range "$PR_BASE..$PR_HEAD"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            ./scripts/check-commit-message.sh --range "$PUSH_BEFORE..$PUSH_AFTER"
+          else
+            git log -1 --format=%s > /tmp/orbiscreen-commit-subject
+            ./scripts/check-commit-message.sh --file /tmp/orbiscreen-commit-subject
+          fi
+
   workspace:
     name: Build, test & lint (workspace)
     runs-on: ubuntu-latest
