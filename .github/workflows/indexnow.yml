@@ -2,15 +2,9 @@
 # Orbiscreen - IndexNow submission
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
-# Google retired the sitemap ping endpoint, and adding the Search Console
-# property is a one-time dashboard step. IndexNow is the remaining push channel
-# that needs nothing but a key file on the domain: Bing, Yandex, Seznam and Naver
-# read it.
-#
-# The key in site/public/<key>.txt is public by design; it only proves control of
-# the host. The workflow waits for the key to answer on the live site, then posts
-# the sitemap URLs. A rejection is reported as a warning rather than failing the
-# run, because indexing must never block a release.
+
+# ── Overview ──
+# Submits sitemap URLs to IndexNow after deployment; failures warn without blocking releases.
 
 name: IndexNow
 
@@ -41,8 +35,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The deployment runs in parallel with this workflow, and IndexNow rejects
-      # a key that is not reachable yet.
+      # ── Wait for deployment ──
       - name: Wait for the key file
         run: |
           key="$(basename "$(ls site/public/*.txt | head -1)" .txt)"
@@ -71,8 +64,6 @@ jobs:
           key = sys.argv[1]
           host = "orbiscreen.com"
 
-          # Cloudflare's bot protection answers the default Python agent with a
-          # 403, so the request identifies itself.
           agent = "orbiscreen-indexnow/1.0 (+https://orbiscreen.com)"
           sitemap_request = urllib.request.Request(
               f"https://{host}/sitemap.xml", headers={"User-Agent": agent}
@@ -108,13 +99,10 @@ jobs:
                   break
               except urllib.error.HTTPError as error:
                   status = error.code
-                  # 403 right after a deploy is the key not being visible yet;
-                  # retrying covers it. 422 means the URL list is wrong and no
-                  # retry will help.
                   if error.code == 422:
                       break
                   time.sleep(5 * attempt)
-              except Exception as error:  # network hiccup
+              except Exception as error:
                   status = str(error)
                   time.sleep(5 * attempt)
 

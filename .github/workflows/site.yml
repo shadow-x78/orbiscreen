@@ -2,9 +2,9 @@
 # Orbiscreen - Website build gate
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
-# Cloudflare Pages builds and deploys the site itself. This workflow only proves
-# that a change to the site, the docs, or the changelog still builds, type-checks,
-# and passes the SEO/GEO gates before it reaches main.
+
+# ── Overview ──
+# Build gate for the Astro site, docs sync and SEO/GEO checks before merge.
 
 name: Website
 
@@ -47,7 +47,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # Full history: sync-docs dates each document from its last commit.
           fetch-depth: 0
           persist-credentials: false
 
