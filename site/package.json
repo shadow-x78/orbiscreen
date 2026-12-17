@@ -29,7 +29,7 @@
     "@astrojs/check": "^0.9.0",
     "@types/node": "^26.6.6",
     "typescript": "^5.6.0",
-    "wrangler": "^4.166.0"
+    "wrangler": "^4.175.0"
   },
   "overrides": {
     "dompurify": "^3.5.0",
