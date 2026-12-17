@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Check Launchpad PPA publication state for a version.
-
-Exit codes:
-  0  the source is published
-  1  the source is not on Launchpad yet
-  2  Launchpad could not be queried
-  3  the source is queued or building (Pending)
-  4  the source will not be published (Superseded, Deleted, Obsolete)
-"""
 import json
 import sys
 import urllib.request
@@ -20,11 +11,6 @@ URL = (
 UNPUBLISHABLE = {"Superseded", "Deleted", "Obsolete"}
 
 def upstream_version(debian_version: str) -> str:
-    """Reduce a Debian version to the upstream part.
-
-    "0.45.2~ubuntunoble1" and "0.45.2-1~ubuntu24.04.1" both become "0.45.2", so a
-    release is not mistaken for a published "0.45.20".
-    """
     return debian_version.split("~", 1)[0].split("-", 1)[0]
 
 def main() -> int:
@@ -34,7 +20,7 @@ def main() -> int:
     try:
         with urllib.request.urlopen(URL, timeout=20) as response:
             data = json.load(response)
-    except Exception:
+    except (OSError, ValueError):
         return 2
     statuses = [
         entry.get("status", "")

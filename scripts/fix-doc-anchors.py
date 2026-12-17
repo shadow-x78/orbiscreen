@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""Repoint the troubleshooting guides' legacy table-of-contents anchors.
-
-Both guides were reorganised into real sections, but the "Still Stuck?" link lists still
-used the pre-reorganisation slugs, so those links jumped back to the top of the page
-instead of reaching a section. This rewrites each legacy anchor to the heading that now
-carries its content and reports anything it could not place.
-
-Run from the repository root:
-    python3 scripts/fix-doc-anchors.py docs/TROUBLESHOOTING.md docs/TROUBLESHOOTING_AR.md
-"""
 import pathlib
 import re
 import sys
@@ -177,7 +167,7 @@ def slugify(title: str) -> str:
     return re.sub(r"\s+", "-", s)
 
 def headings(text: str):
-    return [slugify(m.group(1)) for m in re.finditer(r"^#{1,6}\s+(.+?)\s*$", text, re.M)]
+    return [slugify(m.group(1)) for m in re.finditer(r"^#{1,6}\s+(.+?)\s*$", text, re.MULTILINE)]
 
 def main() -> int:
     rc = 0

@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""Check Launchpad PPA binary publication and build state.
-
-Exit codes:
-  0  the binary package is published
-  1  the binary package is not on Launchpad yet
-  2  Launchpad could not be queried
-  3  the build is queued or in progress
-  4  the build failed
-  5  every build succeeded but Launchpad has not published the binary yet
-"""
 import json
 import sys
 import urllib.request
@@ -65,7 +55,7 @@ def main() -> int:
         if published(version, series):
             return 0
         return build_status(version, series)
-    except Exception:
+    except (OSError, ValueError):
         return 2
 
 if __name__ == "__main__":
