@@ -21,6 +21,7 @@ private slots:
     void i18nDictionariesHaveParity();
     void formatsDeviceCount();
     void mapsBackendHealth();
+    void classifiesDaemonUnavailableErrors();
 };
 
 void GuiTests::parsesStatusReport()
@@ -155,6 +156,18 @@ void GuiTests::mapsBackendHealth()
     QVERIFY(report.backendHealthy());
     report.displayBackendKind = QStringLiteral("evdi_missing");
     QVERIFY(!report.backendHealthy());
+}
+
+void GuiTests::classifiesDaemonUnavailableErrors()
+{
+    QVERIFY(DaemonClient::isDaemonUnavailableError(
+        QStringLiteral("The name is not activatable")));
+    QVERIFY(DaemonClient::isDaemonUnavailableError(
+        QStringLiteral("The name com.orbiscreen.Daemon was not provided by any .service files")));
+    QVERIFY(DaemonClient::isDaemonUnavailableError(
+        QStringLiteral("org.freedesktop.DBus.Error.ServiceUnknown")));
+    QVERIFY(!DaemonClient::isDaemonUnavailableError(QStringLiteral("invalid status report")));
+    QVERIFY(!DaemonClient::isDaemonUnavailableError(QStringLiteral("permission denied")));
 }
 
 QTEST_GUILESS_MAIN(GuiTests)

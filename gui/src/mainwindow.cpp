@@ -1005,8 +1005,10 @@ void MainWindow::applyWindowMode(bool recreate)
 void MainWindow::connectSignals()
 {
     connect(m_client, &DaemonClient::statusReady, this, &MainWindow::handleStatus);
-    connect(m_client, &DaemonClient::statusFailed, this,
-            [this](const QString &error) { showToast(error, Theme::Tone::Danger); });
+    connect(m_client, &DaemonClient::statusFailed, this, [this](const QString &error) {
+        if (DaemonClient::isDaemonUnavailableError(error)) return;
+        showToast(error, Theme::Tone::Danger);
+    });
     connect(m_client, &DaemonClient::actionFinished, this, &MainWindow::handleActionFinished);
     connect(m_client, &DaemonClient::actionFailed, this, &MainWindow::handleActionFailed);
     connect(m_client, &DaemonClient::doctorReady, this, &MainWindow::handleDoctorReady);
@@ -1031,10 +1033,16 @@ void MainWindow::connectSignals()
             &DaemonClient::revokePairing);
     connect(m_client, &DaemonClient::screensReady, m_connect, &ConnectPage::setScreens);
     connect(m_client, &DaemonClient::pairingsReady, m_connect, &ConnectPage::setPairings);
-    connect(m_client, &DaemonClient::screensFailed, this,
-            [this](const QString &error) { showToast(error, Theme::Tone::Danger); });
-    connect(m_client, &DaemonClient::pairingsFailed, this,
-            [this](const QString &error) { showToast(error, Theme::Tone::Danger); });
+    connect(m_client, &DaemonClient::screensFailed, this, [this](const QString &error) {
+        m_connect->clearScreensBusy();
+        if (DaemonClient::isDaemonUnavailableError(error)) return;
+        if (m_status.report.running) showToast(error, Theme::Tone::Danger);
+    });
+    connect(m_client, &DaemonClient::pairingsFailed, this, [this](const QString &error) {
+        m_connect->clearPairingsBusy();
+        if (DaemonClient::isDaemonUnavailableError(error)) return;
+        if (m_status.report.running) showToast(error, Theme::Tone::Danger);
+    });
     connect(m_display, &DisplayPage::resolutionApplyRequested, this,
             &MainWindow::applyResolution);
     connect(m_display, &DisplayPage::autostartChanged, this, &MainWindow::applyAutostart);
@@ -1208,7 +1216,7 @@ void MainWindow::toggleService()
         showToast(t("toastStopped"), Theme::Tone::Accent);
         m_client->stopService();
     } else {
-        showToast(t("toastStarted"), Theme::Tone::Success);
+        showToast(t("toastStarting"), Theme::Tone::Accent);
         m_client->startService();
     }
 }
@@ -1287,7 +1295,14 @@ void MainWindow::openNewScreen()
 
 void MainWindow::handleStatus(const DaemonStatus &status)
 {
+    const bool wasRunning = m_status.report.running;
     m_status = status;
+    m_connect->setDaemonRunning(status.report.running);
+    if (!wasRunning && status.report.running) {
+        m_client->refreshScreens();
+        m_client->refreshPairings();
+        m_client->refreshProfiles();
+    }
     const QString url = DaemonClient::sessionUrl(status, DaemonClient::token());
     if (url != m_qrUrl || m_qr.isNull()) {
         m_qrUrl = url;
@@ -1326,7 +1341,10 @@ void MainWindow::handleActionFailed(const QString &error)
     m_lastHeaderActionKey = -1;
     syncHeaderAction();
     m_doctor->setBusy(false, false);
-    showToast(error, Theme::Tone::Danger);
+    showToast(DaemonClient::isDaemonUnavailableError(error)
+                  ? QStringLiteral("Orbiscreen is not running")
+                  : error,
+              Theme::Tone::Danger);
 }
 
 void MainWindow::handleDoctorReady(const DoctorReport &report)

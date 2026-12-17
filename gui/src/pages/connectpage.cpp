@@ -265,6 +265,7 @@ ConnectPage::ConnectPage(QWidget *parent)
 void ConnectPage::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
+    if (!m_daemonRunning) return;
     m_refreshTimer->start();
     emit screensRefreshRequested();
     emit pairingsRefreshRequested();
@@ -274,6 +275,29 @@ void ConnectPage::hideEvent(QHideEvent *event)
 {
     m_refreshTimer->stop();
     QWidget::hideEvent(event);
+}
+
+void ConnectPage::setDaemonRunning(bool running)
+{
+    if (m_daemonRunning == running) return;
+    m_daemonRunning = running;
+    if (!running) {
+        m_refreshTimer->stop();
+        clearScreensBusy();
+        clearPairingsBusy();
+    } else if (isVisible()) {
+        m_refreshTimer->start();
+    }
+}
+
+void ConnectPage::clearScreensBusy()
+{
+    if (m_refreshScreens) m_refreshScreens->setBusy(false);
+}
+
+void ConnectPage::clearPairingsBusy()
+{
+    if (m_refreshPairings) m_refreshPairings->setBusy(false);
 }
 
 void ConnectPage::setScreens(const QByteArray &payload)

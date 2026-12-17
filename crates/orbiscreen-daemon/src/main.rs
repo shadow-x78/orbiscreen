@@ -1991,8 +1991,6 @@ async fn run_start_per_client(
             warn!("D-Bus session service init failed (is D-Bus running?): {e}");
         }
     });
-    info!("D-Bus session service registered: com.orbiscreen.Daemon");
-
     let (input_tx, _input_rx) = mpsc::channel::<orbiscreen_transport::IncomingInput>(8);
     let (video_tx, video_rx) = mpsc::channel::<H264Packet>(8);
     drop(video_tx);
@@ -3337,8 +3335,6 @@ async fn run_start(
             warn!("D-Bus session service init failed (is D-Bus running?): {e}");
         }
     });
-    info!("D-Bus session service registered: com.orbiscreen.Daemon");
-
     let (video_tx, video_rx) = mpsc::channel::<H264Packet>(32);
     let encoder_dump = match std::env::var("ORBISCREEN_ENCODER_DUMP") {
         Ok(path) => match std::fs::OpenOptions::new()

@@ -30,6 +30,7 @@ private slots:
     void themeTokensAndFonts();
     void connectPageStates();
     void connectPageScreensAndPairings();
+    void connectPageDaemonLifecycle();
     void displayPageStates();
     void displayProfilesCard();
     void doctorPageStates();
@@ -208,6 +209,25 @@ void UiTests::connectPageScreensAndPairings()
     QCOMPARE(approveSpy.takeFirst().at(0).toString(), QStringLiteral("r1"));
     QCOMPARE(denySpy.takeFirst().at(0).toString(), QStringLiteral("r1"));
     QCOMPARE(revokeSpy.takeFirst().at(0).toString(), QStringLiteral("c1"));
+}
+
+void UiTests::connectPageDaemonLifecycle()
+{
+    ConnectPage page;
+    QSignalSpy screens(&page, &ConnectPage::screensRefreshRequested);
+    QSignalSpy pairings(&page, &ConnectPage::pairingsRefreshRequested);
+    page.show();
+    QCoreApplication::processEvents();
+    QCOMPARE(screens.count(), 0);
+    QCOMPARE(pairings.count(), 0);
+    page.hide();
+    page.setDaemonRunning(true);
+    page.show();
+    QCoreApplication::processEvents();
+    QVERIFY(screens.count() >= 1);
+    QVERIFY(pairings.count() >= 1);
+    page.hide();
+    page.setDaemonRunning(false);
 }
 
 void UiTests::displayPageStates()

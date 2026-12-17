@@ -766,6 +766,7 @@ pub async fn run_dbus_server(handles: Arc<DaemonHandles>) -> zbus::Result<()> {
         .build()
         .await?;
 
+    tracing::info!("D-Bus session service registered: com.orbiscreen.Daemon");
     std::future::pending::<()>().await;
     Ok(())
 }

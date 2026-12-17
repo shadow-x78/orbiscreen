@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **GUI daemon lifecycle on stopped systems:** the Qt GUI no longer shows raw D-Bus `The name is not activatable` errors when the daemon is stopped. Calls now disable D-Bus auto-start, a service watcher updates the GUI immediately when the daemon starts or stops externally, Connect polling stops while stopped, refresh buttons clear their busy state, and Start Display verifies actual D-Bus registration before reporting success with a detached `orbiscreen start` fallback for broken systemd-user desktop environments. The daemon logs D-Bus registration only after the bus name is actually acquired.
+
 ### Packaging
 
 - Updated the Flatpak manifest to v0.53.3 with regenerated cargo sources; Flatpak bundles are attached to tag releases and `orbiscreen-x86_64.flatpak` is published on v0.53.3.

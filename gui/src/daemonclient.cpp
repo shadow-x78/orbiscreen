@@ -5,10 +5,12 @@
 #include <QAbstractSocket>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
-#include <QDBusInterface>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusReply>
+#include <QDBusServiceWatcher>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -26,6 +28,34 @@
 #include <QUrl>
 
 namespace {
+
+const QString kDaemonService = QStringLiteral("com.orbiscreen.Daemon");
+const QString kDaemonAlternateService = QStringLiteral("org.shadow-x78.Orbiscreen");
+const QString kDaemonPath = QStringLiteral("/com/orbiscreen/Daemon");
+const QString kDaemonInterface = QStringLiteral("com.orbiscreen.Daemon");
+
+QDBusPendingCallWatcher *daemonCall(QObject *owner, const QString &method,
+                                    const QVariantList &arguments = {},
+                                    int timeoutMs = 1500)
+{
+    QDBusMessage message =
+        QDBusMessage::createMethodCall(kDaemonService, kDaemonPath, kDaemonInterface, method);
+    message.setAutoStartService(false);
+    if (!arguments.isEmpty()) {
+        message.setArguments(arguments);
+    }
+    auto *watcher = new QDBusPendingCallWatcher(
+        QDBusConnection::sessionBus().asyncCall(message, timeoutMs), owner);
+    return watcher;
+}
+
+QString friendlyDaemonError(const QString &message)
+{
+    if (DaemonClient::isDaemonUnavailableError(message)) {
+        return QStringLiteral("Orbiscreen is not running");
+    }
+    return message;
+}
 
 QString configRoot()
 {
@@ -67,11 +97,25 @@ QByteArray desktopEntry()
 DaemonClient::DaemonClient(QObject *parent)
     : QObject(parent)
 {
-    m_interface = new QDBusInterface(QStringLiteral("com.orbiscreen.Daemon"),
-                                     QStringLiteral("/com/orbiscreen/Daemon"),
-                                     QStringLiteral("com.orbiscreen.Daemon"),
-                                     QDBusConnection::sessionBus(), this);
-    m_interface->setTimeout(500);
+    m_watcher = new QDBusServiceWatcher(this);
+    m_watcher->setConnection(QDBusConnection::sessionBus());
+    m_watcher->setWatchMode(QDBusServiceWatcher::WatchForRegistration
+                            | QDBusServiceWatcher::WatchForUnregistration
+                            | QDBusServiceWatcher::WatchForOwnerChange);
+    m_watcher->addWatchedService(kDaemonService);
+    m_watcher->addWatchedService(kDaemonAlternateService);
+    connect(m_watcher, &QDBusServiceWatcher::serviceOwnerChanged, this,
+            [this](const QString &, const QString &, const QString &newOwner) {
+                if (daemonRegistered()) {
+                    refreshAll();
+                } else if (newOwner.isEmpty()) {
+                    fallbackStatus();
+                    emit screensReady(QByteArrayLiteral("{\"screens\":[]}"));
+                    emit pairingsReady(
+                        QByteArrayLiteral("{\"requests\":[],\"clients\":[]}"));
+                    emit profilesReady(QByteArray());
+                }
+            });
 
     m_pollTimer = new QTimer(this);
     m_pollTimer->setInterval(3000);
@@ -79,16 +123,61 @@ DaemonClient::DaemonClient(QObject *parent)
     m_pollTimer->start();
 }
 
+bool DaemonClient::isDaemonUnavailableError(const QString &message)
+{
+    const QString lower = message.toLower();
+    return lower.contains(QStringLiteral("not activatable"))
+        || lower.contains(QStringLiteral("serviceunknown"))
+        || lower.contains(QStringLiteral("namehasnoowner"))
+        || lower.contains(QStringLiteral("no such file or directory"))
+        || lower.contains(QStringLiteral("not provided"))
+        || lower.contains(QStringLiteral("org.freedesktop.dbus.error.servicedoesnotexist"));
+}
+
+bool DaemonClient::daemonRegistered() const
+{
+    const QDBusConnectionInterface *iface = QDBusConnection::sessionBus().interface();
+    if (!iface) return false;
+    const QDBusReply<bool> primary = iface->isServiceRegistered(kDaemonService);
+    if (primary.isValid() && primary.value()) return true;
+    const QDBusReply<bool> alternate = iface->isServiceRegistered(kDaemonAlternateService);
+    return alternate.isValid() && alternate.value();
+}
+
+void DaemonClient::refreshAll()
+{
+    refreshStatus();
+    refreshScreens();
+    refreshPairings();
+    refreshProfiles();
+}
+
+void DaemonClient::waitForDaemon(bool present, int timeoutMs,
+                                 const std::function<void(bool)> &done, int elapsedMs)
+{
+    const bool registered = daemonRegistered();
+    if (registered == present) {
+        done(true);
+        return;
+    }
+    if (elapsedMs >= timeoutMs) {
+        done(false);
+        return;
+    }
+    QTimer::singleShot(150, this, [this, present, timeoutMs, done, elapsedMs]() {
+        waitForDaemon(present, timeoutMs, done, elapsedMs + 150);
+    });
+}
+
 void DaemonClient::refreshStatus()
 {
-    if (!m_interface) {
+    if (!daemonRegistered()) {
         fallbackStatus();
         return;
     }
 
     const quint64 sequence = ++m_statusSequence;
-    auto *watcher = new QDBusPendingCallWatcher(
-        m_interface->asyncCall(QStringLiteral("GetStatus")), this);
+    QDBusPendingCallWatcher *watcher = daemonCall(this, QStringLiteral("GetStatus"), {}, 500);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
             [this, sequence](QDBusPendingCallWatcher *call) {
                 if (sequence != m_statusSequence) {
@@ -97,7 +186,11 @@ void DaemonClient::refreshStatus()
                 }
                 QDBusPendingReply<QString> reply = *call;
                 if (reply.isError()) {
-                    fallbackStatus();
+                    if (isDaemonUnavailableError(reply.error().message())) {
+                        fallbackStatus();
+                    } else {
+                        emit statusFailed(friendlyDaemonError(reply.error().message()));
+                    }
                     call->deleteLater();
                     return;
                 }
@@ -127,17 +220,22 @@ void DaemonClient::refreshStatus()
 
 void DaemonClient::refreshScreens()
 {
-    if (!m_interface) {
-        emit screensFailed(QStringLiteral("daemon unavailable"));
+    if (!daemonRegistered()) {
+        emit screensReady(QByteArrayLiteral("{\"screens\":[]}"));
         return;
     }
-    auto *watcher = new QDBusPendingCallWatcher(
-        m_interface->asyncCall(QStringLiteral("ListScreens")), this);
+    QDBusPendingCallWatcher *watcher =
+        daemonCall(this, QStringLiteral("ListScreens"), {}, 500);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
             [this](QDBusPendingCallWatcher *call) {
                 const QDBusPendingReply<QString> reply = *call;
                 if (reply.isError()) {
-                    emit screensFailed(reply.error().message());
+                    const QString message = reply.error().message();
+                    if (isDaemonUnavailableError(message)) {
+                        emit screensReady(QByteArrayLiteral("{\"screens\":[]}"));
+                    } else {
+                        emit screensFailed(friendlyDaemonError(message));
+                    }
                 } else {
                     emit screensReady(reply.value().toUtf8());
                 }
@@ -147,17 +245,23 @@ void DaemonClient::refreshScreens()
 
 void DaemonClient::refreshPairings()
 {
-    if (!m_interface) {
-        emit pairingsFailed(QStringLiteral("daemon unavailable"));
+    if (!daemonRegistered()) {
+        emit pairingsReady(QByteArrayLiteral("{\"requests\":[],\"clients\":[]}"));
         return;
     }
-    auto *watcher = new QDBusPendingCallWatcher(
-        m_interface->asyncCall(QStringLiteral("ListPairings")), this);
+    QDBusPendingCallWatcher *watcher =
+        daemonCall(this, QStringLiteral("ListPairings"), {}, 500);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
             [this](QDBusPendingCallWatcher *call) {
                 const QDBusPendingReply<QString> reply = *call;
                 if (reply.isError()) {
-                    emit pairingsFailed(reply.error().message());
+                    const QString message = reply.error().message();
+                    if (isDaemonUnavailableError(message)) {
+                        emit pairingsReady(
+                            QByteArrayLiteral("{\"requests\":[],\"clients\":[]}"));
+                    } else {
+                        emit pairingsFailed(friendlyDaemonError(message));
+                    }
                 } else {
                     emit pairingsReady(reply.value().toUtf8());
                 }
@@ -168,17 +272,16 @@ void DaemonClient::refreshPairings()
 void DaemonClient::runAction(const QString &method, const QVariantList &arguments,
                              const QString &successMessage)
 {
-    if (!m_interface) {
-        emit actionFailed(QStringLiteral("daemon unavailable"));
+    if (!daemonRegistered()) {
+        emit actionFailed(QStringLiteral("Orbiscreen is not running"));
         return;
     }
-    auto *watcher = new QDBusPendingCallWatcher(
-        m_interface->asyncCallWithArgumentList(method, arguments), this);
+    QDBusPendingCallWatcher *watcher = daemonCall(this, method, arguments, 1500);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
             [this, successMessage](QDBusPendingCallWatcher *call) {
                 const QDBusPendingReply<QString> reply = *call;
                 if (reply.isError()) {
-                    emit actionFailed(reply.error().message());
+                    emit actionFailed(friendlyDaemonError(reply.error().message()));
                     call->deleteLater();
                     return;
                 }
@@ -227,16 +330,19 @@ void DaemonClient::closeScreen(const QString &screenId)
 
 void DaemonClient::refreshProfiles()
 {
-    if (!m_interface) {
+    if (!daemonRegistered()) {
+        emit profilesReady(QByteArray());
         return;
     }
-    auto *watcher = new QDBusPendingCallWatcher(
-        m_interface->asyncCall(QStringLiteral("ListProfiles")), this);
+    QDBusPendingCallWatcher *watcher =
+        daemonCall(this, QStringLiteral("ListProfiles"), {}, 800);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
             [this](QDBusPendingCallWatcher *call) {
                 const QDBusPendingReply<QString> reply = *call;
                 if (!reply.isError()) {
                     emit profilesReady(reply.value().toUtf8());
+                } else if (isDaemonUnavailableError(reply.error().message())) {
+                    emit profilesReady(QByteArray());
                 }
                 call->deleteLater();
             });
@@ -245,17 +351,16 @@ void DaemonClient::refreshProfiles()
 void DaemonClient::runProfileAction(const QString &method, const QVariantList &arguments,
                                     const QString &successMessage)
 {
-    if (!m_interface) {
-        emit profileActionFailed(QStringLiteral("daemon unavailable"));
+    if (!daemonRegistered()) {
+        emit profileActionFailed(QStringLiteral("Orbiscreen is not running"));
         return;
     }
-    auto *watcher = new QDBusPendingCallWatcher(
-        m_interface->asyncCallWithArgumentList(method, arguments), this);
+    QDBusPendingCallWatcher *watcher = daemonCall(this, method, arguments, 1500);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
             [this, successMessage](QDBusPendingCallWatcher *call) {
                 const QDBusPendingReply<QString> reply = *call;
                 if (reply.isError()) {
-                    emit profileActionFailed(reply.error().message());
+                    emit profileActionFailed(friendlyDaemonError(reply.error().message()));
                     call->deleteLater();
                     return;
                 }
@@ -312,12 +417,7 @@ void DaemonClient::deleteProfile(const QString &profileId)
 void DaemonClient::fallbackStatus()
 {
     StatusReport report;
-    const QDBusConnection bus = QDBusConnection::sessionBus();
-    const QDBusConnectionInterface *iface = bus.interface();
-    const QDBusReply<bool> registered = iface
-        ? iface->isServiceRegistered(QStringLiteral("com.orbiscreen.Daemon"))
-        : QDBusReply<bool>();
-    report.running = registered.isValid() && registered.value();
+    report.running = daemonRegistered();
 
     QFile file(configDir() + QStringLiteral("/orbiscreen.toml"));
     if (file.open(QIODevice::ReadOnly)) {
@@ -341,26 +441,59 @@ void DaemonClient::fallbackStatus()
     emit statusReady(status);
 }
 
+void DaemonClient::startDetachedFallback()
+{
+    if (!QProcess::startDetached(QStringLiteral("orbiscreen"), {QStringLiteral("start")})) {
+        emit actionFailed(QStringLiteral(
+            "Failed to start Orbiscreen daemon. Run 'orbiscreen start' in a terminal."));
+        return;
+    }
+    waitForDaemon(true, 10000, [this](bool registered) {
+        if (registered) {
+            emit actionFinished(QStringLiteral("Started Orbiscreen daemon"));
+            refreshAll();
+        } else {
+            emit actionFailed(QStringLiteral(
+                "Orbiscreen daemon did not start. Run 'orbiscreen start' in a terminal to see the error."));
+        }
+    });
+}
+
 void DaemonClient::startService()
 {
+    if (daemonRegistered()) {
+        emit actionFinished(QStringLiteral("Orbiscreen is already running"));
+        refreshAll();
+        return;
+    }
     runProcess(QStringLiteral("systemctl"),
-               {QStringLiteral("--user"), QStringLiteral("start"), QStringLiteral("orbiscreen")},
-               [this](bool ok, const QByteArray &, const QString &error) {
-                   if (ok) {
-                       emit actionFinished(QStringLiteral("Started orbiscreen systemd service"));
-                       refreshStatus();
+               {QStringLiteral("--user"), QStringLiteral("show"), QStringLiteral("-p"),
+                QStringLiteral("LoadState"), QStringLiteral("--value"),
+                QStringLiteral("orbiscreen")},
+               [this](bool ok, const QByteArray &output, const QString &) {
+                   if (!ok
+                       || QString::fromUtf8(output).trimmed() != QStringLiteral("loaded")) {
+                       startDetachedFallback();
                        return;
                    }
-                   if (QProcess::startDetached(QStringLiteral("orbiscreen"),
-                                               {QStringLiteral("start"),
-                                                QStringLiteral("--daemon")})) {
-                       emit actionFinished(QStringLiteral("Spawned background orbiscreen daemon"));
-                       QTimer::singleShot(500, this, &DaemonClient::refreshStatus);
-                   } else {
-                       emit actionFailed(error.isEmpty()
-                                             ? QStringLiteral("Failed to start daemon")
-                                             : error);
-                   }
+                   runProcess(QStringLiteral("systemctl"),
+                              {QStringLiteral("--user"), QStringLiteral("start"),
+                               QStringLiteral("orbiscreen")},
+                              [this](bool started, const QByteArray &, const QString &) {
+                                  if (!started) {
+                                      startDetachedFallback();
+                                      return;
+                                  }
+                                  waitForDaemon(true, 4000, [this](bool registered) {
+                                      if (registered) {
+                                          emit actionFinished(QStringLiteral(
+                                              "Started orbiscreen systemd service"));
+                                          refreshAll();
+                                      } else {
+                                          startDetachedFallback();
+                                      }
+                                  });
+                              });
                });
 }
 
@@ -380,26 +513,30 @@ void DaemonClient::stopImpl(const std::function<void(bool, const QString &)> &do
                                          const QString &stopError) {
                                       done(stopped,
                                            stopped ? QStringLiteral("Stopped orbiscreen daemon")
-                                                   : stopError);
+                                                   : friendlyDaemonError(stopError));
                                   });
                        Q_UNUSED(error);
                    });
     };
 
-    if (!m_interface || !m_interface->isValid()) {
-        fallback();
+    if (!daemonRegistered()) {
+        done(true, QStringLiteral("Orbiscreen is not running"));
         return;
     }
 
-    auto *watcher =
-        new QDBusPendingCallWatcher(m_interface->asyncCall(QStringLiteral("Stop")), this);
+    QDBusPendingCallWatcher *watcher = daemonCall(this, QStringLiteral("Stop"), {}, 1000);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [fallback, done](QDBusPendingCallWatcher *call) {
+            [this, fallback, done](QDBusPendingCallWatcher *call) {
                 QDBusPendingReply<QString> reply = *call;
                 if (reply.isError()) {
-                    fallback();
+                    if (isDaemonUnavailableError(reply.error().message())) {
+                        done(true, QStringLiteral("Orbiscreen is not running"));
+                    } else {
+                        fallback();
+                    }
                 } else {
-                    done(true, reply.value());
+                    const QString message = reply.value();
+                    waitForDaemon(false, 3000, [done, message](bool) { done(true, message); });
                 }
                 call->deleteLater();
             });
@@ -419,40 +556,35 @@ void DaemonClient::stopService()
 
 void DaemonClient::restartService()
 {
-    runProcess(QStringLiteral("systemctl"),
-               {QStringLiteral("--user"), QStringLiteral("restart"),
-                QStringLiteral("orbiscreen")},
-               [this](bool ok, const QByteArray &, const QString &) {
-                   if (ok) {
-                       emit actionFinished(QStringLiteral("Restarted orbiscreen systemd service"));
-                       refreshStatus();
-                       return;
-                   }
-                   stopImpl([this](bool stopped, const QString &error) {
-                       if (!stopped) {
-                           emit actionFailed(error);
-                           return;
-                       }
-                       QTimer::singleShot(250, this, &DaemonClient::startService);
-                   });
-               });
+    if (!daemonRegistered()) {
+        startService();
+        return;
+    }
+    stopImpl([this](bool stopped, const QString &error) {
+        if (!stopped) {
+            emit actionFailed(friendlyDaemonError(error));
+            return;
+        }
+        startService();
+    });
 }
 
 void DaemonClient::setResolution(int width, int height, int fps)
 {
-    if (!m_interface) {
-        emit actionFailed(QStringLiteral("D-Bus unavailable"));
+    if (!daemonRegistered()) {
+        emit actionFailed(QStringLiteral("Orbiscreen is not running"));
         return;
     }
-    auto *watcher = new QDBusPendingCallWatcher(
-        m_interface->asyncCall(QStringLiteral("SetResolution"), static_cast<uint>(width),
-                               static_cast<uint>(height), static_cast<uint>(fps)),
-        this);
+    QDBusPendingCallWatcher *watcher =
+        daemonCall(this, QStringLiteral("SetResolution"),
+                   {static_cast<uint>(width), static_cast<uint>(height),
+                    static_cast<uint>(fps)},
+                   1500);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
             [this](QDBusPendingCallWatcher *call) {
                 QDBusPendingReply<QString> reply = *call;
                 if (reply.isError()) {
-                    emit actionFailed(reply.error().message());
+                    emit actionFailed(friendlyDaemonError(reply.error().message()));
                 } else {
                     emit actionFinished(reply.value());
                     refreshStatus();
@@ -511,12 +643,12 @@ void DaemonClient::runDoctorFix()
 
 void DaemonClient::renderQr(const QString &text)
 {
-    if (!m_interface) {
+    if (!daemonRegistered()) {
         emit qrReady(QImage());
         return;
     }
-    auto *watcher = new QDBusPendingCallWatcher(
-        m_interface->asyncCall(QStringLiteral("RenderQr"), text), this);
+    QDBusPendingCallWatcher *watcher =
+        daemonCall(this, QStringLiteral("RenderQr"), {text}, 1500);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
             [this](QDBusPendingCallWatcher *call) {
                 QDBusPendingReply<QString> reply = *call;
@@ -552,7 +684,7 @@ void DaemonClient::checkForUpdates()
 {
     runProcess(QStringLiteral("orbiscreen"),
                {QStringLiteral("update"), QStringLiteral("--json")},
-               [this](bool ok, const QByteArray &output, const QString &error) {
+               [this](bool ok, const QByteArray &output, const QString &) {
                    if (!ok) {
                        emit updateReady(QString(), QString(), QString(), false);
                        return;

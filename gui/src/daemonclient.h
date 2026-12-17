@@ -12,7 +12,7 @@
 
 #include "report.h"
 
-class QDBusInterface;
+class QDBusServiceWatcher;
 class QTimer;
 
 class DaemonClient : public QObject {
@@ -49,6 +49,7 @@ public:
     static bool isAutostartEnabled();
     static bool setAutostart(bool enabled, QString *error = nullptr);
     static bool openUrl(const QString &url, QString *error = nullptr);
+    static bool isDaemonUnavailableError(const QString &message);
 
 signals:
     void statusReady(const DaemonStatus &status);
@@ -69,6 +70,11 @@ signals:
                      bool available);
 
 private:
+    bool daemonRegistered() const;
+    void refreshAll();
+    void waitForDaemon(bool present, int timeoutMs,
+                       const std::function<void(bool)> &done, int elapsedMs = 0);
+    void startDetachedFallback();
     void fallbackStatus();
     void stopImpl(const std::function<void(bool, const QString &)> &done);
     void runProcess(
@@ -81,7 +87,7 @@ private:
     void runProfileAction(const QString &method, const QVariantList &arguments,
                           const QString &successMessage);
 
-    QDBusInterface *m_interface = nullptr;
+    QDBusServiceWatcher *m_watcher = nullptr;
     QTimer *m_pollTimer = nullptr;
     quint64 m_statusSequence = 0;
 };
