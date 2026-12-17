@@ -39,10 +39,10 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
             ./scripts/check-commit-message.sh --range "$PR_BASE..$PR_HEAD"
-          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
             ./scripts/check-commit-message.sh --range "$PUSH_BEFORE..$PUSH_AFTER"
           else
-            git log -1 --format=%s > /tmp/orbiscreen-commit-subject
+            git log -1 --format=%s "$PUSH_AFTER" > /tmp/orbiscreen-commit-subject
             ./scripts/check-commit-message.sh --file /tmp/orbiscreen-commit-subject
           fi
 
