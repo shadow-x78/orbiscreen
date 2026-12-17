@@ -16,20 +16,20 @@
   makeWrapper,
 }:
 
-rustPlatform.buildRustPackage rec {
+rustPlatform.buildRustPackage (finalAttrs: {
   pname = "orbiscreen";
   version = "0.53.4";
 
   src = fetchFromGitHub {
     owner = "shadow-x78";
     repo = "orbiscreen";
-    tag = "v${version}";
+    tag = "v${finalAttrs.version}";
     hash = "sha256-NwpksH2vgrpccaYW2F1R6V8cfIzkMtlKYUaNnw7w+IU=";
   };
 
   __structuredAttrs = true;
 
-  cargoLock.lockFile = ./Cargo.lock;
+  cargoHash = "sha256-J5Sx9hACnB28EjqU9SWitPopoRFvPc0nTwe6Yxe9tv8=";
 
   nativeBuildInputs = [
     pkg-config
@@ -106,15 +106,16 @@ rustPlatform.buildRustPackage rec {
     "$out/share/orbiscreen/client"
   ];
 
+  # Tests need live DRM/EVDI/uinput/display and socket resources; upstream CI runs them.
   doCheck = false;
 
-  meta = with lib; {
+  meta = {
     description = "Turn Android devices into high-performance secondary monitors for Linux";
     homepage = "https://orbiscreen.com";
     changelog = "https://github.com/shadow-x78/orbiscreen/releases";
-    license = licenses.gpl3Plus;
-    maintainers = [ ];
-    platforms = platforms.linux;
+    license = lib.licenses.gpl3Plus;
+    maintainers = [ lib.maintainers.shadow-x78 ];
+    platforms = lib.platforms.linux;
     mainProgram = "orbiscreen-gui";
   };
-}
+})
