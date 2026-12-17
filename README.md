@@ -127,6 +127,8 @@ makepkg -si
 
 **AppImage:** download `orbiscreen-x86_64.AppImage` from [GitHub Releases](https://github.com/shadow-x78/orbiscreen/releases) and run it.
 
+**Flatpak:** download `orbiscreen-x86_64.flatpak` from [GitHub Releases](https://github.com/shadow-x78/orbiscreen/releases) and install it with `flatpak install --user orbiscreen-x86_64.flatpak`.
+
 **From source:**
 
 ```bash
@@ -136,7 +138,7 @@ cd ~/Orbiscreen && ./scripts/install.sh
 
 **Android:** install `orbiscreen-android-release.apk` from [GitHub Releases](https://github.com/shadow-x78/orbiscreen/releases). This is the recommended direct build with in-app updates; F-Droid is still under review. If you installed the F-Droid APK earlier, install the GitHub APK over it: no uninstall is needed and your data is preserved.
 
-**Other packages:** Flatpak, Nixpkgs, Google Play, and AppImageHub submissions are prepared in `packaging/`; F-Droid is under review, and the existing PPA, COPR, AUR, and release builds are automated.
+**Other packages:** Flatpak, Nixpkgs, Google Play, and AppImageHub metadata are prepared in `packaging/`; F-Droid is under review, and the existing PPA, COPR, AUR, and release builds are automated.
 
 <a id="usage"></a>
 ## Usage

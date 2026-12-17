@@ -151,6 +151,8 @@ makepkg -si
 
 **AppImage:** نزّل <code dir="ltr">orbiscreen-x86_64.AppImage</code> من [صفحة الإصدارات](https://github.com/shadow-x78/orbiscreen/releases) وشغّله.
 
+**Flatpak:** نزّل <code dir="ltr">orbiscreen-x86_64.flatpak</code> من [صفحة الإصدارات](https://github.com/shadow-x78/orbiscreen/releases) وثبّته عبر <code dir="ltr">flatpak install --user orbiscreen-x86_64.flatpak</code>.
+
 **من المصدر:**
 
 <div dir="ltr" align="left">
