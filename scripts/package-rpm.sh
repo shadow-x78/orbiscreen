@@ -4,7 +4,6 @@
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
 
-# ── Environment & Directory ──
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,7 +15,6 @@ RPM_DEFINES=()
 
 echo "[Orbiscreen] Building RPM package for Orbiscreen v${VERSION} (${ARCH})..."
 
-# ── Build Binaries ──
 rm -rf "${BUILD_ROOT}"
 mkdir -p "${BUILD_ROOT}/usr/bin"
 mkdir -p target/rpmbuild/BUILD
@@ -41,7 +39,6 @@ if [ -f build-gui/orbiscreen-gui ]; then
     RPM_DEFINES+=(--define "_orbiscreen_gui 1")
 fi
 
-# ── Build RPM Package ──
 if command -v rpmbuild >/dev/null 2>&1; then
     rpmbuild -bb "${RPM_DEFINES[@]}" \
         --buildroot "$(pwd)/${BUILD_ROOT}" \

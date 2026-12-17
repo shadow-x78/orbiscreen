@@ -4,13 +4,11 @@
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
 
-# ── Environment & Directory ──
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "[Orbiscreen] Uninstalling..."
 
-# ── Stop & Disable User Service ──
 if systemctl --user is-active --quiet orbiscreen; then
     echo "[Orbiscreen] Stopping service..."
     systemctl --user stop orbiscreen || true
@@ -22,7 +20,6 @@ if systemctl --user is-enabled --quiet orbiscreen; then
 fi
 systemctl --user daemon-reload || true
 
-# ── Remove User Files ──
 echo "[Orbiscreen] Removing binary and service files..."
 rm -f "$HOME/.local/bin/orbiscreen"
 rm -f "$HOME/.local/bin/orbiscreen-gui"
@@ -44,7 +41,6 @@ if [ -x /usr/bin/update-desktop-database ]; then
     update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
 fi
 
-# ── Remove System Files (if root) ──
 if [ "$EUID" -eq 0 ]; then
     echo "[Orbiscreen] Removing system-wide files..."
     rm -f /usr/bin/orbiscreen

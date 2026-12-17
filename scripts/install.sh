@@ -4,7 +4,6 @@
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
 
-# ── Environment & Directory ──
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,7 +12,6 @@ INSTALL_DIR="${HOME}/.local/bin"
 CLIENT_DIR="${HOME}/.local/share/orbiscreen/client"
 mkdir -p "${INSTALL_DIR}" "${CLIENT_DIR}"
 
-# ── Build & Install Binary ──
 if ! command -v cargo >/dev/null 2>&1; then
     echo "[Orbiscreen] Error: Cargo not found. Please install Rust or download prebuilt release binary."
     exit 1
@@ -25,7 +23,6 @@ systemctl --user stop orbiscreen 2>/dev/null || true
 install -m755 target/release/orbiscreen "${INSTALL_DIR}/orbiscreen.new"
 mv -f "${INSTALL_DIR}/orbiscreen.new" "${INSTALL_DIR}/orbiscreen"
 
-# ── Build & Install Desktop GUI (optional) ──
 GUI_INSTALLED=0
 if command -v cmake >/dev/null 2>&1 && pkg-config --exists Qt6Widgets 2>/dev/null; then
     if cmake -S gui -B build-gui -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1 \
@@ -38,19 +35,16 @@ if [ "${GUI_INSTALLED}" -eq 0 ]; then
     echo "[Orbiscreen] Skipping the desktop GUI: install Qt 6 base and CMake to build it."
 fi
 
-# ── Install Web Client Assets ──
 echo "[Orbiscreen] Installing web client files..."
 scripts/stage-web-client.sh "${CLIENT_DIR}"
 
 echo "[Orbiscreen] Binary installed to ${INSTALL_DIR}/orbiscreen"
 
-# ── Systemd User Service ──
 SYSTEMD_USER_DIR="${HOME}/.config/systemd/user"
 mkdir -p "${SYSTEMD_USER_DIR}"
 
 sed 's|/usr/bin|%h/.local/bin|' data/orbiscreen.service > "${SYSTEMD_USER_DIR}/orbiscreen.service"
 
-# ── Desktop & Icon Integration ──
 mkdir -p "${HOME}/.local/share/applications" "${HOME}/.local/share/icons/hicolor/scalable/apps"
 if [ "${GUI_INSTALLED}" = "1" ]; then
     rm -f "${HOME}/.local/share/applications/orbiscreen.gui.desktop" \
@@ -77,7 +71,6 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache "${HOME}/.local/share/icons/hicolor" >/dev/null 2>&1 || true
 fi
 
-# ── Final Instructions ──
 echo "[Orbiscreen] Installed systemd user unit to ${SYSTEMD_USER_DIR}/orbiscreen.service"
 echo ""
 echo "[Orbiscreen] Installation complete."

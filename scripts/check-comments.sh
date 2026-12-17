@@ -4,25 +4,11 @@
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
 
-# Fails when a source file (Rust, Kotlin, JavaScript, TypeScript, HTML)
-# contains any comment: standalone lines, trailing remarks, or blocks.
-# The file-top credit banner (license or third-party notice, including a
-# leading DOCTYPE and blank lines) and tool directives (eslint, @ts-, and
-# similar linter markers) are the only tolerated occurrences.
-# Configuration files (.env*, *.toml, *.sh, *.xml, *.yml, systemd units) keep
-# their comments and are out of scope here.
-
-# ── Exit Codes ──
-# 0: policy holds, 1: violations found
-
 set -u
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 status=0
 
-# ── Banner Skipper ──
-# Emits the file body after the leading banner block, then the caller greps
-# that body for violations.
 # shellcheck disable=SC2016
 skip_banner='
 BEGIN { state = 0 }
@@ -47,7 +33,6 @@ state == 3 { if ($0 ~ /-->/) state = 0; next }
 state == 1 { print }
 '
 
-# ── Violation Scan ──
 while IFS= read -r file; do
     hits=$(awk "$skip_banner" "$file" 2>/dev/null \
         | grep -Pn '(^\s*//)|([^:"/]\s+//)|(^\s*/\*)|([^:"/]\s+/\*)|(^\s*<!--)' \

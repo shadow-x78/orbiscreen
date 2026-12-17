@@ -4,12 +4,6 @@
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
 
-# Rewrites the project version in every location that carries it and prepends an entry to
-# each append-only log, so that a commit's tree agrees with the version in its own header.
-# The append-only logs (CHANGELOG.md, debian/changelog) are only ever prepended to.
-#
-# Usage: set-version.sh <version> <android-version-code> <summary>
-
 set -euo pipefail
 cd "${REPO_ROOT:-$PWD}"
 
@@ -36,9 +30,6 @@ if [ "$previous" = "$version" ]; then
     exit 0
 fi
 
-# CHANGELOG.md and debian/changelog accumulate history and are only ever prepended to.
-# Cargo.lock is excluded from the blanket replace because its sha256 checksums can contain
-# the version as a substring; it gets a targeted update at the end of this script.
 append_only="CHANGELOG.md debian/changelog Cargo.lock"
 
 files=$(git ls-files | grep -vE '\.(png|jpg|ico|jar|ttf|svg|zip)$')
@@ -47,7 +38,6 @@ for file in $files; do
         *" $file "*) continue ;;
     esac
     if [ "$file" = "data/orbiscreen-copr.spec" ]; then
-        # The spec states its version as a literal until commit 7 turns it into a macro.
         if grep -q '^%global version ' "$file"; then
             sed -i -E "s|^%global version .*|%global version ${version}|" "$file"
         else
@@ -55,14 +45,11 @@ for file in $files; do
         fi
         continue
     fi
-    # The dots are escaped so the version only matches itself: an unescaped "0.43.0"
-    # also matches "0x4320" and rewrites the 7680x4320 resolution in the README.
     if grep -qF "$previous" "$file" 2>/dev/null; then
         sed -i "s/${previous//./\\.}/${version}/g" "$file"
     fi
 done
 
-# Android versionCode is an independent monotonic integer.
 for file in $files; do
     case " $append_only " in
         *" $file "*) continue ;;
@@ -71,8 +58,6 @@ for file in $files; do
     sed -i "s/versionCode = ${previous_code}/versionCode = ${code}/g; s/versionCode: ${previous_code}/versionCode: ${code}/g; s/CurrentVersionCode: ${previous_code}/CurrentVersionCode: ${code}/g; s/\`${previous_code}\`/\`${code}\`/g" "$file"
 done
 
-# The release date is the day the version is cut, not a fixed stamp: a frozen
-# date puts every release in the changelog on the same day.
 stamp="$(date -u +%Y-%m-%d)"
 author_line="-- shadow-x7 <shadow-x7@red-shadows-rs.com>  $(date -R)"
 
@@ -122,9 +107,6 @@ open(path, "w", encoding="utf-8").write(text)
 PY
 fi
 
-# Cargo.lock carries the workspace member versions. Only the version line of a
-# package whose name starts with orbiscreen may change: a blanket replace corrupts the
-# sha256 checksums, whose hex digits can contain the version as a substring.
 python3 - "$previous" "$version" <<'PYLOCK'
 import re, sys
 previous, version = sys.argv[1], sys.argv[2]
@@ -139,7 +121,6 @@ def _flush(block):
             line = line.replace(previous, version)
         result.append(line)
     return result
-
 
 out, block = [], []
 for line in text.splitlines(keepends=True):

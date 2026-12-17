@@ -4,7 +4,6 @@
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
 
-# ── Environment & Directory ──
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -30,7 +29,6 @@ DIST="$REPO_ROOT/dist"
 mkdir -p "$DIST"
 ARCH="$(uname -m)"
 
-# ── Build Binaries ──
 echo "Building release binaries..."
 cargo build --release --workspace
 GUI_BUILT=0
@@ -42,7 +40,6 @@ else
     echo "warning: Qt 6 Widgets or CMake not found; building without GUI" >&2
 fi
 
-# ── Prepare AppDir Staging ──
 APP="$DIST/orbiscreen.AppDir"
 rm -rf "$APP"
 mkdir -p "$APP/usr/bin" "$APP/usr/share/orbiscreen/client" "$APP/usr/share/icons/hicolor"
@@ -53,11 +50,6 @@ if [ "$GUI_BUILT" = 1 ] && [ -f build-gui/orbiscreen-gui ]; then
 fi
 scripts/stage-web-client.sh "$APP/usr/share/orbiscreen/client"
 
-# ── Runtime dependency helpers ──
-# Host libraries that must come from the target system. Everything else that the
-# bundled Qt/GStreamer objects link against is copied into the AppDir, so the
-# AppImage still works on distroless images (e.g. Bluefin Dakota) that do not
-# ship GStreamer plugins or X11 client libraries.
 is_host_library() {
     case "$1" in
         ld-linux*|libc.so*|libm.so*|libdl.so*|libpthread.so*|librt.so*|libgcc_s.so*|libstdc++.so*|libresolv.so*|libnss_*|libnss3.so*|libnssutil3.so*|libutil.so*|libcrypt.so*|libanl.so*|libmvec.so*|libgomp.so*)
@@ -66,8 +58,6 @@ is_host_library() {
             return 0 ;;
         libglib-2.0.so*|libgobject-2.0.so*|libgmodule-2.0.so*|libz.so*|libzstd.so*|liblzma.so*|liblz4.so*)
             return 0 ;;
-        # The host libselinux is loaded against the host pcre2-8; bundling the
-        # Ubuntu pcre2-8 produces "no version information available" warnings.
         libpcre2-8.so*)
             return 0 ;;
         libgnutls.so*|libgcrypt.so*|libtasn1.so*|libp11-kit.so*|libgssapi*.so*|libkrb5*.so*|libk5crypto*.so*|libcom_err*.so*|libkeyutils*.so*)
@@ -93,7 +83,6 @@ bundle_library_deps() {
     done < <(LD_LIBRARY_PATH="$APP/usr/lib" ldd "$target" 2>/dev/null | awk '/=> \// {print $3}')
 }
 
-# ── Bundle GStreamer Runtime ──
 GST_PREFIX="$(pkg-config --variable=prefix gstreamer-1.0 2>/dev/null || true)"
 if [ -n "${GST_PREFIX:-}" ] && [ -d "$GST_PREFIX/lib" ]; then
     echo "Bundling GStreamer from $GST_PREFIX ..."
@@ -117,9 +106,6 @@ if [ -n "${GST_PREFIX:-}" ] && [ -d "$GST_PREFIX/lib" ]; then
         done
     done
 
-    # pkg-config already points at the plugin directory itself on Debian,
-    # Ubuntu and Fedora. Appending /gstreamer-1.0 here used to copy zero
-    # plugins, leaving the AppImage dependent on host GStreamer.
     if [ -n "${GST_PLUGIN_DIR}" ] && [ -d "$GST_PLUGIN_DIR" ]; then
         echo "Bundling GStreamer plugins from $GST_PLUGIN_DIR ..."
         cp -aL "$GST_PLUGIN_DIR/." "$APP/usr/lib/gstreamer-1.0/"
@@ -173,14 +159,8 @@ else
     echo "warning: GStreamer pkg-config prefix not found; AppImage will rely on the host GStreamer install" >&2
 fi
 
-# The daemon links to GStreamer, GLib and xcb directly; pick up anything the
-# plugin bundle did not already copy (e.g. libXau/libxcb on a minimal host).
 bundle_library_deps "$APP/usr/bin/orbiscreen"
 
-# ── Bundle Qt Runtime ──
-# Copy the Qt libraries and every non-host dependency the GUI and its platform
-# plugins need (including libxcb/libX11), so the GUI still starts on systems
-# that do not install the X11 client stack.
 bundle_qt_libraries() {
     local target="$1"
     bundle_library_deps "$target"
@@ -216,10 +196,6 @@ bundle_qt() {
                    wayland-shell-integration wayland-decoration-client \
                    wayland-graphics-integration-client; do
             if [ "$dir" = "platforms" ]; then
-                # The GUI needs exactly two platform plugins: Wayland on a
-                # Wayland session and xcb on X11/XWayland. Copying eglfs,
-                # linuxfb, vnc, offscreen and vkkhrdisplay pulls in optional
-                # host drivers and makes the bundle fragile.
                 mkdir -p "$APP/usr/lib/qt6/plugins/platforms"
                 for plugin in libqxcb.so libqwayland.so libqwayland-egl.so libqwayland-generic.so; do
                     if [ -f "$qt_plugins/platforms/$plugin" ]; then
@@ -262,7 +238,6 @@ verify_bundled_libraries() {
 }
 verify_bundled_libraries
 
-# ── Desktop & Icon Metadata ──
 if [ -f "$APP/usr/bin/orbiscreen-gui" ]; then
     EXEC_LINE="orbiscreen-gui"
     TERMINAL="false"
@@ -285,8 +260,6 @@ StartupNotify=true
 StartupWMClass=orbiscreen-gui
 EOF
 
-# Ship the committed hicolor set (rendered at each target size, not downscaled) and fall back to
-# rasterizing the 256 entry only if it is missing.
 for size in 16 22 24 32 48 64 128 256 512; do
     if [ -f "$REPO_ROOT/gui/icons/${size}x${size}.png" ]; then
         install -Dm644 "$REPO_ROOT/gui/icons/${size}x${size}.png" \
@@ -313,7 +286,6 @@ fi
 cp "$APP/usr/share/icons/hicolor/256x256/apps/orbiscreen.png" "$APP/orbiscreen.png"
 install -Dm644 data/com.orbiscreen.host.metainfo.xml "$APP/usr/share/metainfo/com.orbiscreen.host.metainfo.xml"
 
-# ── AppRun Launcher ──
 cat > "$APP/AppRun" <<'EOF'
 #!/bin/sh
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -322,10 +294,7 @@ if [ -d "$HERE/usr/lib" ]; then
 fi
 if [ -d "$HERE/usr/lib/gstreamer-1.0" ]; then
     export GST_PLUGIN_PATH_1_0="$HERE/usr/lib/gstreamer-1.0${GST_PLUGIN_PATH_1_0:+:$GST_PLUGIN_PATH_1_0}"
-    # Legacy alias used by some launchers.
     export GST_PLUGIN_PATH="$GST_PLUGIN_PATH_1_0"
-    # The bundle is self-contained; do not mix in host plugins built for a
-    # different GStreamer version (Bluefin Dakota has no plugins in the base).
     export GST_PLUGIN_SYSTEM_PATH=""
     export GST_PLUGIN_SYSTEM_PATH_1_0=""
     if [ -x "$HERE/usr/libexec/gstreamer-1.0/gst-plugin-scanner" ]; then
@@ -336,10 +305,6 @@ if [ -d "$HERE/usr/lib/qt6/plugins" ]; then
     export QT_PLUGIN_PATH="$HERE/usr/lib/qt6/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
     export QT_QPA_PLATFORM_PLUGIN_PATH="$HERE/usr/lib/qt6/plugins/platforms"
 fi
-# Let Qt 6 choose the platform plugin (Wayland on a Wayland session, xcb
-# otherwise). The bundle now carries the xcb/X11 libraries, so either path works.
-# Launch the desktop GUI when it was bundled (that is what the desktop entry and the icon set are
-# for); fall back to the CLI only in GUI-less builds.
 if [ -x "$HERE/usr/bin/orbiscreen-gui" ] && [ -z "${ORBISCREEN_CLI:-}" ]; then
     exec "$HERE/usr/bin/orbiscreen-gui" "$@"
 fi
@@ -347,7 +312,6 @@ exec "$HERE/usr/bin/orbiscreen" "$@"
 EOF
 chmod +x "$APP/AppRun"
 
-# ── Build AppImage ──
 if ! command -v appimagetool >/dev/null 2>&1; then
     APPIMAGETOOL_VERSION="1.9.1"
     APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-${ARCH}.AppImage"

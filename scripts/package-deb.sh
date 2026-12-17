@@ -4,7 +4,6 @@
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
 
-# ── Environment & Directory ──
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -22,7 +21,6 @@ DEB_NAME="orbiscreen_${VERSION}_${ARCH}.deb"
 
 echo "[Orbiscreen] Building Debian package for Orbiscreen v${VERSION} (${ARCH})..."
 
-# ── Build Binaries ──
 if [ ! -f target/release/orbiscreen ]; then
     echo "[Orbiscreen] Building release binaries for deb..."
     cargo build --release --workspace
@@ -32,7 +30,6 @@ if command -v cmake >/dev/null 2>&1 && pkg-config --exists Qt6Widgets 2>/dev/nul
     cmake --build build-gui -j"$(nproc)"
 fi
 
-# ── Prepare Staging Layout ──
 rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}/DEBIAN"
 mkdir -p "${BUILD_DIR}/usr/bin"
@@ -65,10 +62,8 @@ install -Dm0755 scripts/brand-ppa-source.sh "${BUILD_DIR}/usr/share/orbiscreen/b
 install -Dm0755 scripts/cleanup-legacy-launchers.sh "${BUILD_DIR}/usr/share/orbiscreen/cleanup-legacy-launchers.sh"
 cp -f data/99-orbiscreen-usb.rules "${BUILD_DIR}/usr/lib/udev/rules.d/"
 
-# ── Service Definition ──
 install -Dm644 data/orbiscreen.service "${BUILD_DIR}/usr/lib/systemd/user/orbiscreen.service"
 
-# ── Debian Control Metadata ──
 cat << EOF > "${BUILD_DIR}/DEBIAN/control"
 Package: orbiscreen
 Version: ${VERSION}
@@ -87,7 +82,6 @@ Description: Turn any Android tablet or phone into a second monitor for Linux
  auto-orientation, and hardware encoding (NVENC/VAAPI).
 EOF
 
-# ── Post-Install Script ──
 cat <<'EOF' > "${BUILD_DIR}/DEBIAN/postinst"
 set -e
 if [ "$1" = "configure" ]; then
@@ -111,7 +105,6 @@ exit 0
 EOF
 chmod +x "${BUILD_DIR}/DEBIAN/postinst"
 
-# ── Pre-Removal Script ──
 cat <<'EOF' > "${BUILD_DIR}/DEBIAN/prerm"
 set -e
 if [ "$1" = "remove" ] || [ "$1" = "deconfigure" ]; then
@@ -123,7 +116,6 @@ exit 0
 EOF
 chmod +x "${BUILD_DIR}/DEBIAN/prerm"
 
-# ── Post-Removal Script ──
 cat <<'EOF' > "${BUILD_DIR}/DEBIAN/postrm"
 set -e
 if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
@@ -139,6 +131,5 @@ exit 0
 EOF
 chmod +x "${BUILD_DIR}/DEBIAN/postrm"
 
-# ── Build Final Package ──
 dpkg-deb --build "${BUILD_DIR}" "${DEB_NAME}"
 echo "[Orbiscreen] Debian package built successfully: ${DEB_NAME}"

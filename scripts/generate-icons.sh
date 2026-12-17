@@ -4,24 +4,6 @@
 # https://github.com/shadow-x78/orbiscreen
 # ─────────────────────────────────────────────
 
-# Renders the committed PNG icon set from the SVG masters, at each target size instead of
-# downscaling one large raster. Every size therefore gets the same crisp rounded Ink tile and
-# Orbit Blue mark.
-#
-#   scripts/generate-icons.sh           # rewrite the PNGs
-#   scripts/generate-icons.sh --check   # verify the committed PNGs only, write nothing
-#
-# Sources:
-#   data/orbiscreen.svg                          app icon master (identical copy in assets/logo/)
-#   assets/logo/orbiscreen-app-icon-square.svg   full-bleed square plate (touch/hosts)
-#   assets/logo/orbiscreen-app-icon-maskable.svg maskable plate with the 66% safe-zone mark
-#   assets/logo/orbiscreen-favicon.svg           Ink-on-Frost favicon (web client + site)
-#
-# Outputs:
-#   gui/icons/{16,22,24,32,48,64,128,256,512}x*.png, gui/icons/icon.png,
-#   gui/icons/128x128@2x.png, gui/icons/icon.ico, the Android legacy mipmaps,
-#   clients/web/favicon.png, clients/web/apple-touch-icon.png, and the site PWA icons.
-
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -55,9 +37,6 @@ SITE_FAVICON="$REPO_ROOT/site/public/favicon.svg"
 ICON_DIR="$REPO_ROOT/gui/icons"
 ANDROID_RES="$REPO_ROOT/clients/android/app/src/main/res"
 
-# Coverage window for the tile's alpha bounding box: 99-100% of the canvas. The app icon is a
-# rounded Ink tile that reaches every edge, so anything lower means a master was edited by
-# accident. Coverage is measured on a high-resolution render, never on a small PNG.
 MIN_COVER=99
 MAX_COVER=100
 MEASURE_SIZE=1024
@@ -71,7 +50,6 @@ for svg in "$MAIN_SVG" "$MIRROR_SVG" "$SQUARE_SVG" "$MASKABLE_SVG" "$FAVICON_SVG
     [ -f "$svg" ] || fail "missing $svg"
 done
 
-# The two copies of the app icon must stay byte-identical; drift silently splits the branding.
 cmp -s "$MAIN_SVG" "$MIRROR_SVG" \
     || fail "data/orbiscreen.svg and assets/logo/orbiscreen-logo.svg differ; keep them identical"
 
@@ -80,9 +58,6 @@ cmp -s "$FAVICON_SVG" "$WEB_FAVICON" \
 cmp -s "$FAVICON_SVG" "$SITE_FAVICON" \
     || fail "site/public/favicon.svg differs from assets/logo/orbiscreen-favicon.svg"
 
-# ── Rasterizer ──
-# rsvg-convert renders these files most faithfully; ImageMagick's internal MSVG delegate gets
-# the geometry subtly wrong, so it is the second choice and is verified by the coverage check.
 if command -v rsvg-convert >/dev/null 2>&1; then
     RASTERIZER=rsvg
 elif command -v magick >/dev/null 2>&1; then
@@ -103,9 +78,6 @@ render() {
     strip_metadata "$out"
 }
 
-# PNG encoders embed tIME/text chunks that change on every run, so a regeneration would always
-# show a diff even when the pixels match. -strip plus defining the tIME chunk away makes the
-# output reproducible: two runs produce identical bytes.
 strip_metadata() {
     local file="$1"
     if command -v magick >/dev/null 2>&1; then
@@ -115,9 +87,6 @@ strip_metadata() {
     fi
 }
 
-# Coverage of an SVG master: render it large, trim the transparent border, compare the widest
-# remaining side with the canvas. The new app icon is a rounded Ink tile that fills its canvas,
-# so the tile must measure 99-100%. Rendering large keeps the result independent of rounding.
 master_coverage() {
     local svg="$1" what="$2" tmp trimmed width height longest cover
     tmp="$(mktemp --suffix=.png)"
@@ -138,8 +107,6 @@ master_coverage() {
     echo "$what covers ${cover}% of the canvas"
 }
 
-# A committed PNG must exist, be exactly square at the requested size, draw something, and keep
-# its ink centred (or be exactly the canvas for the opaque plates).
 verify() {
     local file="$1" size="$2" what="$3" opaque="${4:-0}" dimensions box
     [ -f "$file" ] || fail "$what missing: ${file#"$REPO_ROOT"/} (run scripts/generate-icons.sh)"
@@ -149,11 +116,9 @@ verify() {
         || fail "$what is $dimensions, expected ${size}x${size}: ${file#"$REPO_ROOT"/}"
 
     if [ "$opaque" -eq 1 ]; then
-        # Opaque plates (apple-touch-icon) bake the brand background, so an alpha box says nothing.
         return 0
     fi
 
-    # "WxH+X+Y" of the alpha bounding box at half opacity.
     box="$(magick "$file" -alpha extract -threshold 50% -format "%@" info: 2>/dev/null)" \
         || fail "cannot measure $what"
     if [ -z "$box" ] || [ "$box" = "0x0" ]; then
@@ -177,8 +142,6 @@ verify() {
     fi
 }
 
-# Every size renders the same app-icon master at its target size; the master's ring stays crisp
-# and the rounded Ink tile keeps its proportions from 16px to 512px.
 icon_sizes="16 22 24 32 48 64 128 256 512"
 
 if [ "$CHECK" -eq 0 ]; then
@@ -186,7 +149,6 @@ if [ "$CHECK" -eq 0 ]; then
     for size in $icon_sizes; do
         render "$MAIN_SVG" "$size" "$ICON_DIR/${size}x${size}.png"
     done
-    # HiDPI pair used by Windows/macOS bundles and by the AppImage desktop entry.
     cp -f "$ICON_DIR/256x256.png" "$ICON_DIR/128x128@2x.png"
     cp -f "$ICON_DIR/512x512.png" "$ICON_DIR/icon.png"
 
@@ -203,7 +165,6 @@ if [ "$CHECK" -eq 0 ]; then
     fi
 fi
 
-# ── Verify the masters and the Linux icon set ──
 master_coverage "$MAIN_SVG" "the app icon master"
 master_coverage "$SQUARE_SVG" "the square app icon master"
 
@@ -212,7 +173,6 @@ for size in $icon_sizes; do
 done
 verify "$ICON_DIR/icon.png" 512 "icon.png"
 
-# The web client ships the Ink-on-Frost favicon plus a full-bleed touch icon.
 if [ "$CHECK" -eq 0 ]; then
     render "$WEB_FAVICON" 32 "$WEB_FAVICON_PNG"
     render "$SQUARE_SVG" 256 "$WEB_TOUCH_PNG"
@@ -220,7 +180,6 @@ fi
 verify "$WEB_FAVICON_PNG" 32 "web favicon"
 verify "$WEB_TOUCH_PNG" 256 "web apple-touch-icon" 1
 
-# ── Site favicons and PWA icons ──
 if [ "$CHECK" -eq 0 ]; then
     for size in 16 32 48 96 144; do
         render "$FAVICON_SVG" "$size" "$SITE_PUBLIC/favicon-$size.png"
@@ -242,9 +201,6 @@ done
 verify "$SITE_PUBLIC/icon-maskable-512.png" 512 "site maskable icon" 1
 verify "$SITE_PUBLIC/apple-touch-icon.png" 180 "site apple-touch-icon" 1
 
-# ── Android legacy mipmaps ──
-# Density buckets and their launcher icon size; the adaptive icon (API 26+) is vector and shares
-# the same geometry, so these only serve older launchers and the round fallback.
 android_sizes="mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192"
 for entry in $android_sizes; do
     bucket="${entry%%:*}"
