@@ -26,6 +26,8 @@ rustPlatform.buildRustPackage rec {
     hash = "sha256-MUUo0nGY8S8BWRXH/i43g5pnWzivaFcpYfemCZRoJQM=";
   };
 
+  __structuredAttrs = true;
+
   cargoLock.lockFile = ./Cargo.lock;
 
   nativeBuildInputs = [
