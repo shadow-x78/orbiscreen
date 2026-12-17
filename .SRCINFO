@@ -30,6 +30,6 @@ pkgbase = orbiscreen
 	conflicts = orbiscreen-bin
 	options = !lto
 	source = orbiscreen-0.51.0.tar.gz::https://github.com/shadow-x78/orbiscreen/releases/download/v0.51.0/orbiscreen-0.51.0.tar.gz
-	sha256sums = da2c4086dd6f2b2a31b237bcd4e320019c0795920ad4c950d9b81a62e78e94e6
+	sha256sums = afa958bd21ba10d3d26bc5ba5b949582b2ba7528c9bc3e6c8354bd924fc6779f
 
 pkgname = orbiscreen

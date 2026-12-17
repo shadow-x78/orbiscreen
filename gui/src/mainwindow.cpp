@@ -845,6 +845,8 @@ void MainWindow::connectSignals()
             &DaemonClient::saveCurrentProfile);
     connect(m_display, &DisplayPage::profileCreateRequested, m_client,
             &DaemonClient::createProfile);
+    connect(m_display, &DisplayPage::profileUpdateRequested, m_client,
+            &DaemonClient::updateProfile);
     connect(m_display, &DisplayPage::profileDeleteRequested, m_client,
             &DaemonClient::deleteProfile);
     connect(m_client, &DaemonClient::profilesReady, m_display, &DisplayPage::setProfiles);

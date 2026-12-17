@@ -53,7 +53,11 @@ sed 's|/usr/bin|%h/.local/bin|' data/orbiscreen.service > "${SYSTEMD_USER_DIR}/o
 # ── Desktop & Icon Integration ──
 mkdir -p "${HOME}/.local/share/applications" "${HOME}/.local/share/icons/hicolor/scalable/apps"
 if [ "${GUI_INSTALLED}" = "1" ]; then
-    cp -f data/com.orbiscreen.host.desktop "${HOME}/.local/share/applications/com.orbiscreen.host.desktop"
+    rm -f "${HOME}/.local/share/applications/orbiscreen.gui.desktop" \
+        "${HOME}/.local/share/applications/orbiscreen.desktop"
+    sed "s|^Exec=orbiscreen-gui\$|Exec=${INSTALL_DIR}/orbiscreen-gui|" \
+        data/com.orbiscreen.host.desktop \
+        > "${HOME}/.local/share/applications/com.orbiscreen.host.desktop"
 else
     echo "[Orbiscreen] Skipping the desktop entry: it launches orbiscreen-gui, which is not installed."
 fi

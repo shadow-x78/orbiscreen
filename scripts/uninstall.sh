@@ -28,7 +28,9 @@ rm -f "$HOME/.local/bin/orbiscreen"
 rm -f "$HOME/.local/bin/orbiscreen-gui"
 rm -f "$HOME/.config/systemd/user/orbiscreen.service"
 
-rm -f "$HOME/.local/share/applications/orbiscreen.desktop" "$HOME/.local/share/applications/com.orbiscreen.host.desktop"
+rm -f "$HOME/.local/share/applications/orbiscreen.desktop" \
+    "$HOME/.local/share/applications/orbiscreen.gui.desktop" \
+    "$HOME/.local/share/applications/com.orbiscreen.host.desktop"
 rm -f "$HOME/.local/share/icons/hicolor/"*/apps/orbiscreen*.*
 
 case "$HOME/.local/share/orbiscreen" in

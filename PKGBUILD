@@ -36,7 +36,7 @@ optdepends=(
 provides=('orbiscreen')
 conflicts=('orbiscreen-bin')
 source=("${pkgname}-${pkgver}.tar.gz::${_repo}/releases/download/v${pkgver}/${pkgname}-${pkgver}.tar.gz")
-sha256sums=('da2c4086dd6f2b2a31b237bcd4e320019c0795920ad4c950d9b81a62e78e94e6')
+sha256sums=('afa958bd21ba10d3d26bc5ba5b949582b2ba7528c9bc3e6c8354bd924fc6779f')
 
 options=('!lto')
 
@@ -53,6 +53,14 @@ check() {
     ctest --test-dir build-gui --output-on-failure
 }
 
+post_install() {
+    /usr/share/orbiscreen/cleanup-legacy-launchers.sh || true
+}
+
+post_upgrade() {
+    /usr/share/orbiscreen/cleanup-legacy-launchers.sh || true
+}
+
 package() {
     cd "${pkgname}-${pkgver}"
 
@@ -67,6 +75,8 @@ package() {
         fi
     done
     install -Dm0644 data/com.orbiscreen.host.desktop "${pkgdir}/usr/share/applications/com.orbiscreen.host.desktop"
+    sed -i 's|^Exec=orbiscreen-gui$|Exec=/usr/bin/orbiscreen-gui|' "${pkgdir}/usr/share/applications/com.orbiscreen.host.desktop"
+    install -Dm0755 scripts/cleanup-legacy-launchers.sh "${pkgdir}/usr/share/orbiscreen/cleanup-legacy-launchers.sh"
     install -Dm0644 data/com.orbiscreen.host.metainfo.xml "${pkgdir}/usr/share/metainfo/com.orbiscreen.host.metainfo.xml"
     install -Dm0755 scripts/install-evdi-module.sh "${pkgdir}/usr/share/orbiscreen/install-evdi-module.sh"
     install -Dm0644 data/99-orbiscreen-usb.rules "${pkgdir}/usr/lib/udev/rules.d/99-orbiscreen-usb.rules"

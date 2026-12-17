@@ -46,6 +46,7 @@ if [ -f build-gui/orbiscreen-gui ]; then
 fi
 mkdir -p "${BUILD_DIR}/usr/share/applications" "${BUILD_DIR}/usr/share/icons/hicolor/scalable/apps"
 cp -f data/com.orbiscreen.host.desktop "${BUILD_DIR}/usr/share/applications/com.orbiscreen.host.desktop"
+sed -i 's|^Exec=orbiscreen-gui$|Exec=/usr/bin/orbiscreen-gui|' "${BUILD_DIR}/usr/share/applications/com.orbiscreen.host.desktop"
 mkdir -p "${BUILD_DIR}/usr/share/metainfo"
 cp -f data/com.orbiscreen.host.metainfo.xml "${BUILD_DIR}/usr/share/metainfo/"
 cp -f data/orbiscreen.svg "${BUILD_DIR}/usr/share/icons/hicolor/scalable/apps/"
@@ -61,6 +62,7 @@ done
 scripts/stage-web-client.sh "${BUILD_DIR}/usr/share/orbiscreen/client"
 cp -f scripts/install-evdi-module.sh "${BUILD_DIR}/usr/share/orbiscreen/"
 install -Dm0755 scripts/brand-ppa-source.sh "${BUILD_DIR}/usr/share/orbiscreen/brand-ppa-source.sh"
+install -Dm0755 scripts/cleanup-legacy-launchers.sh "${BUILD_DIR}/usr/share/orbiscreen/cleanup-legacy-launchers.sh"
 cp -f data/99-orbiscreen-usb.rules "${BUILD_DIR}/usr/lib/udev/rules.d/"
 
 # ── Service Definition ──
@@ -89,6 +91,7 @@ EOF
 cat <<'EOF' > "${BUILD_DIR}/DEBIAN/postinst"
 set -e
 if [ "$1" = "configure" ]; then
+    /usr/share/orbiscreen/cleanup-legacy-launchers.sh || true
     /usr/share/orbiscreen/brand-ppa-source.sh || true
 fi
 if [ -x /usr/bin/gtk-update-icon-cache ]; then

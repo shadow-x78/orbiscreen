@@ -33,6 +33,7 @@ signals:
     void profileApplyRequested(const QString &sessionId, const QString &profileId);
     void profileSaveRequested(const QString &sessionId, const QString &name, bool autoApply);
     void profileCreateRequested(const QString &json);
+    void profileUpdateRequested(const QString &json);
     void profileDeleteRequested(const QString &profileId);
     void profilesRefreshRequested();
 
@@ -47,6 +48,7 @@ private:
     void renderProfiles();
     void openNewProfileDialog();
     void openSaveProfileDialog();
+    void openRenameProfileDialog(const QString &profileJson);
     struct ProfileRow {
         QWidget *row = nullptr;
         QLabel *title = nullptr;
@@ -82,6 +84,7 @@ private:
     UiKit::Switch *m_autostart = nullptr;
     UiKit::OrbiButton *m_newProfile = nullptr;
     UiKit::OrbiButton *m_saveLayout = nullptr;
+    QWidget *m_profilesBody = nullptr;
     QLabel *m_profilesNotice = nullptr;
     QVBoxLayout *m_profilesList = nullptr;
     QByteArray m_profilesJson;

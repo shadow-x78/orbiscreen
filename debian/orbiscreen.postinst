@@ -2,6 +2,7 @@
 set -e
 
 if [ "$1" = "configure" ]; then
+    /usr/share/orbiscreen/cleanup-legacy-launchers.sh || true
     /usr/share/orbiscreen/brand-ppa-source.sh || true
 fi
 

@@ -257,7 +257,10 @@ void UiTests::displayProfilesCard()
     QVERIFY(remove != nullptr);
     int profileApplies = 0;
     for (UiKit::OrbiButton *button : page.findChildren<UiKit::OrbiButton *>()) {
-        if (button->text() == QStringLiteral("Apply") && button->isEnabled()) {
+        const QWidget *parentWidget = button->parentWidget();
+        const bool inProfileRow = parentWidget
+            && parentWidget->objectName() == QStringLiteral("ProfileRow");
+        if (inProfileRow && button->text() == QStringLiteral("Apply") && button->isEnabled()) {
             button->click();
             profileApplies++;
         }
@@ -460,6 +463,14 @@ void UiTests::captureSnapshotsIfRequested()
     DisplayPage display;
     display.setDesktopName(QStringLiteral("KDE Plasma"));
     display.update(sampleStatus(true, 0), true);
+    display.setProfiles(QByteArrayLiteral(
+        "{\"ok\":true,\"supported\":true,\"topology_fingerprint\":\"abc\","
+        "\"profiles\":[{\"id\":\"p1\",\"name\":\"Portable\",\"device_key\":\"key:abcd\","
+        "\"device_label\":\"Pixel 8\",\"mode\":\"extended\",\"width\":1920,\"height\":1080,"
+        "\"refresh_hz\":60,\"auto_apply\":true,\"placement\":{\"reference\":{\"name\":\"eDP-1\"},\"offset_x\":1920,\"offset_y\":0}}],"
+        "\"physical_outputs\":[{\"name\":\"eDP-1\",\"primary\":true,\"width\":1920,\"height\":1200}],"
+        "\"active\":[{\"session_id\":\"s1\",\"device_key\":\"key:abcd\",\"profile_id\":\"p1\","
+        "\"profile_name\":\"Portable\",\"profile_mode\":\"extended\"}]}"));
     savePage(&display, QStringLiteral("display-ready"));
 
     DoctorPage doctor;

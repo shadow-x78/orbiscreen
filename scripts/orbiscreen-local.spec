@@ -53,6 +53,8 @@ for size in 16 22 24 32 48 64 128 256 512; do
     fi
 done
 install -m 0644 %{_projectroot}/data/com.orbiscreen.host.desktop %{buildroot}/usr/share/applications/com.orbiscreen.host.desktop
+sed -i 's|^Exec=orbiscreen-gui$|Exec=/usr/bin/orbiscreen-gui|' %{buildroot}/usr/share/applications/com.orbiscreen.host.desktop
+install -m 0755 %{_projectroot}/scripts/cleanup-legacy-launchers.sh %{buildroot}/usr/share/orbiscreen/cleanup-legacy-launchers.sh
 install -m 0644 %{_projectroot}/data/com.orbiscreen.host.metainfo.xml %{buildroot}/usr/share/metainfo/com.orbiscreen.host.metainfo.xml
 install -m 0644 %{_projectroot}/data/99-orbiscreen-usb.rules %{buildroot}/usr/lib/udev/rules.d/99-orbiscreen-usb.rules
 install -m 0755 %{_projectroot}/scripts/install-evdi-module.sh %{buildroot}/usr/share/orbiscreen/install-evdi-module.sh
@@ -63,6 +65,9 @@ install -Dm644 "%{_projectroot}/data/orbiscreen.service" "%{buildroot}/usr/lib/s
 
 # ── Post-Install Script ──
 %post
+if [ -x /usr/share/orbiscreen/cleanup-legacy-launchers.sh ]; then
+    /usr/share/orbiscreen/cleanup-legacy-launchers.sh >/dev/null 2>&1 || :
+fi
 /bin/touch --no-create /usr/share/icons/hicolor >/dev/null 2>&1 || :
 if [ -x /usr/bin/gtk-update-icon-cache ]; then
     /usr/bin/gtk-update-icon-cache /usr/share/icons/hicolor >/dev/null 2>&1 || :
@@ -115,6 +120,7 @@ fi
 /usr/share/orbiscreen/client/favicon.png
 /usr/share/orbiscreen/client/apple-touch-icon.png
 /usr/share/orbiscreen/install-evdi-module.sh
+/usr/share/orbiscreen/cleanup-legacy-launchers.sh
 
 %changelog
 * Fri Jul 24 2026 shadow-x78 <https://github.com/shadow-x78/orbiscreen> - %{_version}-1

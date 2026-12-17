@@ -73,6 +73,8 @@ for size in 16 22 24 32 48 64 128 256 512; do
     fi
 done
 install -Dm0644 data/com.orbiscreen.host.desktop %{buildroot}%{_datadir}/applications/com.orbiscreen.host.desktop
+sed -i 's|^Exec=orbiscreen-gui$|Exec=/usr/bin/orbiscreen-gui|' %{buildroot}%{_datadir}/applications/com.orbiscreen.host.desktop
+install -Dm0755 scripts/cleanup-legacy-launchers.sh %{buildroot}%{_datadir}/orbiscreen/cleanup-legacy-launchers.sh
 install -Dm0644 data/com.orbiscreen.host.metainfo.xml %{buildroot}%{_datadir}/metainfo/com.orbiscreen.host.metainfo.xml
 install -Dm0755 scripts/install-evdi-module.sh %{buildroot}%{_datadir}/orbiscreen/install-evdi-module.sh
 install -Dm0644 data/99-orbiscreen-usb.rules %{buildroot}%{_udevrulesdir}/99-orbiscreen-usb.rules
@@ -98,6 +100,9 @@ if [ -x %{_bindir}/gtk-update-icon-cache ]; then
 fi
 if [ -x %{_bindir}/update-desktop-database ]; then
     %{_bindir}/update-desktop-database %{_datadir}/applications >/dev/null 2>&1 || :
+fi
+if [ -x %{_datadir}/orbiscreen/cleanup-legacy-launchers.sh ]; then
+    %{_datadir}/orbiscreen/cleanup-legacy-launchers.sh >/dev/null 2>&1 || :
 fi
 COPR_DIR="%{_sysconfdir}/yum.repos.d"
 COPR_REPO="$COPR_DIR/_copr:copr.fedorainfracloud.org:shadow-x78:orbiscreen.repo"
@@ -157,6 +162,7 @@ fi
 %{_datadir}/orbiscreen/client/favicon.png
 %{_datadir}/orbiscreen/client/apple-touch-icon.png
 %{_datadir}/orbiscreen/install-evdi-module.sh
+%{_datadir}/orbiscreen/cleanup-legacy-launchers.sh
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog

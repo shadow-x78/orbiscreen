@@ -442,6 +442,23 @@ void paintGlyphAt24(QPainter *painter, Theme::Glyph glyph, const QColor &color,
         painter->drawLine(QPointF(12.0, 3.4), QPointF(12.0, 11.4));
         break;
     }
+    case Theme::Glyph::Layers: {
+        const auto diamond = [&](qreal cx, qreal cy, qreal halfW, qreal halfH) {
+            QPainterPath path;
+            path.moveTo(cx, cy - halfH);
+            path.lineTo(cx + halfW, cy);
+            path.lineTo(cx, cy + halfH);
+            path.lineTo(cx - halfW, cy);
+            path.closeSubpath();
+            painter->drawPath(path);
+        };
+        diamond(12.0, 8.2, 8.4, 4.6);
+        painter->drawLine(QPointF(3.6, 12.2), QPointF(12.0, 16.8));
+        painter->drawLine(QPointF(12.0, 16.8), QPointF(20.4, 12.2));
+        painter->drawLine(QPointF(3.6, 15.8), QPointF(12.0, 20.4));
+        painter->drawLine(QPointF(12.0, 20.4), QPointF(20.4, 15.8));
+        break;
+    }
     case Theme::Glyph::Minimize: {
         painter->drawLine(QPointF(4.2, 12.0), QPointF(19.8, 12.0));
         break;

@@ -38,6 +38,7 @@ enum class Glyph {
     Pen,
     Touch,
     Login,
+    Layers,
     Minimize,
     Maximize,
     Restore,
