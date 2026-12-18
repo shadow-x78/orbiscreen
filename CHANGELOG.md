@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.53.5] - 2026-12-18
+
+### Security
+
+- The Cloudflare worker now fails closed: if `_csp.txt` is unavailable for an HTML document response it returns `503 Service temporarily unavailable` with `Cache-Control: no-store` instead of serving HTML without a Content-Security-Policy.
+
+### Fixed
+
+- The More menu now closes on real window deactivation (`WindowDeactivate` event filter); the `ActiveWindowFocusReason` exception was removed and covered by an explicit UI-test assertion.
+- Host GUI typography and icon fixes from the design pass: dedicated `FontRole::Prompt` (15px EN / 13px AR Medium), distinct error glyph, official mark asset only, profile badge weight 500, screen titles with dimensions, stronger report validation, and consistent `trKey()` localization helper.
+- Removed dead `eyebrow` page data and unused eyebrow/pill CSS, obsolete `fix-doc-anchors.py`, Android SDK < 26 dead branches, legacy hand-drawn theme renderers, dead UiKit widgets/APIs, and duplicate page state.
+- GUI tests now isolate `XDG_CONFIG_HOME`, remove tautological logo tests, strengthen i18n/report parity checks, and keep snapshot capture out of always-passing QtTest slots.
+
+### Changed
+
+- Refactored daemon D-Bus client calls into one timeout-aware helper; unified GUI settings persistence through atomic `GuiConfig` writes; moved mirror-path rules to top-level `shared/mirror-path.mjs`; simplified site anti-slop styling with balanced headlines and tabular numerals.
+- Version bumped to 0.53.5 across the Cargo workspace, Android (`versionCode` 248), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.53.4] - 2026-12-17
 
 ### Fixed

@@ -35,6 +35,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.53.5" date="2026-12-18">
+      <description>
+        <p>Hardened the Cloudflare worker to fail closed with HTTP 503 when CSP metadata is unavailable, fixed More menu dismissal on window deactivation, and refined host GUI typography, icon and validation behavior.</p>
+        <p>Internal refactor: removed dead renderers, widgets, page state, data and CSS; unified daemon D-Bus client calls and GUI settings writes; centralized site mirror-path rules; isolated GUI tests and cleaned weak test cases; added site anti-slop refinements and balanced headlines.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.53.5</url>
+    </release>
     <release version="0.53.4" date="2026-12-17">
       <description>
         <p>Fixed the host GUI showing raw D-Bus "The name is not activatable" errors when the daemon is stopped. The GUI now disables D-Bus auto-start, watches daemon registration to refresh immediately, stops polling while stopped, clears busy states, and verifies actual daemon registration before reporting Start Display success with a detached fallback for desktop environments where the systemd user service fails.</p>

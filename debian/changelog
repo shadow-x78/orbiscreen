@@ -1,3 +1,11 @@
+orbiscreen (0.53.5~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.53.5 for Ubuntu noble.
+  * Refine host GUI, refactor internals and harden worker CSP fallback
+  * Bump version to 0.53.5 across all packages; Android versionCode 248.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Fri, 18 Dec 2026 14:32:44 +0300
+
 orbiscreen (0.53.4~ubuntunoble1) noble; urgency=medium
 
   * Release 0.53.4 for Ubuntu noble.

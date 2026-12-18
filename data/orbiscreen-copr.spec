@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.53.4
+%global version 0.53.5
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -166,6 +166,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Fri Dec 18 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.5-1
+- Release 0.53.5: Refine host GUI, refactor internals and harden worker CSP fallback
+
 * Thu Dec 17 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.4-1
 - Release 0.53.4: Handle stopped daemon cleanly in GUI and verify start lifecycle
 
