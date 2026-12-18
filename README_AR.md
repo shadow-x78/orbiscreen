@@ -299,6 +299,7 @@ orbiscreen profile apply Portable
 | :--- | :--- |
 | [DE_SUPPORT_AR.md](docs/DE_SUPPORT_AR.md) | دعم بيئات سطح المكتب وخطط الالتقاط |
 | [TROUBLESHOOTING_AR.md](docs/TROUBLESHOOTING_AR.md) | استكشاف الأخطاء الشائعة وإصلاحها |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | دليل المساهمة وسير العمل والكوميتات وعملية الإصدار |
 
 ### اصطلاحات الكوميت والإصدار
 

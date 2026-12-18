@@ -250,6 +250,7 @@ These guides are also published at [orbiscreen.com/docs](https://orbiscreen.com/
 |----------|-------------|
 | [DE_SUPPORT.md](docs/DE_SUPPORT.md) | Per-desktop support matrix and capture plans |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common issues and fixes |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development workflow, commit conventions and release process |
 
 ### Commit and release conventions
 
