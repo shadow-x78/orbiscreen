@@ -1,7 +1,7 @@
 {
   lib,
+  src ? lib.cleanSource ../..,
   rustPlatform,
-  fetchFromGitHub,
   pkg-config,
   cmake,
   qt6,
@@ -20,12 +20,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
   pname = "orbiscreen";
   version = "0.53.5";
 
-  src = fetchFromGitHub {
-    owner = "shadow-x78";
-    repo = "orbiscreen";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-lW+cANl578vA7AohuhZusM5JpwrdBzKJnVsV6bmqg14=";
-  };
 
   __structuredAttrs = true;
 
