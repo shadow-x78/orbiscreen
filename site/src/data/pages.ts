@@ -14,7 +14,6 @@ export interface Section {
 }
 
 export interface FeaturesPage {
-  eyebrow: string;
   title: string;
   lede: string;
   sections: Section[];
@@ -22,7 +21,6 @@ export interface FeaturesPage {
 }
 
 export interface InstallPage {
-  eyebrow: string;
   title: string;
   lede: string;
   requirements: { title: string; items: string[] };
@@ -33,7 +31,6 @@ export interface InstallPage {
 }
 
 export interface ComparePage {
-  eyebrow: string;
   title: string;
   lede: string;
   methodology: { title: string; body: string[] };
@@ -42,14 +39,12 @@ export interface ComparePage {
 }
 
 export interface FaqPage {
-  eyebrow: string;
   title: string;
   lede: string;
   cta: { title: string; body: string; primary: string; secondary: string };
 }
 
 const featuresEn: FeaturesPage = {
-  eyebrow: 'Features',
   title: 'Everything a second screen needs.',
   lede:
     'Orbiscreen is not a mirror and not a remote desktop. It creates a real virtual monitor on the Linux host, streams it as H.264, and injects the tablet input back as native Linux events.',
@@ -175,7 +170,6 @@ const featuresEn: FeaturesPage = {
 };
 
 const featuresAr: FeaturesPage = {
-  eyebrow: 'المزايا',
   title: 'كل ما تحتاجه شاشة ثانية.',
   lede:
     'Orbiscreen ليس نسخا للشاشة ولا سطح مكتب بعيد. ينشئ شاشة افتراضية حقيقية على مضيف Linux، ويبثها بترميز H.264، ويعيد إدخال التابلت كأحداث Linux أصلية.',
@@ -301,7 +295,6 @@ const featuresAr: FeaturesPage = {
 };
 
 const installEn: InstallPage = {
-  eyebrow: 'Installation',
   title: 'Install in one command.',
   lede:
     'Pick the package for your distribution. Every method installs the same daemon, CLI, D-Bus service, and systemd user unit; only the delivery differs.',
@@ -347,7 +340,6 @@ const installEn: InstallPage = {
 };
 
 const installAr: InstallPage = {
-  eyebrow: 'التثبيت',
   title: 'ثبت بأمر واحد.',
   lede:
     'اختر حزمة توزيعتك. كل الطرق تثبت الخادم نفسه وسطر الأوامر وخدمة D-Bus ووحدة systemd للمستخدم؛ يتغير التوصيل فقط.',
@@ -392,7 +384,6 @@ const installAr: InstallPage = {
 };
 
 const compareEn: ComparePage = {
-  eyebrow: 'Comparison',
   title: 'How Orbiscreen compares.',
   lede:
     'Second-screen tools differ mainly in whether they extend the desktop or mirror it, and whether they need root, a dummy HDMI plug, or a cloud service.',
@@ -430,7 +421,6 @@ const compareEn: ComparePage = {
 };
 
 const compareAr: ComparePage = {
-  eyebrow: 'المقارنة',
   title: 'كيف يقارن Orbiscreen.',
   lede:
     'تختلف أدوات الشاشة الثانية أساسا في كونها تمد سطح المكتب أو تنسخه، وفي حاجتها إلى root أو وصلة HDMI وهمية أو خدمة سحابية.',
@@ -468,7 +458,6 @@ const compareAr: ComparePage = {
 };
 
 const faqEn: FaqPage = {
-  eyebrow: 'FAQ',
   title: 'Questions, answered.',
   lede:
     'The short answers to what people ask before installing. Each answer names the component involved, so you can verify it in the source.',
@@ -481,7 +470,6 @@ const faqEn: FaqPage = {
 };
 
 const faqAr: FaqPage = {
-  eyebrow: 'الأسئلة',
   title: 'أسئلة وأجوبة.',
   lede: 'أجوبة قصيرة عما يسأل قبل التثبيت. كل جواب يسمي المكون المعني كي تتحقق منه في الشيفرة.',
   cta: {
