@@ -300,6 +300,17 @@ orbiscreen profile apply Portable
 | [DE_SUPPORT_AR.md](docs/DE_SUPPORT_AR.md) | دعم بيئات سطح المكتب وخطط الالتقاط |
 | [TROUBLESHOOTING_AR.md](docs/TROUBLESHOOTING_AR.md) | استكشاف الأخطاء الشائعة وإصلاحها |
 
+### اصطلاحات الكوميت والإصدار
+
+يبدأ عنوان كل كوميت بـ `orbiscreen | `:
+
+- تغيير عادي: `orbiscreen | <type>: <summary>`
+- كوميت الإصدار: `orbiscreen | vX.Y.Z | <type>: <summary>` (أضف `(#issue)` عند وجوده)
+
+الأنواع المسموحة: `feat` و`fix` و`chore` و`docs` و`build` و`refactor` و`test`. فعّل الـ hook المحلي مرة واحدة لكل نسخة عبر `git config core.hooksPath .githooks`، وتتحقق CI من القاعدة نفسها للكوميتات الجديدة.
+
+كل إصدار كوميت واحد على `main` يحتوي رفع الإصدار والسجل والـ metainfo والـ checksums وتحديث Flatpak المعتمد على الوسم. لا تدفع كوميت metadata إضافياً بعد كوميت الإصدار: مانيفست Flatpak داخل المستودع يتبع وسم الإصدار، وhash مصدر Nix يُضاف فقط في نسخة تقديم Nixpkgs الخارجية.
+
 </div>
 
 <a id="license"></a>

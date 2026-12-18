@@ -251,6 +251,17 @@ These guides are also published at [orbiscreen.com/docs](https://orbiscreen.com/
 | [DE_SUPPORT.md](docs/DE_SUPPORT.md) | Per-desktop support matrix and capture plans |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common issues and fixes |
 
+### Commit and release conventions
+
+Every commit subject starts with `orbiscreen | `:
+
+- Regular change: `orbiscreen | <type>: <summary>`
+- Release commit: `orbiscreen | vX.Y.Z | <type>: <summary>` (add `(#issue)` when applicable)
+
+Allowed types are `feat`, `fix`, `chore`, `docs`, `build`, `refactor`, and `test`. Enable the local hook once per clone with `git config core.hooksPath .githooks`; CI validates the same rule for new commits.
+
+Each release is one commit on `main` containing the version bump, changelog, metainfo, checksums, and tag-based Flatpak update. Do not push a follow-up metadata commit after the release commit: the in-repo Flatpak manifest tracks the release tag, and the Nix source hash is added only in the external Nixpkgs submission copy.
+
 <a id="license"></a>
 ## License
 
