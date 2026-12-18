@@ -123,62 +123,6 @@ void setLabelColor(QLabel *label, const QColor &color)
 
 namespace UiKit {
 
-GlyphWidget::GlyphWidget(Theme::Glyph glyph, int size, const QColor &color, QWidget *parent)
-    : QWidget(parent)
-    , m_glyph(glyph)
-    , m_color(color)
-    , m_size(size)
-{
-    setAttribute(Qt::WA_TransparentForMouseEvents);
-    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-}
-
-void GlyphWidget::setGlyph(Theme::Glyph glyph)
-{
-    if (m_glyph == glyph) return;
-    m_glyph = glyph;
-    update();
-}
-
-void GlyphWidget::setColor(const QColor &color)
-{
-    if (m_color == color) return;
-    m_color = color;
-    update();
-}
-
-void GlyphWidget::setGlyphSize(int size)
-{
-    if (m_size == size) return;
-    m_size = size;
-    updateGeometry();
-    update();
-}
-
-QSize GlyphWidget::sizeHint() const
-{
-    return QSize(m_size, m_size);
-}
-
-QSize GlyphWidget::minimumSizeHint() const
-{
-    return sizeHint();
-}
-
-QColor GlyphWidget::resolvedColor() const
-{
-    return m_color.isValid() ? m_color : Theme::colors().text;
-}
-
-void GlyphWidget::paintEvent(QPaintEvent *event)
-{
-    Q_UNUSED(event);
-    QPainter painter(this);
-    const qreal side = qMin(width(), height());
-    const QRectF rect((width() - side) / 2.0, (height() - side) / 2.0, side, side);
-    Theme::paintGlyph(&painter, m_glyph, rect, resolvedColor());
-}
-
 LogoWidget::LogoWidget(int size, QWidget *parent)
     : QWidget(parent)
     , m_size(size)
@@ -329,11 +273,6 @@ void Card::setIconTone(Theme::Tone tone)
     m_icon->setTone(tone);
 }
 
-void Card::setBodySpacing(int spacing)
-{
-    m_body->setSpacing(spacing);
-}
-
 void Card::setSpacing(int spacing)
 {
     if (auto *box = qobject_cast<QVBoxLayout *>(layout())) box->setSpacing(spacing);
@@ -380,12 +319,10 @@ void Card::paintEvent(QPaintEvent *event)
 }
 
 OrbiButton::OrbiButton(const QString &text, Theme::Glyph glyph, const QString &variant,
-                       bool small, QWidget *parent)
+                       QWidget *parent)
     : QAbstractButton(parent)
-    , m_text(text)
     , m_glyph(glyph)
     , m_variant(variant.isEmpty() ? QStringLiteral("secondary") : variant)
-    , m_small(small)
 {
     QAbstractButton::setText(text);
     setCursor(Qt::PointingHandCursor);
@@ -405,7 +342,6 @@ OrbiButton::OrbiButton(const QString &text, Theme::Glyph glyph, const QString &v
 
 void OrbiButton::setText(const QString &text)
 {
-    m_text = text;
     QAbstractButton::setText(text);
     setFixedSize(sizeHint());
     updateGeometry();
@@ -426,16 +362,6 @@ void OrbiButton::setGlyph(Theme::Glyph glyph)
     if (m_glyph == glyph) return;
     m_glyph = glyph;
     setFixedSize(sizeHint());
-    update();
-}
-
-void OrbiButton::setSmall(bool small)
-{
-    if (m_small == small) return;
-    m_small = small;
-    setFixedHeight(Theme::Metrics::controlHeight);
-    setFixedSize(sizeHint());
-    updateGeometry();
     update();
 }
 
@@ -471,12 +397,12 @@ QSize OrbiButton::sizeHint() const
     const int height = Theme::Metrics::controlHeight;
     const int padding = m_variant == QStringLiteral("ghost") ? 12 : 16;
     const int iconSize = m_glyph == Theme::Glyph::Copy ? 20 : Theme::Metrics::buttonIconSize;
-    const bool hasText = !m_text.isEmpty();
+    const bool hasText = !text().isEmpty();
     const bool hasGlyph = m_glyph != Theme::Glyph::Count;
     if (!hasText && hasGlyph) {
         return QSize(height, height);
     }
-    qreal content = hasText ? fm.horizontalAdvance(m_text) : 0.0;
+    qreal content = hasText ? fm.horizontalAdvance(text()) : 0.0;
     if (hasGlyph) {
         content += iconSize;
         if (hasText) content += 8.0;
@@ -527,11 +453,6 @@ void OrbiButton::focusOutEvent(QFocusEvent *event)
     update();
 }
 
-void OrbiButton::pushButtonPress()
-{
-    update();
-}
-
 void OrbiButton::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
@@ -578,10 +499,10 @@ void OrbiButton::paintEvent(QPaintEvent *event)
     painter.setFont(f);
     const QFontMetricsF fm(f);
     const int iconSize = m_glyph == Theme::Glyph::Copy ? 20 : Theme::Metrics::buttonIconSize;
-    const bool hasText = !m_text.isEmpty();
+    const bool hasText = !text().isEmpty();
     const bool hasGlyph = m_glyph != Theme::Glyph::Count;
     const qreal gap = (hasText && hasGlyph) ? 8.0 : 0.0;
-    const qreal textWidth = hasText ? fm.horizontalAdvance(m_text) : 0.0;
+    const qreal textWidth = hasText ? fm.horizontalAdvance(text()) : 0.0;
     const qreal contentWidth = (hasGlyph ? iconSize : 0.0) + gap + textWidth;
     qreal x = (width() - contentWidth) / 2.0;
     const bool rtl = layoutDirection() == Qt::RightToLeft;
@@ -602,7 +523,7 @@ void OrbiButton::paintEvent(QPaintEvent *event)
     if (rtl && hasText && hasGlyph) {
         painter.setPen(foreground);
         painter.drawText(QRectF(x, 0, textWidth + 2.0, height()),
-                         Qt::AlignLeft | Qt::AlignVCenter, m_text);
+                         Qt::AlignLeft | Qt::AlignVCenter, text());
         x += textWidth + gap;
         drawGlyph(x);
     } else {
@@ -613,7 +534,7 @@ void OrbiButton::paintEvent(QPaintEvent *event)
         if (hasText) {
             painter.setPen(foreground);
             painter.drawText(QRectF(x, 0, textWidth + 2.0, height()),
-                             Qt::AlignLeft | Qt::AlignVCenter, m_text);
+                             Qt::AlignLeft | Qt::AlignVCenter, text());
         }
     }
 }
@@ -1132,20 +1053,6 @@ PageScroll::PageScroll(QWidget *parent)
     updateColumnWidth();
 }
 
-void PageScroll::setGutter(int gutter)
-{
-    m_gutter = gutter;
-    m_layout->setContentsMargins(m_gutter, Theme::Metrics::contentTop, m_gutter,
-                                 Theme::Metrics::contentBottom);
-    updateColumnWidth();
-}
-
-void PageScroll::setMaxContentWidth(int width)
-{
-    m_maxWidth = width;
-    updateColumnWidth();
-}
-
 void PageScroll::updateColumnWidth()
 {
     if (!m_content) return;
@@ -1276,14 +1183,6 @@ void NavTabs::setTabText(int index, const QString &text)
         if (index < rects.size() && index == m_current) m_indicator = rects.at(index);
     }
     updateGeometry();
-    update();
-}
-
-void NavTabs::setTabGlyph(int index, Theme::Glyph glyph)
-{
-    if (index < 0 || index >= m_tabs.size()) return;
-    m_tabs[index].glyph = glyph;
-    setFixedWidth(sizeHint().width());
     update();
 }
 
@@ -1698,7 +1597,7 @@ AboutDialog::AboutDialog(QWidget *parent)
     setFocusPolicy(Qt::StrongFocus);
     setAttribute(Qt::WA_TransparentForMouseEvents, false);
     hide();
-    m_close = new OrbiButton(QString(), Theme::Glyph::Count, QStringLiteral("primary"), false,
+    m_close = new OrbiButton(QString(), Theme::Glyph::Count, QStringLiteral("primary"),
                              this);
     connect(m_close, &QAbstractButton::clicked, this, &AboutDialog::closeDialog);
     m_anim = new QPropertyAnimation(this, "appearance", this);
@@ -1850,27 +1749,6 @@ void AboutDialog::paintEvent(QPaintEvent *event)
     painter.drawText(link, Qt::AlignCenter, QStringLiteral("github.com/shadow-x78/orbiscreen"));
 }
 
-OrbiMenu::OrbiMenu(QWidget *parent)
-    : QMenu(parent)
-{
-    setAttribute(Qt::WA_TranslucentBackground, true);
-    setWindowFlags(windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
-}
-
-void OrbiMenu::showEvent(QShowEvent *event)
-{
-    QMenu::showEvent(event);
-    if (Motion::enabled()) {
-        setWindowOpacity(0.0);
-        auto *anim = new QPropertyAnimation(this, "windowOpacity", this);
-        anim->setDuration(Motion::fast());
-        anim->setStartValue(0.0);
-        anim->setEndValue(1.0);
-        anim->setEasingCurve(Motion::outCubic());
-        anim->start(QAbstractAnimation::DeleteWhenStopped);
-    }
-}
-
 Card *card(Theme::Glyph glyph, const QString &title, QWidget *parent)
 {
     return new Card(glyph, title, parent);
@@ -1920,23 +1798,6 @@ QLabel *caption(const QString &text, bool wrap)
     return label(text, QStringLiteral("Caption"), wrap);
 }
 
-QLabel *headline(const QString &text, bool wrap)
-{
-    auto *widget = new QLabel(text);
-    widget->setTextFormat(Qt::PlainText);
-    widget->setWordWrap(wrap);
-    widget->setFont(Theme::font(Theme::FontRole::Headline));
-    return widget;
-}
-
-QLabel *valueLabel(bool leadingEdge)
-{
-    auto *widget = label(QString(), QStringLiteral("Value"));
-    widget->setAlignment((leadingEdge ? Qt::AlignLeading : Qt::AlignTrailing)
-                         | Qt::AlignVCenter);
-    return widget;
-}
-
 OrbiButton *button(const QString &text, const QString &variant)
 {
     return new OrbiButton(text, Theme::Glyph::Count,
@@ -1952,7 +1813,7 @@ OrbiButton *button(const QString &text, Theme::Glyph glyph, const QString &varia
 OrbiButton *iconButton(Theme::Glyph glyph, const QString &tooltip, int glyphSize)
 {
     Q_UNUSED(glyphSize);
-    auto *widget = new OrbiButton(QString(), glyph, QStringLiteral("ghost"), false);
+    auto *widget = new OrbiButton(QString(), glyph, QStringLiteral("ghost"));
     widget->setToolTip(tooltip);
     widget->setAccessibleName(tooltip);
     return widget;
@@ -1971,16 +1832,6 @@ Switch *toggle(bool checked)
 Badge *stepBadge(const QString &text, QWidget *parent)
 {
     return new Badge(text, parent);
-}
-
-QFrame *divider()
-{
-    auto *line = new QFrame;
-    line->setFixedHeight(1);
-    line->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    line->setStyleSheet(QStringLiteral("background: %1; border: none;")
-                            .arg(Theme::colors().border.name()));
-    return line;
 }
 
 QFrame *separator(bool vertical)
@@ -2029,6 +1880,15 @@ void revealWidget(QWidget *widget, int delayMs, int durationMs)
     }
 }
 
+void clearLayout(QVBoxLayout *layout)
+{
+    if (!layout) return;
+    while (QLayoutItem *item = layout->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+}
+
 void setWidgetOpacity(QWidget *widget, qreal target, int durationMs)
 {
     if (!widget) return;
@@ -2051,14 +1911,6 @@ void setWidgetOpacity(QWidget *widget, qreal target, int durationMs)
     anim->setEndValue(target);
     anim->setEasingCurve(Motion::outCubic());
     anim->start(QAbstractAnimation::DeleteWhenStopped);
-}
-
-void repolish(QWidget *widget)
-{
-    if (!widget) return;
-    widget->style()->unpolish(widget);
-    widget->style()->polish(widget);
-    widget->update();
 }
 
 }

@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSaveFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
@@ -25,9 +26,10 @@ void saveObject(const QJsonObject &object)
 {
     const QString path = GuiConfig::settingsPath();
     QDir().mkpath(QFileInfo(path).absolutePath());
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) return;
     file.write(QJsonDocument(object).toJson(QJsonDocument::Indented));
+    file.commit();
 }
 
 bool kdeTilingScriptEnabled()
@@ -65,8 +67,11 @@ bool kdeTilingScriptEnabled()
             && value != QStringLiteral("yes") && value != QStringLiteral("on")) {
             continue;
         }
-        if (key.endsWith(QStringLiteral("enabled"))) key.chop(7);
-        if (key.endsWith(QStringLiteral("_enabled"))) key.chop(8);
+        if (key.endsWith(QStringLiteral("_enabled"))) {
+            key.chop(8);
+        } else if (key.endsWith(QStringLiteral("enabled"))) {
+            key.chop(7);
+        }
         if (tilingScripts.contains(key)) return true;
     }
     return false;
@@ -127,16 +132,20 @@ QString settingsPath()
     return configHome() + QStringLiteral("/orbiscreen/gui.json");
 }
 
-bool hasKey(const QString &key)
-{
-    return loadObject().contains(key);
-}
-
 bool boolValue(const QString &key, bool fallback)
 {
     const QJsonObject object = loadObject();
     if (!object.contains(key)) return fallback;
     return object.value(key).toBool(fallback);
+}
+
+std::optional<QString> optionalString(const QString &key)
+{
+    const QJsonObject object = loadObject();
+    if (!object.contains(key)) return std::nullopt;
+    const QJsonValue value = object.value(key);
+    if (!value.isString()) return std::nullopt;
+    return value.toString();
 }
 
 std::optional<bool> optionalBool(const QString &key)

@@ -49,14 +49,6 @@ private:
     void openNewProfileDialog();
     void openSaveProfileDialog();
     void openRenameProfileDialog(const QString &profileJson);
-    struct ProfileRow {
-        QWidget *row = nullptr;
-        QLabel *title = nullptr;
-        QLabel *detail = nullptr;
-        QLabel *state = nullptr;
-    };
-    QList<ProfileRow> m_profileRows;
-
     UiKit::PageHeader *m_header = nullptr;
     UiKit::PageHeader::Metric m_fpsMetric;
     UiKit::PageHeader::Metric m_encoderMetric;
@@ -88,14 +80,11 @@ private:
     QLabel *m_profilesNotice = nullptr;
     QVBoxLayout *m_profilesList = nullptr;
     QByteArray m_profilesJson;
-    bool m_profilesSupported = false;
     QString m_activeSessionId;
     QString m_desktopName;
     QString m_encoderText;
     QSize m_appliedResolution;
     int m_appliedFps = 0;
     bool m_updating = false;
-    bool m_pendingResolution = false;
-    bool m_pendingAutostart = false;
     bool m_applying = false;
 };

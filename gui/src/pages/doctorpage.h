@@ -44,7 +44,6 @@ private:
     UiKit::IconTile *m_rowIcons[6] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
     QLabel *m_rowValues[6] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
     QList<QWidget *> m_rows;
-    QList<QWidget *> m_dividers;
     UiKit::OrbiButton *m_scan = nullptr;
     UiKit::OrbiButton *m_fix = nullptr;
 
@@ -54,5 +53,4 @@ private:
     bool m_scanning = false;
     bool m_fixing = false;
     QString m_rowKinds[6];
-    QString m_rowValueText[6];
 };

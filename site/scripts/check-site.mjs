@@ -7,6 +7,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, relative, sep } from 'node:path';
+import { mirrorPath, urlForHtmlPath } from '../shared/mirror-path.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteRoot = resolve(here, '..');
@@ -42,18 +43,11 @@ const htmlFiles = files.filter((file) => file.endsWith('.html'));
 const rel = (file) => relative(dist, file).split(sep).join('/');
 
 function urlForHtml(file) {
-  let path = rel(file).replace(/\.html$/, '');
-  if (path === 'index') return '/';
-  if (path === 'ar/index') return '/ar';
-  if (path.endsWith('/index')) path = path.slice(0, -'/index'.length);
-  return `/${path}`;
+  return urlForHtmlPath(rel(file));
 }
 
 function mirrorFor(url) {
-  if (url === '/') return '/index.md';
-  if (url === '/ar') return '/ar/index.md';
-  if (url.endsWith('/')) return `${url}index.md`;
-  return `${url}.md`;
+  return mirrorPath(url);
 }
 
 function distPathForHref(href) {
@@ -254,10 +248,6 @@ if (existsSync(sitemapFile)) {
   for (const match of readFileSync(sitemapFile, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)) {
     if (!match[1].startsWith(`${SITE_URL}/`)) error(`sitemap.xml: loc is not on ${SITE_URL}: ${match[1]}`);
   }
-}
-
-const headersFile = resolve(dist, '_headers');
-if (existsSync(headersFile)) {
 }
 
 for (const message of warnings) console.warn(`warn  ${message}`);

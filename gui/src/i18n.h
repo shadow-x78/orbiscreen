@@ -22,8 +22,7 @@ public:
 
     QString t(const QString &key) const;
     QString format(const QString &key, int count) const;
-    QStringList keys() const;
-    bool has(Lang lang, const QString &key) const;
+    QStringList keys(Lang lang = Lang::En) const;
 
 private:
     I18n();
@@ -31,7 +30,7 @@ private:
     Lang m_lang = Lang::En;
 };
 
-inline QString tr(const QString &key)
+inline QString trKey(const char *key)
 {
-    return I18n::instance().t(key);
+    return I18n::instance().t(QString::fromLatin1(key));
 }

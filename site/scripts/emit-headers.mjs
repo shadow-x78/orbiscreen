@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, relative, sep } from 'node:path';
+import { canonicalForMarkdownPath } from '../shared/mirror-path.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteRoot = resolve(here, '..');
@@ -74,11 +75,7 @@ const globalHeaders = [
 writeFileSync(resolve(dist, '_csp.txt'), csp, 'utf8');
 
 function canonicalFor(file) {
-  const rel = relative(dist, file).split(sep).join('/');
-  const withoutExt = rel.replace(/\.md$/, '');
-  if (withoutExt === 'index') return `${SITE_URL}/`;
-  if (withoutExt === 'ar/index') return `${SITE_URL}/ar`;
-  return `${SITE_URL}/${withoutExt}`;
+  return canonicalForMarkdownPath(relative(dist, file).split(sep).join('/'), SITE_URL);
 }
 
 const mirrorRules = mdFiles

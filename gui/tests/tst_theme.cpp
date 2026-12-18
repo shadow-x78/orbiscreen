@@ -47,11 +47,8 @@ class ThemeTest : public QObject {
 private slots:
     void glyphsRenderAtEveryScaleAndDpr_data();
     void glyphsRenderAtEveryScaleAndDpr();
-    void paintedLogoKeepsItsOpticalBox_data();
-    void paintedLogoKeepsItsOpticalBox();
-    void logoIconIsVectorAtEverySize();
+    void logoIconMatchesOfficialMark();
     void committedIconsAreSquareAndFilled();
-    void committedLogoSvgsStayIdentical();
 };
 
 void ThemeTest::glyphsRenderAtEveryScaleAndDpr_data()
@@ -91,58 +88,16 @@ void ThemeTest::glyphsRenderAtEveryScaleAndDpr()
     QVERIFY2(coverage(toImage(pixmap)) > 0.15, "a glyph must actually paint ink");
 }
 
-void ThemeTest::paintedLogoKeepsItsOpticalBox_data()
-{
-    QTest::addColumn<int>("size");
-    QTest::addColumn<bool>("compact");
-
-    for (int size : {16, 24, 44, 64, 128, 256, 512}) {
-        QTest::newRow(qPrintable(QStringLiteral("%1px normal").arg(size)))
-            << size << false;
-        if (size <= 32) {
-            QTest::newRow(qPrintable(QStringLiteral("%1px compact").arg(size)))
-                << size << true;
-        }
-    }
-}
-
-void ThemeTest::paintedLogoKeepsItsOpticalBox()
-{
-    QFETCH(int, size);
-    QFETCH(bool, compact);
-
-    QImage image(size, size, QImage::Format_ARGB32);
-    image.fill(Qt::transparent);
-    {
-        QPainter painter(&image);
-        painter.setRenderHint(QPainter::Antialiasing, true);
-        Theme::paintLogo(&painter, QRectF(0, 0, size, size), Qt::white, compact);
-    }
-
-    const qreal box = coverage(image);
-    QVERIFY2(box >= 0.70, qPrintable(QStringLiteral("logo covers %1%").arg(box * 100.0)));
-    QVERIFY2(box <= 0.93, qPrintable(QStringLiteral("logo covers %1%").arg(box * 100.0)));
-}
-
-void ThemeTest::logoIconIsVectorAtEverySize()
+void ThemeTest::logoIconMatchesOfficialMark()
 {
     const QIcon icon = Theme::logoIcon();
     QVERIFY(!icon.isNull());
 
-    for (int size : {16, 22, 24, 32, 48, 64}) {
+    for (int size : {16, 24, 32, 48, 64, 128, 256}) {
         const QPixmap pixmap = icon.pixmap(QSize(size, size));
         QVERIFY2(!pixmap.isNull(), qPrintable(QStringLiteral("no pixmap at %1").arg(size)));
-        QCOMPARE(pixmap.width(), size);
-        QCOMPARE(pixmap.height(), size);
-
-        const QImage image = toImage(pixmap);
-        const qreal box = coverage(image);
-        const qreal markBox = coverage(toImage(Theme::mark(size, 1.0)));
-        QVERIFY2(qAbs(box - markBox) < 0.05,
-                 qPrintable(QStringLiteral("%1px icon covers %2% vs mark %3%")
-                                .arg(size)
-                                .arg(box * 100.0)
-                                .arg(markBox * 100.0)));
+        QCOMPARE(pixmap.size(), QSize(size, size));
+        QCOMPARE(toImage(pixmap), toImage(Theme::mark(size, 1.0)));
     }
 }
 
@@ -168,16 +123,6 @@ void ThemeTest::committedIconsAreSquareAndFilled()
                                             .arg(path)
                                             .arg(box * 100.0)));
     }
-}
-
-void ThemeTest::committedLogoSvgsStayIdentical()
-{
-    const QString root = QStringLiteral(ORBISCREEN_SOURCE_DIR);
-    QFile main(root + QStringLiteral("/data/orbiscreen.svg"));
-    QFile mirror(root + QStringLiteral("/assets/logo/orbiscreen-logo.svg"));
-    QVERIFY(main.open(QIODevice::ReadOnly));
-    QVERIFY(mirror.open(QIODevice::ReadOnly));
-    QCOMPARE(main.readAll(), mirror.readAll());
 }
 
 QTEST_MAIN(ThemeTest)

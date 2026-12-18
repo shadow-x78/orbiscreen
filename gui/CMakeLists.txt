@@ -53,6 +53,7 @@ enable_testing()
 qt_add_executable(orbiscreen-gui-tests
     tests/tst_gui.cpp
     src/report.cpp
+    src/guiconfig.cpp
     src/i18n.cpp
     src/daemonclient.cpp
 )
@@ -67,6 +68,7 @@ qt_add_executable(orbiscreen-theme-tests
     tests/tst_theme.cpp
     src/theme.cpp
     src/designicons.cpp
+    src/guiconfig.cpp
     src/i18n.cpp
     src/motion.cpp
     src/uikit.cpp

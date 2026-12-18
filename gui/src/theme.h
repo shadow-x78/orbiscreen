@@ -144,7 +144,6 @@ constexpr int navHeight = 62;
 constexpr int navInset = 4;
 constexpr int tabHeight = 34;
 constexpr int controlHeight = 36;
-constexpr int smallControlHeight = 36;
 constexpr int iconButtonSize = 36;
 constexpr int iconTileSize = 32;
 constexpr int statusBarHeight = 32;
@@ -173,12 +172,12 @@ enum class FontRole {
     Mono,
     Button,
     Tab,
+    Prompt,
 };
 
 void apply();
 const Colors &colors();
 ToneColors tone(Tone value);
-QColor statusColor(const QString &kind);
 
 int fontPixelSize(FontRole role);
 QFont font(FontRole role);
@@ -189,12 +188,9 @@ QFont mono(int pixelSize = 12, bool medium = false);
 QIcon glyph(Glyph glyph);
 QIcon glyph(Glyph glyph, const QColor &color);
 QPixmap glyphPixmap(Glyph glyph, int size, const QColor &color, qreal dpr = 1.0);
-QPixmap logo(int size, qreal dpr = 1.0);
 QPixmap mark(int size, qreal dpr = 1.0);
 QIcon logoIcon();
 
 void paintGlyph(QPainter *painter, Glyph glyph, const QRectF &rect, const QColor &color);
-void paintLogo(QPainter *painter, const QRectF &rect, const QColor &color,
-               bool compact = false);
 
 }

@@ -140,386 +140,6 @@ void loadFonts()
     else if (!monoMedium.isEmpty()) g_monoFamily = monoMedium;
 }
 
-void paintArrowHead(QPainter *painter, const QPointF &tip, const QPointF &direction,
-                    qreal length, qreal half, const QColor &color)
-{
-    QPointF d = direction;
-    const qreal norm = std::hypot(d.x(), d.y());
-    if (norm > 0.0) {
-        d /= norm;
-    }
-    const QPointF base = tip - d * length;
-    const QPointF normal(-d.y(), d.x());
-    QPolygonF head;
-    head << tip << base + normal * half << base - normal * half;
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(color);
-    painter->drawPolygon(head);
-    painter->setBrush(Qt::NoBrush);
-}
-
-void paintRingOutline(QPainter *painter, qreal stroke, const QColor &color)
-{
-    painter->setPen(QPen(color, stroke, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter->setBrush(Qt::NoBrush);
-    painter->drawEllipse(QPointF(12.0, 12.0), 8.4, 8.4);
-}
-
-void paintCheck(QPainter *painter, qreal stroke, const QColor &color)
-{
-    paintRingOutline(painter, stroke, color);
-    QPen pen(color, stroke, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    painter->setPen(pen);
-    QPainterPath path;
-    path.moveTo(7.6, 12.3);
-    path.lineTo(10.7, 15.4);
-    path.lineTo(16.6, 8.9);
-    painter->drawPath(path);
-}
-
-void paintWarning(QPainter *painter, qreal stroke, const QColor &color)
-{
-    QPainterPath path;
-    path.moveTo(12.0, 4.4);
-    path.lineTo(20.4, 19.2);
-    path.lineTo(3.6, 19.2);
-    path.closeSubpath();
-    painter->setPen(QPen(color, stroke, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter->setBrush(Qt::NoBrush);
-    painter->drawPath(path);
-    painter->drawLine(QPointF(12.0, 9.4), QPointF(12.0, 13.9));
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(color);
-    painter->drawEllipse(QPointF(12.0, 16.4), 1.05, 1.05);
-}
-
-void paintError(QPainter *painter, qreal stroke, const QColor &color)
-{
-    paintRingOutline(painter, stroke, color);
-    painter->setPen(QPen(color, stroke, Qt::SolidLine, Qt::RoundCap));
-    painter->drawLine(QPointF(9.1, 9.1), QPointF(14.9, 14.9));
-    painter->drawLine(QPointF(14.9, 9.1), QPointF(9.1, 14.9));
-}
-
-void paintGlyphAt24(QPainter *painter, Theme::Glyph glyph, const QColor &color,
-                    qreal strokeWidth)
-{
-    const QPen pen(color, strokeWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    painter->setPen(pen);
-    painter->setBrush(Qt::NoBrush);
-
-    switch (glyph) {
-    case Theme::Glyph::Play: {
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(color);
-        QPainterPath path;
-        path.moveTo(8.6, 5.4);
-        path.lineTo(18.6, 12.0);
-        path.lineTo(8.6, 18.6);
-        path.closeSubpath();
-        painter->drawPath(path);
-        break;
-    }
-    case Theme::Glyph::Stop: {
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(color);
-        painter->drawRoundedRect(QRectF(7.4, 7.4, 9.2, 9.2), 2.2, 2.2);
-        break;
-    }
-    case Theme::Glyph::Restart: {
-        const QRectF arc(4.2, 4.2, 15.6, 15.6);
-        painter->drawArc(arc, 35 * 16, 110 * 16);
-        painter->drawArc(arc, 215 * 16, 110 * 16);
-        const qreal radius = 7.8;
-        const auto head = [&](qreal degrees, bool clockwise) {
-            const qreal angle = qDegreesToRadians(degrees);
-            const QPointF point(12 + radius * qCos(angle), 12 - radius * qSin(angle));
-            const QPointF tangent = clockwise ? QPointF(qSin(angle), qCos(angle))
-                                              : QPointF(-qSin(angle), -qCos(angle));
-            paintArrowHead(painter, point + tangent * 1.8, tangent, 4.6, 2.4, color);
-        };
-        head(35.0, true);
-        head(215.0, true);
-        break;
-    }
-    case Theme::Glyph::Refresh: {
-        const QRectF arc(4.2, 4.2, 15.6, 15.6);
-        painter->drawArc(arc, 95 * 16, 280 * 16);
-        const qreal radius = 7.8;
-        const qreal angle = qDegreesToRadians(15.0);
-        const QPointF point(12 + radius * qCos(angle), 12 - radius * qSin(angle));
-        const QPointF tangent(-qSin(angle), -qCos(angle));
-        paintArrowHead(painter, point + tangent * 1.8, tangent, 4.6, 2.4, color);
-        break;
-    }
-    case Theme::Glyph::Dashboard: {
-        painter->drawRoundedRect(QRectF(3.6, 4.8, 16.8, 14.4), 2.6, 2.6);
-        painter->drawLine(QPointF(10.8, 4.8), QPointF(10.8, 19.2));
-        painter->drawLine(QPointF(10.8, 12.0), QPointF(20.4, 12.0));
-        break;
-    }
-    case Theme::Glyph::Phone: {
-        painter->drawRoundedRect(QRectF(7.0, 3.0, 10.0, 18.0), 2.4, 2.4);
-        painter->drawLine(QPointF(10.4, 18.2), QPointF(13.6, 18.2));
-        break;
-    }
-    case Theme::Glyph::Monitor: {
-        painter->drawRoundedRect(QRectF(3.0, 5.0, 18.0, 12.0), 2.2, 2.2);
-        painter->drawLine(QPointF(12.0, 17.0), QPointF(12.0, 20.0));
-        painter->drawLine(QPointF(8.6, 20.0), QPointF(15.4, 20.0));
-        break;
-    }
-    case Theme::Glyph::Doctor: {
-        QPainterPath path;
-        path.moveTo(3.2, 12.0);
-        path.lineTo(7.6, 12.0);
-        path.lineTo(9.6, 6.8);
-        path.lineTo(12.6, 17.2);
-        path.lineTo(14.6, 12.0);
-        path.lineTo(20.8, 12.0);
-        painter->drawPath(path);
-        break;
-    }
-    case Theme::Glyph::Wifi: {
-        painter->drawArc(QRectF(8.0, 14.0, 8.0, 8.0), 45 * 16, 90 * 16);
-        painter->drawArc(QRectF(5.0, 11.0, 14.0, 14.0), 45 * 16, 90 * 16);
-        painter->drawArc(QRectF(2.0, 8.0, 20.0, 20.0), 45 * 16, 90 * 16);
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(color);
-        painter->drawEllipse(QPointF(12.0, 19.2), 1.4, 1.4);
-        break;
-    }
-    case Theme::Glyph::Usb: {
-        QPen usbPen(color, qMax(strokeWidth, 1.75), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-        painter->setPen(usbPen);
-        painter->setBrush(Qt::NoBrush);
-        painter->drawLine(QPointF(12.0, 5.0), QPointF(12.0, 19.2));
-        QPainterPath arrow;
-        arrow.moveTo(9.2, 7.6);
-        arrow.lineTo(12.0, 4.6);
-        arrow.lineTo(14.8, 7.6);
-        painter->drawPath(arrow);
-        painter->drawEllipse(QPointF(12.0, 19.3), 1.2, 1.2);
-        QPainterPath left;
-        left.moveTo(12.0, 15.4);
-        left.lineTo(7.0, 12.8);
-        left.lineTo(7.0, 10.2);
-        painter->drawPath(left);
-        painter->drawRoundedRect(QRectF(5.8, 7.5, 2.4, 2.4), 0.5, 0.5);
-        QPainterPath right;
-        right.moveTo(12.0, 12.4);
-        right.lineTo(17.0, 9.8);
-        right.lineTo(17.0, 8.0);
-        painter->drawPath(right);
-        painter->drawEllipse(QPointF(17.0, 6.7), 1.2, 1.2);
-        break;
-    }
-    case Theme::Glyph::Copy: {
-        painter->drawRoundedRect(QRectF(4.0, 4.0, 12.0, 12.0), 2.4, 2.4);
-        painter->drawRoundedRect(QRectF(8.0, 8.0, 12.0, 12.0), 2.4, 2.4);
-        break;
-    }
-    case Theme::Glyph::ExternalLink: {
-        painter->drawLine(QPointF(19.6, 4.2), QPointF(11.4, 12.4));
-        QPainterPath path;
-        path.moveTo(20.4, 10.2);
-        path.lineTo(20.4, 4.0);
-        path.lineTo(14.2, 4.0);
-        painter->drawPath(path);
-        QPainterPath box;
-        box.moveTo(18.0, 14.4);
-        box.lineTo(18.0, 18.4);
-        box.quadTo(18.0, 20.2, 16.2, 20.2);
-        box.lineTo(6.2, 20.2);
-        box.quadTo(4.4, 20.2, 4.4, 18.4);
-        box.lineTo(4.4, 8.4);
-        box.quadTo(4.4, 6.6, 6.2, 6.6);
-        box.lineTo(10.2, 6.6);
-        painter->drawPath(box);
-        break;
-    }
-    case Theme::Glyph::Check:
-        paintCheck(painter, strokeWidth, color);
-        break;
-    case Theme::Glyph::CheckMark: {
-        QPainterPath path;
-        path.moveTo(5.4, 12.6);
-        path.lineTo(10.1, 17.2);
-        path.lineTo(18.6, 7.6);
-        painter->setPen(QPen(color, qMax(strokeWidth, 2.0), Qt::SolidLine, Qt::RoundCap,
-                             Qt::RoundJoin));
-        painter->drawPath(path);
-        break;
-    }
-    case Theme::Glyph::Warning:
-        paintWarning(painter, strokeWidth, color);
-        break;
-    case Theme::Glyph::Error:
-        paintError(painter, strokeWidth, color);
-        break;
-    case Theme::Glyph::Info: {
-        painter->drawEllipse(QPointF(12, 12), 8.4, 8.4);
-        painter->drawLine(QPointF(12.0, 11.2), QPointF(12.0, 16.6));
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(color);
-        painter->drawEllipse(QPointF(12.0, 7.9), 1.1, 1.1);
-        break;
-    }
-    case Theme::Glyph::Download: {
-        painter->drawLine(QPointF(12.0, 3.6), QPointF(12.0, 14.6));
-        QPainterPath arrow;
-        arrow.moveTo(7.4, 10.2);
-        arrow.lineTo(12.0, 14.8);
-        arrow.lineTo(16.6, 10.2);
-        painter->drawPath(arrow);
-        QPainterPath tray;
-        tray.moveTo(4.6, 15.6);
-        tray.lineTo(4.6, 18.4);
-        tray.quadTo(4.6, 20.4, 6.6, 20.4);
-        tray.lineTo(17.4, 20.4);
-        tray.quadTo(19.4, 20.4, 19.4, 18.4);
-        tray.lineTo(19.4, 15.6);
-        painter->drawPath(tray);
-        break;
-    }
-    case Theme::Glyph::More: {
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(color);
-        painter->drawEllipse(QPointF(5.4, 12.0), 1.8, 1.8);
-        painter->drawEllipse(QPointF(12.0, 12.0), 1.8, 1.8);
-        painter->drawEllipse(QPointF(18.6, 12.0), 1.8, 1.8);
-        break;
-    }
-    case Theme::Glyph::Chevron: {
-        QPainterPath path;
-        path.moveTo(7.4, 10.0);
-        path.lineTo(12.0, 14.8);
-        path.lineTo(16.6, 10.0);
-        painter->drawPath(path);
-        break;
-    }
-    case Theme::Glyph::ChevronRight: {
-        QPainterPath path;
-        path.moveTo(0.0, 0.0);
-        path.lineTo(6.0, 6.5);
-        path.lineTo(0.0, 13.0);
-        painter->drawPath(path);
-        break;
-    }
-    case Theme::Glyph::ChevronLeft: {
-        QPainterPath path;
-        path.moveTo(6.0, 0.0);
-        path.lineTo(0.0, 6.5);
-        path.lineTo(6.0, 13.0);
-        painter->drawPath(path);
-        break;
-    }
-    case Theme::Glyph::Chip: {
-        painter->drawRoundedRect(QRectF(6.8, 6.8, 10.4, 10.4), 2.6, 2.6);
-        painter->drawLine(QPointF(9.7, 3.2), QPointF(9.7, 6.8));
-        painter->drawLine(QPointF(14.3, 3.2), QPointF(14.3, 6.8));
-        painter->drawLine(QPointF(9.7, 17.2), QPointF(9.7, 20.8));
-        painter->drawLine(QPointF(14.3, 17.2), QPointF(14.3, 20.8));
-        painter->drawLine(QPointF(3.2, 9.7), QPointF(6.8, 9.7));
-        painter->drawLine(QPointF(3.2, 14.3), QPointF(6.8, 14.3));
-        painter->drawLine(QPointF(17.2, 9.7), QPointF(20.8, 9.7));
-        painter->drawLine(QPointF(17.2, 14.3), QPointF(20.8, 14.3));
-        break;
-    }
-    case Theme::Glyph::Pen: {
-        QPainterPath body;
-        body.moveTo(4.6, 19.4);
-        body.lineTo(6.2, 14.4);
-        body.lineTo(15.4, 5.2);
-        body.quadTo(16.7, 3.9, 18.0, 5.2);
-        body.quadTo(19.3, 6.5, 18.0, 7.8);
-        body.lineTo(8.8, 17.0);
-        body.closeSubpath();
-        painter->drawPath(body);
-        painter->drawLine(QPointF(14.8, 5.8), QPointF(18.2, 9.2));
-        break;
-    }
-    case Theme::Glyph::Touch: {
-        QPainterPath pointer;
-        pointer.moveTo(6.4, 3.6);
-        pointer.lineTo(6.4, 18.4);
-        pointer.lineTo(10.0, 14.8);
-        pointer.lineTo(12.4, 20.2);
-        pointer.lineTo(15.0, 19.0);
-        pointer.lineTo(12.6, 13.7);
-        pointer.lineTo(17.6, 13.7);
-        pointer.closeSubpath();
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(color);
-        painter->drawPath(pointer);
-        break;
-    }
-    case Theme::Glyph::Login: {
-        painter->drawArc(QRectF(4.6, 4.6, 14.8, 14.8), 55 * 16, 250 * 16);
-        painter->drawLine(QPointF(12.0, 3.4), QPointF(12.0, 11.4));
-        break;
-    }
-    case Theme::Glyph::Layers: {
-        const auto diamond = [&](qreal cx, qreal cy, qreal halfW, qreal halfH) {
-            QPainterPath path;
-            path.moveTo(cx, cy - halfH);
-            path.lineTo(cx + halfW, cy);
-            path.lineTo(cx, cy + halfH);
-            path.lineTo(cx - halfW, cy);
-            path.closeSubpath();
-            painter->drawPath(path);
-        };
-        diamond(12.0, 8.2, 8.4, 4.6);
-        painter->drawLine(QPointF(3.6, 12.2), QPointF(12.0, 16.8));
-        painter->drawLine(QPointF(12.0, 16.8), QPointF(20.4, 12.2));
-        painter->drawLine(QPointF(3.6, 15.8), QPointF(12.0, 20.4));
-        painter->drawLine(QPointF(12.0, 20.4), QPointF(20.4, 15.8));
-        break;
-    }
-    case Theme::Glyph::Minimize: {
-        painter->drawLine(QPointF(4.2, 12.0), QPointF(19.8, 12.0));
-        break;
-    }
-    case Theme::Glyph::Maximize: {
-        painter->drawRoundedRect(QRectF(4.8, 4.8, 14.4, 14.4), 2.2, 2.2);
-        break;
-    }
-    case Theme::Glyph::Restore: {
-        painter->drawRoundedRect(QRectF(4.4, 8.2, 11.4, 11.4), 2.0, 2.0);
-        QPainterPath path;
-        path.moveTo(8.2, 8.2);
-        path.lineTo(8.2, 6.4);
-        path.quadTo(8.2, 4.4, 10.2, 4.4);
-        path.lineTo(17.6, 4.4);
-        path.quadTo(19.6, 4.4, 19.6, 6.4);
-        path.lineTo(19.6, 13.8);
-        path.quadTo(19.6, 15.8, 17.6, 15.8);
-        path.lineTo(15.8, 15.8);
-        painter->drawPath(path);
-        break;
-    }
-    case Theme::Glyph::CloseWindow: {
-        painter->drawLine(QPointF(5.6, 5.6), QPointF(18.4, 18.4));
-        painter->drawLine(QPointF(18.4, 5.6), QPointF(5.6, 18.4));
-        break;
-    }
-    case Theme::Glyph::Count:
-    default:
-        break;
-    }
-}
-
-void paintLogoShape(QPainter *painter, qreal radius, qreal stroke, qreal dotCenter,
-                    qreal dotRadius, const QColor &color)
-{
-    painter->setPen(QPen(color, stroke, Qt::SolidLine, Qt::RoundCap));
-    painter->setBrush(Qt::NoBrush);
-    painter->drawEllipse(QPointF(32.0, 32.0), radius, radius);
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(color);
-    painter->drawEllipse(QPointF(dotCenter, dotCenter), dotRadius, dotRadius);
-}
-
 class GlyphEngine : public QIconEngine {
 public:
     GlyphEngine(Theme::Glyph glyph, const QColor &color, bool fixed)
@@ -574,48 +194,6 @@ private:
     Theme::Glyph m_glyph;
     QColor m_color;
     bool m_fixed;
-};
-
-class LogoEngine : public QIconEngine {
-public:
-    LogoEngine() = default;
-
-    void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State) override
-    {
-        const Theme::Colors &c = Theme::colors();
-        QColor color = c.brand;
-        if (mode == QIcon::Disabled) {
-            color = c.muted;
-        }
-        Theme::paintLogo(painter, QRectF(rect), color,
-                         qMin(rect.width(), rect.height()) <= 28);
-    }
-
-    QPixmap pixmap(const QSize &size, QIcon::Mode mode, QIcon::State state) override
-    {
-        return render(size, mode, state, 1.0);
-    }
-
-    QPixmap scaledPixmap(const QSize &size, QIcon::Mode mode, QIcon::State state,
-                         qreal scale) override
-    {
-        return render(size, mode, state, scale);
-    }
-
-    QIconEngine *clone() const override { return new LogoEngine(*this); }
-
-private:
-    QPixmap render(const QSize &size, QIcon::Mode mode, QIcon::State state, qreal scale)
-    {
-        const qreal ratio = scale > 0.0 ? scale : 1.0;
-        QPixmap pixmap(QSize(qRound(size.width() * ratio), qRound(size.height() * ratio)));
-        pixmap.setDevicePixelRatio(ratio);
-        pixmap.fill(Qt::transparent);
-        QPainter painter(&pixmap);
-        painter.setRenderHint(QPainter::Antialiasing, true);
-        paint(&painter, QRect(QPoint(0, 0), size), mode, state);
-        return pixmap;
-    }
 };
 
 QString buildStyleSheet(const Theme::Colors &c)
@@ -791,28 +369,17 @@ ToneColors tone(Tone value)
     }
 }
 
-QColor statusColor(const QString &kind)
-{
-    if (kind == QStringLiteral("ok")) {
-        return colors().success;
-    }
-    if (kind == QStringLiteral("warn")) {
-        return colors().warning;
-    }
-    return colors().danger;
-}
-
 int fontPixelSize(FontRole role)
 {
     switch (role) {
     case FontRole::Caption:
         return 11;
     case FontRole::BodySmall:
-        return 12;
+        return 13;
     case FontRole::Body:
         return 14;
     case FontRole::Label:
-        return 14;
+        return 13;
     case FontRole::SectionTitle:
         return 15;
     case FontRole::Headline:
@@ -822,13 +389,15 @@ int fontPixelSize(FontRole role)
     case FontRole::PageHeader:
         return I18n::instance().lang() == Lang::Ar ? 26 : 28;
     case FontRole::Metric:
-        return 12;
+        return 13;
     case FontRole::Mono:
         return 12;
     case FontRole::Button:
         return 14;
     case FontRole::Tab:
         return 13;
+    case FontRole::Prompt:
+        return I18n::instance().lang() == Lang::Ar ? 13 : 15;
     }
     return 13;
 }
@@ -841,6 +410,7 @@ QFont font(FontRole role)
     int weight = QFont::Normal;
     switch (role) {
     case FontRole::Caption:
+    case FontRole::Prompt:
         weight = QFont::Medium;
         break;
     case FontRole::BodySmall:
@@ -926,17 +496,15 @@ QPixmap glyphPixmap(Glyph value, int size, const QColor &color, qreal dpr)
     return pixmap;
 }
 
-QPixmap logo(int size, qreal dpr)
-{
-    return mark(size, dpr);
-}
-
 QPixmap mark(int size, qreal dpr)
 {
     const qreal ratio = dpr > 0.0 ? dpr : 1.0;
     const QPixmap source(QStringLiteral(":/brand/orbiscreen-mark.png"));
     if (source.isNull()) {
-        return logo(size, dpr);
+        QPixmap empty(QSize(qRound(size * ratio), qRound(size * ratio)));
+        empty.setDevicePixelRatio(ratio);
+        empty.fill(Qt::transparent);
+        return empty;
     }
     QPixmap result(QSize(qRound(size * ratio), qRound(size * ratio)));
     result.setDevicePixelRatio(ratio);
@@ -963,48 +531,10 @@ void paintGlyph(QPainter *painter, Glyph value, const QRectF &rect, const QColor
     if (!painter) {
         return;
     }
-    const qreal side = qMin(rect.width(), rect.height());
-    if (side <= 0.0) {
+    if (qMin(rect.width(), rect.height()) <= 0.0) {
         return;
     }
-    if (DesignIcons::paint(painter, value, rect, color)) {
-        return;
-    }
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->translate(rect.x() + (rect.width() - side) / 2.0,
-                       rect.y() + (rect.height() - side) / 2.0);
-    const qreal scale = side / 24.0;
-    painter->scale(scale, scale);
-    qreal strokeWidth = 1.8;
-    const qreal minimumDeviceStroke = 1.5;
-    if (strokeWidth * scale < minimumDeviceStroke) {
-        strokeWidth = minimumDeviceStroke / scale;
-    }
-    paintGlyphAt24(painter, value, color, strokeWidth);
-    painter->restore();
-}
-
-void paintLogo(QPainter *painter, const QRectF &rect, const QColor &color, bool compact)
-{
-    if (!painter) {
-        return;
-    }
-    const qreal side = qMin(rect.width(), rect.height());
-    if (side <= 0.0) {
-        return;
-    }
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->translate(rect.x() + (rect.width() - side) / 2.0,
-                       rect.y() + (rect.height() - side) / 2.0);
-    painter->scale(side / 64.0, side / 64.0);
-    if (compact) {
-        paintLogoShape(painter, 23.0, 7.875, 48.25, 8.5, color);
-    } else {
-        paintLogoShape(painter, 22.625, 7.25, 48.0, 8.25, color);
-    }
-    painter->restore();
+    DesignIcons::paint(painter, value, rect, color);
 }
 
 }

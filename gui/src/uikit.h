@@ -26,31 +26,6 @@ namespace UiKit {
 
 class OrbiButton;
 
-class GlyphWidget : public QWidget {
-    Q_OBJECT
-
-public:
-    explicit GlyphWidget(Theme::Glyph glyph, int size = 20, const QColor &color = QColor(),
-                         QWidget *parent = nullptr);
-
-    void setGlyph(Theme::Glyph glyph);
-    void setColor(const QColor &color);
-    void setGlyphSize(int size);
-
-    QSize sizeHint() const override;
-    QSize minimumSizeHint() const override;
-
-protected:
-    void paintEvent(QPaintEvent *event) override;
-
-private:
-    QColor resolvedColor() const;
-
-    Theme::Glyph m_glyph;
-    QColor m_color;
-    int m_size;
-};
-
 class LogoWidget : public QWidget {
     Q_OBJECT
 
@@ -101,13 +76,11 @@ public:
     void setTitle(const QString &title);
     void setIconGlyph(Theme::Glyph glyph);
     void setIconTone(Theme::Tone tone);
-    void setBodySpacing(int spacing);
     void setSpacing(int spacing);
     void setPadding(int padding);
     void setHeaderStretch(bool enabled);
     void addHeaderWidget(QWidget *widget, int stretch = 0);
     QVBoxLayout *body() const { return m_body; }
-    QHBoxLayout *headerLayout() const { return m_headerLayout; }
 
     QSize sizeHint() const override;
 
@@ -128,13 +101,12 @@ class OrbiButton : public QAbstractButton {
 
 public:
     explicit OrbiButton(const QString &text, Theme::Glyph glyph = Theme::Glyph::Count,
-                        const QString &variant = QStringLiteral("secondary"), bool small = false,
+                        const QString &variant = QStringLiteral("secondary"),
                         QWidget *parent = nullptr);
 
     void setText(const QString &text);
     void setVariant(const QString &variant);
     void setGlyph(Theme::Glyph glyph);
-    void setSmall(bool small);
     void setBusy(bool busy);
     bool isBusy() const { return m_busy; }
 
@@ -150,17 +122,14 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void enterEvent(QEnterEvent *event) override;
     void leaveEvent(QEvent *event) override;
-    void pushButtonPress();
     void focusInEvent(QFocusEvent *event) override;
     void focusOutEvent(QFocusEvent *event) override;
 
 private:
     void animateHover(bool hovered);
 
-    QString m_text;
     Theme::Glyph m_glyph;
     QString m_variant;
-    bool m_small = false;
     bool m_busy = false;
     qreal m_hoverProgress = 0.0;
     qreal m_rotation = 0.0;
@@ -324,8 +293,6 @@ public:
     explicit PageScroll(QWidget *parent = nullptr);
 
     QVBoxLayout *contentLayout() const { return m_layout; }
-    void setGutter(int gutter);
-    void setMaxContentWidth(int width);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -375,7 +342,6 @@ public:
 
     void addTab(const QString &text, Theme::Glyph glyph);
     void setTabText(int index, const QString &text);
-    void setTabGlyph(int index, Theme::Glyph glyph);
 
     int currentIndex() const { return m_current; }
     void setCurrentIndex(int index);
@@ -482,22 +448,10 @@ private:
     bool m_open = false;
 };
 
-class OrbiMenu : public QMenu {
-    Q_OBJECT
-
-public:
-    explicit OrbiMenu(QWidget *parent = nullptr);
-
-protected:
-    void showEvent(QShowEvent *event) override;
-};
-
 Card *card(Theme::Glyph glyph, const QString &title, QWidget *parent = nullptr);
 
 QLabel *label(const QString &text, const QString &role = QString(), bool wrap = false);
 QLabel *caption(const QString &text, bool wrap = false);
-QLabel *headline(const QString &text, bool wrap = false);
-QLabel *valueLabel(bool leadingEdge = false);
 
 OrbiButton *button(const QString &text, const QString &variant = QString());
 OrbiButton *button(const QString &text, Theme::Glyph glyph, const QString &variant = QString());
@@ -506,11 +460,10 @@ Select *comboBox();
 Switch *toggle(bool checked = false);
 
 Badge *stepBadge(const QString &text, QWidget *parent = nullptr);
-QFrame *divider();
 QFrame *separator(bool vertical = false);
 
 void revealWidget(QWidget *widget, int delayMs = 0, int durationMs = 220);
 void setWidgetOpacity(QWidget *widget, qreal target, int durationMs = 160);
-void repolish(QWidget *widget);
+void clearLayout(QVBoxLayout *layout);
 
 }

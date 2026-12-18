@@ -3,6 +3,7 @@
 // https://github.com/shadow-x78/orbiscreen
 // ─────────────────────────────────────────────
 
+import { isDocumentPath, mirrorPath } from '../site/shared/mirror-path.mjs';
 
 const CANONICAL_HOST = 'orbiscreen.com';
 const CANONICAL_HOSTS = new Set([CANONICAL_HOST, `www.${CANONICAL_HOST}`]);
@@ -14,18 +15,6 @@ function nonce() {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
-}
-
-function mirrorPath(pathname) {
-  if (pathname === '/' || pathname === '') return '/index.md';
-  if (pathname === '/ar' || pathname === '/ar/') return '/ar/index.md';
-  return `${pathname.replace(/\/$/, '')}.md`;
-}
-
-function isDocumentPath(pathname) {
-  if (pathname.endsWith('.md')) return false;
-  const last = pathname.split('/').pop() ?? '';
-  return last === '' || !last.includes('.');
 }
 
 let cspCache = { value: '', at: 0 };

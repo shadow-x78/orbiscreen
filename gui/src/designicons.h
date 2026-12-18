@@ -5,5 +5,5 @@
 class QPainter;
 
 namespace DesignIcons {
-bool paint(QPainter *painter, Theme::Glyph glyph, const QRectF &rect, const QColor &color);
+void paint(QPainter *painter, Theme::Glyph glyph, const QRectF &rect, const QColor &color);
 }

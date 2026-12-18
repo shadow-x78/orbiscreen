@@ -102,6 +102,16 @@ void GuiTests::rejectsMalformedReports()
     ok = true;
     DoctorReport::fromJson(QJsonObject{}, &ok);
     QVERIFY(!ok);
+
+    const QJsonObject partialStatus = QJsonDocument::fromJson(R"json({"running": true})json").object();
+    ok = true;
+    StatusReport::fromJson(partialStatus, &ok);
+    QVERIFY(!ok);
+
+    const QJsonObject partialDoctor = QJsonDocument::fromJson(R"json({"session": "x11"})json").object();
+    ok = true;
+    DoctorReport::fromJson(partialDoctor, &ok);
+    QVERIFY(!ok);
 }
 
 void GuiTests::formatsSessionUrls()
@@ -127,12 +137,11 @@ void GuiTests::formatsUsbUrls()
 void GuiTests::i18nDictionariesHaveParity()
 {
     I18n &i18n = I18n::instance();
-    for (const QString &key : i18n.keys()) {
-        QVERIFY2(i18n.has(Lang::Ar, key),
-                 qPrintable(QStringLiteral("Arabic dictionary misses %1").arg(key)));
-        QVERIFY2(i18n.has(Lang::En, key),
-                 qPrintable(QStringLiteral("English dictionary misses %1").arg(key)));
-    }
+    QStringList english = i18n.keys(Lang::En);
+    QStringList arabic = i18n.keys(Lang::Ar);
+    english.sort();
+    arabic.sort();
+    QCOMPARE(english, arabic);
 }
 
 void GuiTests::formatsDeviceCount()

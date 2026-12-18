@@ -20,11 +20,6 @@
 
 namespace {
 
-QString t(const char *key)
-{
-    return I18n::instance().t(QString::fromLatin1(key));
-}
-
 struct Resolution {
     int width;
     int height;
@@ -76,7 +71,7 @@ QLabel *profilePill(const QString &text, Theme::Tone tone, bool neutral = false)
     label->setFont(Theme::font(Theme::FontRole::Caption));
     label->setStyleSheet(QStringLiteral(
         "QLabel { color: %1; background: %2; border: 1px solid %3; border-radius: 999px; "
-        "padding: 2px 8px; font-weight: 600; }")
+        "padding: 2px 8px; font-weight: 500; }")
         .arg(foreground.name(), background.name(), border.name()));
     return label;
 }
@@ -97,8 +92,8 @@ DisplayPage::DisplayPage(QWidget *parent)
     layout->setSpacing(Theme::Metrics::cardGap);
 
     m_header = new UiKit::PageHeader(scroll);
-    m_fpsMetric = m_header->addMetric(t("framerate"));
-    m_encoderMetric = m_header->addMetric(t("encoder"));
+    m_fpsMetric = m_header->addMetric(trKey("framerate"));
+    m_encoderMetric = m_header->addMetric(trKey("encoder"));
     layout->addWidget(m_header);
 
     auto *grid = new UiKit::ResponsiveColumns(2, scroll);
@@ -114,7 +109,7 @@ DisplayPage::DisplayPage(QWidget *parent)
     rightLayout->setContentsMargins(0, 0, 0, 0);
     rightLayout->setSpacing(Theme::Metrics::gridGap);
 
-    m_geometryCard = UiKit::card(Theme::Glyph::Monitor, t("resGroup"), leftColumn);
+    m_geometryCard = UiKit::card(Theme::Glyph::Monitor, trKey("resGroup"), leftColumn);
     m_geometryCard->setSpacing(14);
     m_geometryCard->setMinimumHeight(146);
     auto *geometryRow = new QHBoxLayout;
@@ -133,10 +128,10 @@ DisplayPage::DisplayPage(QWidget *parent)
     for (int fps : kFramerates) {
         m_fps->addItem(QStringLiteral("%1 Hz").arg(fps), fps);
     }
-    fieldsRow->addLayout(field(t("resolution"), m_resolution, &m_resolutionCaption), 3);
-    fieldsRow->addLayout(field(t("framerate"), m_fps, &m_fpsCaption), 2);
+    fieldsRow->addLayout(field(trKey("resolution"), m_resolution, &m_resolutionCaption), 3);
+    fieldsRow->addLayout(field(trKey("framerate"), m_fps, &m_fpsCaption), 2);
     geometryRow->addWidget(m_fields, 1);
-    m_apply = UiKit::button(t("resolutionApply"), Theme::Glyph::CheckMark,
+    m_apply = UiKit::button(trKey("resolutionApply"), Theme::Glyph::CheckMark,
                             QStringLiteral("primary"));
     auto *applyCell = new QVBoxLayout;
     applyCell->setContentsMargins(0, 0, 0, 0);
@@ -149,7 +144,7 @@ DisplayPage::DisplayPage(QWidget *parent)
     m_geometryCard->body()->addWidget(m_progress);
     leftLayout->addWidget(m_geometryCard);
 
-    m_inputCard = UiKit::card(Theme::Glyph::Touch, t("inputGroup"), leftColumn);
+    m_inputCard = UiKit::card(Theme::Glyph::Touch, trKey("inputGroup"), leftColumn);
     m_inputCard->setSpacing(14);
     m_inputCard->setMinimumHeight(170);
     auto *inputRow = new QHBoxLayout;
@@ -186,7 +181,7 @@ DisplayPage::DisplayPage(QWidget *parent)
     leftLayout->addWidget(m_inputCard);
     leftLayout->addStretch(1);
 
-    m_encoderCard = UiKit::card(Theme::Glyph::Chip, t("encoder"), rightColumn);
+    m_encoderCard = UiKit::card(Theme::Glyph::Chip, trKey("encoder"), rightColumn);
     m_encoderCard->setSpacing(14);
     m_encoderCard->setMinimumHeight(132);
     auto *encoderPanel = insetPanel(m_encoderCard);
@@ -202,7 +197,7 @@ DisplayPage::DisplayPage(QWidget *parent)
     m_encoderCard->body()->addWidget(encoderPanel);
     rightLayout->addWidget(m_encoderCard);
 
-    m_systemCard = UiKit::card(Theme::Glyph::Login, t("systemGroup"), rightColumn);
+    m_systemCard = UiKit::card(Theme::Glyph::Login, trKey("systemGroup"), rightColumn);
     m_systemCard->setSpacing(14);
     m_systemCard->setMinimumHeight(154);
     auto *systemRow = new QHBoxLayout;
@@ -211,9 +206,9 @@ DisplayPage::DisplayPage(QWidget *parent)
     auto *systemText = new QVBoxLayout;
     systemText->setContentsMargins(0, 0, 0, 0);
     systemText->setSpacing(2);
-    m_autostartTitle = UiKit::label(t("autostart"), QStringLiteral("BodyStrong"), true);
+    m_autostartTitle = UiKit::label(trKey("autostart"), QStringLiteral("BodyStrong"), true);
     m_autostartTitle->setFont(Theme::font(Theme::FontRole::Label));
-    m_autostartDesc = UiKit::label(t("autostartDesc"), QStringLiteral("Small"), true);
+    m_autostartDesc = UiKit::label(trKey("autostartDesc"), QStringLiteral("Small"), true);
     systemText->addWidget(m_autostartTitle);
     systemText->addWidget(m_autostartDesc);
     systemRow->addLayout(systemText, 1);
@@ -227,14 +222,12 @@ DisplayPage::DisplayPage(QWidget *parent)
     grid->addWidget(rightColumn, 93);
     layout->addWidget(grid);
 
-    m_profilesCard = UiKit::card(Theme::Glyph::Layers, t("profilesTitle"), scroll);
+    m_profilesCard = UiKit::card(Theme::Glyph::Layers, trKey("profilesTitle"), scroll);
     m_profilesCard->setMinimumHeight(136);
-    m_newProfile = UiKit::button(t("profileNew"), Theme::Glyph::Count,
+    m_newProfile = UiKit::button(trKey("profileNew"), Theme::Glyph::Count,
                                  QStringLiteral("primary"));
-    m_newProfile->setSmall(true);
-    m_saveLayout = UiKit::button(t("profileSaveCurrent"), Theme::Glyph::Count,
+    m_saveLayout = UiKit::button(trKey("profileSaveCurrent"), Theme::Glyph::Count,
                                  QStringLiteral("secondary"));
-    m_saveLayout->setSmall(true);
     auto *profileActions = new QWidget(m_profilesCard);
     auto *profileActionsLayout = new QHBoxLayout(profileActions);
     profileActionsLayout->setContentsMargins(0, 0, 0, 0);
@@ -264,8 +257,7 @@ DisplayPage::DisplayPage(QWidget *parent)
     connect(m_fps, &QComboBox::currentIndexChanged, this, &DisplayPage::updateApplyState);
     connect(m_autostart, &QAbstractButton::toggled, this, [this](bool enabled) {
         if (!m_updating) {
-            m_pendingAutostart = true;
-            emit autostartChanged(enabled);
+                emit autostartChanged(enabled);
         }
     });
     connect(m_newProfile, &QAbstractButton::clicked, this,
@@ -292,29 +284,25 @@ void DisplayPage::setProfiles(const QByteArray &payload)
 
 void DisplayPage::renderProfiles()
 {
-    while (QLayoutItem *item = m_profilesList->takeAt(0)) {
-        delete item->widget();
-        delete item;
-    }
-    m_profileRows.clear();
+    UiKit::clearLayout(m_profilesList);
     m_activeSessionId.clear();
     if (m_profilesJson.isEmpty()) {
         m_profilesNotice->hide();
         m_newProfile->setEnabled(false);
         m_saveLayout->setEnabled(false);
-        m_saveLayout->setToolTip(t("profileSaveNoSession"));
+        m_saveLayout->setToolTip(trKey("profileSaveNoSession"));
         return;
     }
     const QJsonDocument document = QJsonDocument::fromJson(m_profilesJson);
     const QJsonObject root = document.object();
     const bool ok = root.value(QStringLiteral("ok")).toBool();
-    m_profilesSupported = ok && root.value(QStringLiteral("supported")).toBool();
-    if (!m_profilesSupported) {
-        m_profilesNotice->setText(t("profilesUnsupported"));
+    const bool profilesSupported = ok && root.value(QStringLiteral("supported")).toBool();
+    if (!profilesSupported) {
+        m_profilesNotice->setText(trKey("profilesUnsupported"));
         m_profilesNotice->show();
         m_newProfile->setEnabled(false);
         m_saveLayout->setEnabled(false);
-        m_saveLayout->setToolTip(t("profileSaveNoSession"));
+        m_saveLayout->setToolTip(trKey("profileSaveNoSession"));
         return;
     }
     const QJsonArray active = root.value(QStringLiteral("active")).toArray();
@@ -329,10 +317,10 @@ void DisplayPage::renderProfiles()
     }
     m_newProfile->setEnabled(true);
     m_saveLayout->setEnabled(!m_activeSessionId.isEmpty());
-    m_saveLayout->setToolTip(m_activeSessionId.isEmpty() ? t("profileSaveNoSession") : QString());
+    m_saveLayout->setToolTip(m_activeSessionId.isEmpty() ? trKey("profileSaveNoSession") : QString());
     const QJsonArray profiles = root.value(QStringLiteral("profiles")).toArray();
     if (profiles.isEmpty()) {
-        m_profilesNotice->setText(t("profilesEmpty"));
+        m_profilesNotice->setText(trKey("profilesEmpty"));
         m_profilesNotice->show();
         return;
     }
@@ -372,11 +360,11 @@ void DisplayPage::renderProfiles()
         auto *title = UiKit::label(name, QStringLiteral("BodyStrong"), true);
         title->setFont(Theme::font(Theme::FontRole::Label));
         line->addWidget(title, 0, Qt::AlignVCenter);
-        auto *modePill = profilePill(mirror ? t("profileMirror") : t("profileExtended"),
+        auto *modePill = profilePill(mirror ? trKey("profileMirror") : trKey("profileExtended"),
                                      Theme::Tone::Accent);
         line->addWidget(modePill, 0, Qt::AlignVCenter);
         if (profile.value(QStringLiteral("auto_apply")).toBool()) {
-            auto *autoPill = profilePill(t("profileAuto"), Theme::Tone::Neutral, true);
+            auto *autoPill = profilePill(trKey("profileAuto"), Theme::Tone::Neutral, true);
             line->addWidget(autoPill, 0, Qt::AlignVCenter);
         }
 
@@ -387,7 +375,7 @@ void DisplayPage::renderProfiles()
                                        .value(QStringLiteral("name"))
                                        .toString();
             if (!source.isEmpty()) {
-                positionPhrase = t("profileMirrorOf").arg(source);
+                positionPhrase = trKey("profileMirrorOf").arg(source);
             }
         } else {
             const QJsonObject placement = profile.value(QStringLiteral("placement")).toObject();
@@ -420,13 +408,13 @@ void DisplayPage::renderProfiles()
                 const int refW = refOutput.value(QStringLiteral("width")).toInt();
                 const int refH = refOutput.value(QStringLiteral("height")).toInt();
                 if (offsetX == refW && offsetY == 0) {
-                    positionPhrase = t("profileRightOf").arg(refName);
+                    positionPhrase = trKey("profileRightOf").arg(refName);
                 } else if (offsetX == 0 && offsetY == refH) {
-                    positionPhrase = t("profileBelowOf").arg(refName);
+                    positionPhrase = trKey("profileBelowOf").arg(refName);
                 } else if (offsetX < 0 && offsetY == 0) {
-                    positionPhrase = t("profileLeftOf").arg(refName);
+                    positionPhrase = trKey("profileLeftOf").arg(refName);
                 } else if (offsetY < 0 && offsetX == 0) {
-                    positionPhrase = t("profileAboveOf").arg(refName);
+                    positionPhrase = trKey("profileAboveOf").arg(refName);
                 }
             }
         }
@@ -446,11 +434,10 @@ void DisplayPage::renderProfiles()
 
         if (isActive) {
             auto *activePill = new UiKit::StatusPill(row);
-            activePill->setStatus(QStringLiteral("ready"), t("profileActive"));
+            activePill->setStatus(QStringLiteral("ready"), trKey("profileActive"));
             line->addWidget(activePill, 0, Qt::AlignVCenter);
         } else {
-            auto *apply = UiKit::button(t("profileApply"), QStringLiteral("primary"));
-            apply->setSmall(true);
+            auto *apply = UiKit::button(trKey("profileApply"), QStringLiteral("primary"));
             apply->setEnabled(!m_activeSessionId.isEmpty());
             connect(apply, &QAbstractButton::clicked, this, [this, id]() {
                 if (!m_activeSessionId.isEmpty()) {
@@ -459,22 +446,19 @@ void DisplayPage::renderProfiles()
             });
             line->addWidget(apply, 0, Qt::AlignVCenter);
         }
-        auto *rename = UiKit::button(t("profileRename"), QStringLiteral("ghost"));
-        rename->setSmall(true);
+        auto *rename = UiKit::button(trKey("profileRename"), QStringLiteral("ghost"));
         const QString profileJson =
             QString::fromUtf8(QJsonDocument(profile).toJson(QJsonDocument::Compact));
         connect(rename, &QAbstractButton::clicked, this, [this, profileJson]() {
             openRenameProfileDialog(profileJson);
         });
         line->addWidget(rename, 0, Qt::AlignVCenter);
-        auto *remove = UiKit::button(t("profileDelete"), QStringLiteral("danger"));
-        remove->setSmall(true);
+        auto *remove = UiKit::button(trKey("profileDelete"), QStringLiteral("danger"));
         connect(remove, &QAbstractButton::clicked, this, [this, id]() {
             emit profileDeleteRequested(id);
         });
         line->addWidget(remove, 0, Qt::AlignVCenter);
         m_profilesList->addWidget(row);
-        m_profileRows.append({row, title, summary, nullptr});
     }
 }
 
@@ -482,27 +466,27 @@ void DisplayPage::openSaveProfileDialog()
 {
     if (m_activeSessionId.isEmpty()) return;
     QDialog dialog(this);
-    dialog.setWindowTitle(t("profileSaveDialogTitle"));
+    dialog.setWindowTitle(trKey("profileSaveDialogTitle"));
     dialog.setModal(true);
     auto *layout = new QVBoxLayout(&dialog);
     layout->setContentsMargins(20, 20, 20, 20);
     layout->setSpacing(12);
-    auto *title = UiKit::label(t("profileSaveDialogTitle"), QStringLiteral("BodyStrong"));
+    auto *title = UiKit::label(trKey("profileSaveDialogTitle"), QStringLiteral("BodyStrong"));
     title->setFont(Theme::font(Theme::FontRole::SectionTitle));
     layout->addWidget(title);
     auto *nameEdit = new QLineEdit(&dialog);
-    nameEdit->setPlaceholderText(t("profileNameLabel"));
+    nameEdit->setPlaceholderText(trKey("profileNameLabel"));
     layout->addWidget(nameEdit);
     auto *autoRow = new QHBoxLayout;
-    auto *autoLabel = UiKit::label(t("profileAutoLabel"), QStringLiteral("Muted"), true);
+    auto *autoLabel = UiKit::label(trKey("profileAutoLabel"), QStringLiteral("Muted"), true);
     auto *autoSwitch = UiKit::toggle(true);
     autoRow->addWidget(autoLabel, 1);
     autoRow->addWidget(autoSwitch, 0);
     layout->addLayout(autoRow);
     auto *buttons = new QHBoxLayout;
     buttons->addStretch(1);
-    auto *cancel = UiKit::button(t("profileCancel"), QStringLiteral("ghost"));
-    auto *save = UiKit::button(t("profileSave"), QStringLiteral("primary"));
+    auto *cancel = UiKit::button(trKey("profileCancel"), QStringLiteral("ghost"));
+    auto *save = UiKit::button(trKey("profileSave"), QStringLiteral("primary"));
     buttons->addWidget(cancel);
     buttons->addWidget(save);
     layout->addLayout(buttons);
@@ -521,23 +505,23 @@ void DisplayPage::openRenameProfileDialog(const QString &profileJson)
     QJsonObject profile = QJsonDocument::fromJson(profileJson.toUtf8()).object();
     if (profile.isEmpty()) return;
     QDialog dialog(this);
-    dialog.setWindowTitle(t("profileRename"));
+    dialog.setWindowTitle(trKey("profileRename"));
     dialog.setModal(true);
     auto *layout = new QVBoxLayout(&dialog);
     layout->setContentsMargins(20, 20, 20, 20);
     layout->setSpacing(12);
-    auto *title = UiKit::label(t("profileRename"), QStringLiteral("BodyStrong"));
+    auto *title = UiKit::label(trKey("profileRename"), QStringLiteral("BodyStrong"));
     title->setFont(Theme::font(Theme::FontRole::SectionTitle));
     layout->addWidget(title);
     auto *nameEdit = new QLineEdit(&dialog);
-    nameEdit->setPlaceholderText(t("profileNameLabel"));
+    nameEdit->setPlaceholderText(trKey("profileNameLabel"));
     nameEdit->setText(profile.value(QStringLiteral("name")).toString());
     nameEdit->selectAll();
     layout->addWidget(nameEdit);
     auto *buttons = new QHBoxLayout;
     buttons->addStretch(1);
-    auto *cancel = UiKit::button(t("profileCancel"), QStringLiteral("ghost"));
-    auto *save = UiKit::button(t("profileSave"), QStringLiteral("primary"));
+    auto *cancel = UiKit::button(trKey("profileCancel"), QStringLiteral("ghost"));
+    auto *save = UiKit::button(trKey("profileSave"), QStringLiteral("primary"));
     buttons->addWidget(cancel);
     buttons->addWidget(save);
     layout->addLayout(buttons);
@@ -556,7 +540,7 @@ void DisplayPage::openRenameProfileDialog(const QString &profileJson)
 void DisplayPage::openNewProfileDialog()
 {
     if (m_activeSessionId.isEmpty()) {
-        m_profilesNotice->setText(t("profileNoSession"));
+        m_profilesNotice->setText(trKey("profileNoSession"));
         m_profilesNotice->show();
         return;
     }
@@ -578,20 +562,20 @@ void DisplayPage::openNewProfileDialog()
     if (deviceKey.isEmpty()) return;
 
     QDialog dialog(this);
-    dialog.setWindowTitle(t("profileNewDialogTitle"));
+    dialog.setWindowTitle(trKey("profileNewDialogTitle"));
     dialog.setModal(true);
     auto *layout = new QVBoxLayout(&dialog);
     layout->setContentsMargins(20, 20, 20, 20);
     layout->setSpacing(12);
-    auto *title = UiKit::label(t("profileNewDialogTitle"), QStringLiteral("BodyStrong"));
+    auto *title = UiKit::label(trKey("profileNewDialogTitle"), QStringLiteral("BodyStrong"));
     title->setFont(Theme::font(Theme::FontRole::SectionTitle));
     layout->addWidget(title);
     auto *nameEdit = new QLineEdit(&dialog);
-    nameEdit->setPlaceholderText(t("profileNameLabel"));
+    nameEdit->setPlaceholderText(trKey("profileNameLabel"));
     layout->addWidget(nameEdit);
     auto *modeSelect = UiKit::comboBox();
-    modeSelect->addItem(t("profileExtended"), QStringLiteral("extended"));
-    modeSelect->addItem(t("profileMirror"), QStringLiteral("mirror"));
+    modeSelect->addItem(trKey("profileExtended"), QStringLiteral("extended"));
+    modeSelect->addItem(trKey("profileMirror"), QStringLiteral("mirror"));
     modeSelect->setCurrentIndex(1);
     layout->addWidget(modeSelect);
     auto *sourceSelect = UiKit::comboBox();
@@ -606,15 +590,15 @@ void DisplayPage::openNewProfileDialog()
     }
     layout->addWidget(sourceSelect);
     auto *autoRow = new QHBoxLayout;
-    auto *autoLabel = UiKit::label(t("profileAutoLabel"), QStringLiteral("Muted"), true);
+    auto *autoLabel = UiKit::label(trKey("profileAutoLabel"), QStringLiteral("Muted"), true);
     auto *autoSwitch = UiKit::toggle(true);
     autoRow->addWidget(autoLabel, 1);
     autoRow->addWidget(autoSwitch, 0);
     layout->addLayout(autoRow);
     auto *buttons = new QHBoxLayout;
     buttons->addStretch(1);
-    auto *cancel = UiKit::button(t("profileCancel"), QStringLiteral("ghost"));
-    auto *create = UiKit::button(t("profileCreate"), QStringLiteral("primary"));
+    auto *cancel = UiKit::button(trKey("profileCancel"), QStringLiteral("ghost"));
+    auto *create = UiKit::button(trKey("profileCreate"), QStringLiteral("primary"));
     buttons->addWidget(cancel);
     buttons->addWidget(create);
     layout->addLayout(buttons);
@@ -672,15 +656,15 @@ void DisplayPage::refreshHeader()
 {
     if (!m_header) return;
     if (m_applying) {
-        m_header->setTitle(t("displayApplyingTitle"));
+        m_header->setTitle(trKey("displayApplyingTitle"));
     } else {
         m_header->setTitle(QStringLiteral("%1 × %2")
                                .arg(m_appliedResolution.width())
                                .arg(m_appliedResolution.height()));
     }
     m_header->setSubtitle(m_desktopName.isEmpty()
-                              ? t("displaySubtitle")
-                              : t("displaySubtitleWithDesktop").arg(m_desktopName));
+                              ? trKey("displaySubtitle")
+                              : trKey("displaySubtitleWithDesktop").arg(m_desktopName));
     m_header->setMetric(m_fpsMetric, QStringLiteral("%1 Hz").arg(m_appliedFps),
                         Theme::Tone::Accent);
     const QString encoder = m_encoderText.isEmpty() ? QStringLiteral("-") : m_encoderText;
@@ -719,44 +703,41 @@ void DisplayPage::setAutostart(bool enabled)
 {
     if (!m_autostart) return;
     if (m_autostart->isChecked() == enabled) {
-        m_pendingAutostart = false;
         return;
     }
     m_updating = true;
     m_autostart->setChecked(enabled);
     m_updating = false;
-    m_pendingAutostart = false;
 }
 
 void DisplayPage::updateApplyState()
 {
     if (!m_apply) return;
-    if (m_applying || m_pendingResolution) {
+    if (m_applying) {
         m_apply->setEnabled(false);
         return;
     }
     m_apply->setEnabled(true);
-    m_apply->setText(t("resolutionApply"));
+    m_apply->setText(trKey("resolutionApply"));
 }
 
 void DisplayPage::setApplying(bool applying)
 {
     m_applying = applying;
-    m_pendingResolution = applying;
     m_resolution->setEnabled(!applying);
     m_fps->setEnabled(!applying);
     m_profilesBody->setEnabled(!applying);
     UiKit::setWidgetOpacity(m_fields, applying ? 0.55 : 1.0, Motion::normal());
     UiKit::setWidgetOpacity(m_profilesBody, applying ? 0.55 : 1.0, Motion::normal());
     if (applying) {
-        m_apply->setText(t("resolutionApplying"));
+        m_apply->setText(trKey("resolutionApplying"));
         m_apply->setEnabled(false);
         m_newProfile->setEnabled(false);
         m_saveLayout->setEnabled(false);
         m_progress->show();
         m_progress->setRunning(true);
     } else {
-        m_apply->setText(t("resolutionApply"));
+        m_apply->setText(trKey("resolutionApply"));
         m_progress->setRunning(false);
         m_progress->hide();
         m_apply->setEnabled(true);
@@ -784,25 +765,25 @@ void DisplayPage::resolutionApplied()
 
 void DisplayPage::retranslate()
 {
-    m_geometryCard->setTitle(t("resGroup"));
-    m_encoderCard->setTitle(t("encoder"));
-    m_inputCard->setTitle(t("inputGroup"));
-    m_systemCard->setTitle(t("systemGroup"));
-    m_resolutionCaption->setText(t("resolution"));
-    m_fpsCaption->setText(t("framerate"));
-    m_fpsMetric.caption->setText(t("framerate"));
-    m_encoderMetric.caption->setText(t("encoder"));
-    m_apply->setText(m_applying ? t("resolutionApplying") : t("resolutionApply"));
-    m_touchTitle->setText(t("touchScreen"));
-    m_touchDesc->setText(t("touchDesc"));
-    m_stylusTitle->setText(t("stylus"));
-    m_stylusDesc->setText(t("stylusDesc"));
-    m_autostartTitle->setText(t("autostart"));
-    m_autostartDesc->setText(t("autostartDesc"));
+    m_geometryCard->setTitle(trKey("resGroup"));
+    m_encoderCard->setTitle(trKey("encoder"));
+    m_inputCard->setTitle(trKey("inputGroup"));
+    m_systemCard->setTitle(trKey("systemGroup"));
+    m_resolutionCaption->setText(trKey("resolution"));
+    m_fpsCaption->setText(trKey("framerate"));
+    m_fpsMetric.caption->setText(trKey("framerate"));
+    m_encoderMetric.caption->setText(trKey("encoder"));
+    m_apply->setText(m_applying ? trKey("resolutionApplying") : trKey("resolutionApply"));
+    m_touchTitle->setText(trKey("touchScreen"));
+    m_touchDesc->setText(trKey("touchDesc"));
+    m_stylusTitle->setText(trKey("stylus"));
+    m_stylusDesc->setText(trKey("stylusDesc"));
+    m_autostartTitle->setText(trKey("autostart"));
+    m_autostartDesc->setText(trKey("autostartDesc"));
     m_encoder->setText(m_encoderText.isEmpty() ? QStringLiteral("-") : m_encoderText);
-    m_profilesCard->setTitle(t("profilesTitle"));
-    m_newProfile->setText(t("profileNew"));
-    m_saveLayout->setText(t("profileSaveCurrent"));
+    m_profilesCard->setTitle(trKey("profilesTitle"));
+    m_newProfile->setText(trKey("profileNew"));
+    m_saveLayout->setText(trKey("profileSaveCurrent"));
     if (m_profilesBody) m_profilesBody->setEnabled(!m_applying);
     renderProfiles();
     refreshHeader();

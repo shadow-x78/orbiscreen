@@ -1,3 +1,5 @@
+// Orbiscreen - FigCraft vector icon table (GPL-3.0-or-later) https://github.com/shadow-x78/orbiscreen
+
 #include "designicons.h"
 
 #include <QPainter>
@@ -508,14 +510,34 @@ Def defFor(Theme::Glyph glyph)
 
 namespace DesignIcons {
 
-bool paint(QPainter *painter, Theme::Glyph glyph, const QRectF &rect, const QColor &color)
+void paint(QPainter *painter, Theme::Glyph glyph, const QRectF &rect, const QColor &color)
 {
-    if (!painter) return false;
-    if (glyph == Theme::Glyph::Error) return false;
-    const Def def = defFor(glyph);
-    if (def.ref == -2) return false;
+    if (!painter || glyph == Theme::Glyph::Count) return;
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
+    if (glyph == Theme::Glyph::Error) {
+        const qreal scale = qMin(rect.width(), rect.height()) / 24.0;
+        if (scale <= 0.0) {
+            painter->restore();
+            return;
+        }
+        painter->translate(rect.x() + (rect.width() - 24.0 * scale) / 2.0,
+                           rect.y() + (rect.height() - 24.0 * scale) / 2.0);
+        painter->scale(scale, scale);
+        QPen pen(color, 1.75, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+        painter->setPen(pen);
+        painter->setBrush(Qt::NoBrush);
+        painter->drawEllipse(QPointF(12.0, 12.0), 8.4, 8.4);
+        painter->drawLine(QPointF(9.1, 9.1), QPointF(14.9, 14.9));
+        painter->drawLine(QPointF(14.9, 9.1), QPointF(9.1, 14.9));
+        painter->restore();
+        return;
+    }
+    const Def def = defFor(glyph);
+    if (def.ref == -2) {
+        painter->restore();
+        return;
+    }
     if (def.ref == -1) {
         const qreal scale = qMin<qreal>(1.0, qMin(rect.width() / def.w, rect.height() / def.h));
         const QRectF target(rect.x() + (rect.width() - def.w * scale) / 2.0,
@@ -529,12 +551,12 @@ bool paint(QPainter *painter, Theme::Glyph glyph, const QRectF &rect, const QCol
         painter->setBrush(color);
         painter->drawPolygon(tri);
         painter->restore();
-        return true;
+        return;
     }
     qreal scale = 1.0;
     if (def.w > 0.0) scale = qMin(scale, rect.width() / def.w);
     if (def.h > 0.0) scale = qMin(scale, rect.height() / def.h);
-    if (scale <= 0.0) { painter->restore(); return true; }
+    if (scale <= 0.0) { painter->restore(); return; }
     painter->translate(rect.x() + (rect.width() - def.w * scale) / 2.0,
                        rect.y() + (rect.height() - def.h * scale) / 2.0);
     painter->scale(scale, scale);
@@ -551,7 +573,6 @@ bool paint(QPainter *painter, Theme::Glyph glyph, const QRectF &rect, const QCol
         painter->drawPath(path);
     }
     painter->restore();
-    return true;
 }
 
 }

@@ -11,11 +11,6 @@
 
 namespace {
 
-QString t(const char *key)
-{
-    return I18n::instance().t(QString::fromLatin1(key));
-}
-
 QFrame *insetPanel(QWidget *parent)
 {
     auto *panel = new QFrame(parent);
@@ -49,18 +44,16 @@ DoctorPage::DoctorPage(QWidget *parent)
     layout->setSpacing(Theme::Metrics::cardGap);
 
     m_header = new UiKit::PageHeader(scroll);
-    m_passedMetric = m_header->addMetric(t("passed"));
-    m_warningsMetric = m_header->addMetric(t("warnings"));
+    m_passedMetric = m_header->addMetric(trKey("passed"));
+    m_warningsMetric = m_header->addMetric(trKey("warnings"));
     layout->addWidget(m_header);
 
     auto *grid = new UiKit::ResponsiveColumns(2, scroll);
     grid->setGap(Theme::Metrics::gridGap);
 
-    m_resultsCard = UiKit::card(Theme::Glyph::Results, t("doctorResults"), grid);
-    m_scan = UiKit::button(t("scan"), Theme::Glyph::Refresh, QStringLiteral("primary"));
-    m_scan->setSmall(true);
-    m_fix = UiKit::button(t("autoFix"), Theme::Glyph::CheckMark, QStringLiteral("secondary"));
-    m_fix->setSmall(true);
+    m_resultsCard = UiKit::card(Theme::Glyph::Results, trKey("doctorResults"), grid);
+    m_scan = UiKit::button(trKey("scan"), Theme::Glyph::Refresh, QStringLiteral("primary"));
+    m_fix = UiKit::button(trKey("autoFix"), Theme::Glyph::CheckMark, QStringLiteral("secondary"));
     m_resultsCard->setSpacing(14);
     m_resultsCard->setMinimumHeight(362);
     m_resultsCard->addHeaderWidget(m_scan);
@@ -79,7 +72,7 @@ DoctorPage::DoctorPage(QWidget *parent)
     auto *emptyIcon = new UiKit::IconTile(Theme::Glyph::Doctor, Theme::Tone::Accent, 32,
                                           m_emptyPanel);
     emptyLayout->addWidget(emptyIcon, 0, Qt::AlignHCenter);
-    m_empty = UiKit::label(t("doctorNoReport"), QStringLiteral("Muted"), true);
+    m_empty = UiKit::label(trKey("doctorNoReport"), QStringLiteral("Muted"), true);
     m_empty->setAlignment(Qt::AlignCenter);
     emptyLayout->addWidget(m_empty, 0, Qt::AlignHCenter);
     emptyLayout->addStretch(1);
@@ -102,7 +95,7 @@ DoctorPage::DoctorPage(QWidget *parent)
         m_rowIcons[index] = new UiKit::IconTile(Theme::Glyph::Check, Theme::Tone::Success,
                                                 28, row);
         line->addWidget(m_rowIcons[index], 0, Qt::AlignVCenter);
-        m_rowTitles[index] = UiKit::label(t(rowKeys[index]), QStringLiteral("Small"));
+        m_rowTitles[index] = UiKit::label(trKey(rowKeys[index]), QStringLiteral("Small"));
         QFont titleFont = Theme::latinFont(13);
         titleFont.setWeight(QFont::Medium);
         m_rowTitles[index]->setProperty("themeFont", int(Theme::FontRole::BodySmall));
@@ -120,7 +113,7 @@ DoctorPage::DoctorPage(QWidget *parent)
     rowsLayout->addStretch(1);
     m_resultsCard->body()->addWidget(m_rowsHost);
 
-    m_notesCard = UiKit::card(Theme::Glyph::Guide, t("docTipTitle"), grid);
+    m_notesCard = UiKit::card(Theme::Glyph::Guide, trKey("docTipTitle"), grid);
     m_notesCard->setSpacing(14);
     m_notesCard->setMinimumHeight(148);
     m_notesText = UiKit::label(QString(), QStringLiteral("Muted"), true);
@@ -146,7 +139,6 @@ void DoctorPage::setRow(int index, const QString &kind, const QString &value)
 {
     if (index < 0 || index >= 6) return;
     m_rowKinds[index] = kind;
-    m_rowValueText[index] = value;
     Theme::Tone tone = Theme::Tone::Success;
     Theme::Glyph glyph = Theme::Glyph::CheckMark;
     if (kind == QStringLiteral("warn")) {
@@ -167,20 +159,20 @@ void DoctorPage::setRow(int index, const QString &kind, const QString &value)
 
 QString DoctorPage::notesText() const
 {
-    if (!m_hasReport) return t("doctorNoReport");
+    if (!m_hasReport) return trKey("doctorNoReport");
     QStringList lines;
-    lines.append(t("docTipDesc"));
-    if (!m_report.backendHealthy()) lines.append(t("noteBackend"));
-    if (!m_report.uinputWritable) lines.append(t("noteUinput"));
-    if (!encoderOkay(m_status.report.encoder)) lines.append(t("noteEncoder"));
-    if (m_report.usb.permissionDenied) lines.append(t("noteUsbPermission"));
-    else if (!m_report.usb.aoaReady) lines.append(t("noteUsb"));
+    lines.append(trKey("docTipDesc"));
+    if (!m_report.backendHealthy()) lines.append(trKey("noteBackend"));
+    if (!m_report.uinputWritable) lines.append(trKey("noteUinput"));
+    if (!encoderOkay(m_status.report.encoder)) lines.append(trKey("noteEncoder"));
+    if (m_report.usb.permissionDenied) lines.append(trKey("noteUsbPermission"));
+    else if (!m_report.usb.aoaReady) lines.append(trKey("noteUsb"));
     return lines.join(QStringLiteral("\n\n"));
 }
 
 void DoctorPage::applyReport()
 {
-    m_empty->setText(t("doctorNoReport"));
+    m_empty->setText(trKey("doctorNoReport"));
     m_notesText->setText(notesText());
     m_emptyPanel->setVisible(!m_hasReport);
     m_rowsHost->setVisible(m_hasReport);
@@ -205,7 +197,7 @@ void DoctorPage::applyReport()
     }
     setRow(1, m_report.backendHealthy() ? QStringLiteral("ok") : QStringLiteral("bad"), backend);
 
-    const QString permission = m_report.uinputWritable ? t("permVerified") : t("permDenied");
+    const QString permission = m_report.uinputWritable ? trKey("permVerified") : trKey("permDenied");
     const QString input = m_report.inputBackend.isEmpty()
         ? permission
         : QStringLiteral("%1 (%2)").arg(permission, m_report.inputBackend);
@@ -214,12 +206,12 @@ void DoctorPage::applyReport()
     const QString encoder = m_status.report.encoder;
     const bool encoderIsOkay = encoderOkay(encoder);
     setRow(3, encoderIsOkay ? QStringLiteral("ok") : QStringLiteral("warn"),
-           encoderIsOkay ? QStringLiteral("%1 (%2)").arg(t("available"), encoder)
-                         : t("notDetected"));
+           encoderIsOkay ? QStringLiteral("%1 (%2)").arg(trKey("available"), encoder)
+                         : trKey("notDetected"));
 
     const bool portsOkay = m_status.report.signalingPort > 0 && m_status.udpPort > 0;
     setRow(4, portsOkay ? QStringLiteral("ok") : QStringLiteral("bad"),
-           t("docPortsValue")
+           trKey("docPortsValue")
                .arg(m_status.report.signalingPort)
                .arg(m_status.udpPort));
 
@@ -227,17 +219,17 @@ void DoctorPage::applyReport()
     QString usbText;
     QString usbKind = QStringLiteral("warn");
     if (m_report.usb.permissionDenied) {
-        usbText = t("usbPermissionDenied");
+        usbText = trKey("usbPermissionDenied");
         usbKind = QStringLiteral("bad");
     } else if (m_report.usb.aoaReady) {
-        usbText = joined.isEmpty() ? t("usbReady")
-                                   : QStringLiteral("%1 (%2)").arg(joined, t("usbReady"));
+        usbText = joined.isEmpty() ? trKey("usbReady")
+                                   : QStringLiteral("%1 (%2)").arg(joined, trKey("usbReady"));
         usbKind = QStringLiteral("ok");
     } else if (!joined.isEmpty()) {
-        usbText = QStringLiteral("%1 (%2)").arg(joined, t("connected"));
+        usbText = QStringLiteral("%1 (%2)").arg(joined, trKey("connected"));
         usbKind = QStringLiteral("warn");
     } else {
-        usbText = t("usbNoDevices");
+        usbText = trKey("usbNoDevices");
         usbKind = QStringLiteral("warn");
     }
     setRow(5, usbKind, usbText);
@@ -249,15 +241,15 @@ void DoctorPage::refreshHeader()
     if (!m_header) return;
     const bool busy = m_scanning || m_fixing;
     if (busy) {
-        m_header->setTitle(m_scanning ? t("doctorScanningHeadline") : t("doctorFixingHeadline"));
-        m_header->setSubtitle(m_scanning ? t("doctorScanningSubtitle") : t("doctorFixingSubtitle"));
+        m_header->setTitle(m_scanning ? trKey("doctorScanningHeadline") : trKey("doctorFixingHeadline"));
+        m_header->setSubtitle(m_scanning ? trKey("doctorScanningSubtitle") : trKey("doctorFixingSubtitle"));
         m_header->setMetric(m_passedMetric, QStringLiteral("-"), Theme::Tone::Muted);
         m_header->setMetric(m_warningsMetric, QStringLiteral("-"), Theme::Tone::Muted);
         return;
     }
     if (!m_hasReport) {
-        m_header->setTitle(t("doctorTitle"));
-        m_header->setSubtitle(t("doctorEmptySubtitle"));
+        m_header->setTitle(trKey("doctorTitle"));
+        m_header->setSubtitle(trKey("doctorEmptySubtitle"));
         m_header->setMetric(m_passedMetric, QStringLiteral("-"), Theme::Tone::Muted);
         m_header->setMetric(m_warningsMetric, QStringLiteral("-"), Theme::Tone::Muted);
         return;
@@ -274,14 +266,14 @@ void DoctorPage::refreshHeader()
         }
     }
     if (warnings == 0) {
-        m_header->setTitle(t("doctorAllPassed"));
-        m_header->setSubtitle(t("doctorAllPassedSubtitle"));
+        m_header->setTitle(trKey("doctorAllPassed"));
+        m_header->setSubtitle(trKey("doctorAllPassedSubtitle"));
     } else if (warnings == 1) {
-        m_header->setTitle(t("doctorChecksPassed").arg(passed));
-        m_header->setSubtitle(t("doctorOneWarning").arg(firstIssue));
+        m_header->setTitle(trKey("doctorChecksPassed").arg(passed));
+        m_header->setSubtitle(trKey("doctorOneWarning").arg(firstIssue));
     } else {
-        m_header->setTitle(t("doctorChecksPassed").arg(passed));
-        m_header->setSubtitle(t("doctorWarningsCount").arg(warnings));
+        m_header->setTitle(trKey("doctorChecksPassed").arg(passed));
+        m_header->setSubtitle(trKey("doctorWarningsCount").arg(warnings));
     }
     m_header->setMetric(m_passedMetric, QString::number(passed),
                         passed > 0 ? Theme::Tone::Success : Theme::Tone::Muted);
@@ -307,8 +299,8 @@ void DoctorPage::setBusy(bool scanning, bool fixing)
     m_scan->setEnabled(!busy);
     m_fix->setEnabled(!busy);
     m_scan->setBusy(scanning);
-    m_scan->setText(scanning ? t("checking") : t("scan"));
-    m_fix->setText(fixing ? t("fixing") : t("autoFix"));
+    m_scan->setText(scanning ? trKey("checking") : trKey("scan"));
+    m_fix->setText(fixing ? trKey("fixing") : trKey("autoFix"));
     m_progress->setVisible(busy);
     m_progress->setRunning(busy);
     if (m_resultsCard) {
@@ -325,23 +317,23 @@ void DoctorPage::setBusy(bool scanning, bool fixing)
 
 void DoctorPage::retranslate()
 {
-    m_resultsCard->setTitle(t("doctorResults"));
-    m_notesCard->setTitle(t("docTipTitle"));
-    m_passedMetric.caption->setText(t("passed"));
-    m_warningsMetric.caption->setText(t("warnings"));
+    m_resultsCard->setTitle(trKey("doctorResults"));
+    m_notesCard->setTitle(trKey("docTipTitle"));
+    m_passedMetric.caption->setText(trKey("passed"));
+    m_warningsMetric.caption->setText(trKey("warnings"));
     const char *rowKeys[6] = {"docCompositor", "docBackend", "docUinput",
                               "docEncoder", "portsTitle", "docUsb"};
     for (int index = 0; index < 6; ++index) {
-        m_rowTitles[index]->setText(t(rowKeys[index]));
+        m_rowTitles[index]->setText(trKey(rowKeys[index]));
     }
-    m_empty->setText(t("doctorNoReport"));
-    m_scan->setText(m_scanning ? t("checking") : t("scan"));
-    m_fix->setText(m_fixing ? t("fixing") : t("autoFix"));
+    m_empty->setText(trKey("doctorNoReport"));
+    m_scan->setText(m_scanning ? trKey("checking") : trKey("scan"));
+    m_fix->setText(m_fixing ? trKey("fixing") : trKey("autoFix"));
     if (m_hasReport) {
         applyReport();
     } else {
         m_notesText->setText(notesText());
-        m_empty->setText(t("doctorNoReport"));
+        m_empty->setText(trKey("doctorNoReport"));
     }
     refreshHeader();
 }

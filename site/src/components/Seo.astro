@@ -6,6 +6,7 @@
 
 import { SITE_NAME, SITE_URL, OG_IMAGE, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, type Lang } from '../lib/site';
 import { organizationSchema, softwareApplicationSchema, websiteSchema } from '../lib/schema';
+import { mirrorPath } from '../../shared/mirror-path.mjs';
 
 interface Props {
   lang: Lang;
@@ -50,11 +51,6 @@ const arUrl = `${SITE_URL}${arPath}`;
 const imageUrl = image.startsWith('http') ? image : `${SITE_URL}${image}`;
 const imageAlt = fullTitle;
 
-function mirrorPath(p: string): string {
-  if (p === '/') return '/index.md';
-  if (p === '/ar' || p === '/ar/') return '/ar/index.md';
-  return `${p.replace(/\/$/, '')}.md`;
-}
 const markdownHref = mirrorPath(lang === 'ar' ? arPath : path);
 
 const base = [organizationSchema(), websiteSchema(), softwareApplicationSchema()];

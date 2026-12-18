@@ -2,12 +2,8 @@
 
 #include "i18n.h"
 
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QStandardPaths>
+#include "guiconfig.h"
+
 
 namespace {
 
@@ -437,12 +433,6 @@ const QHash<QString, QString> &arabic()
     return map;
 }
 
-QString preferencesPath()
-{
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
-        + QStringLiteral("/orbiscreen/gui.json");
-}
-
 }
 
 I18n::I18n() = default;
@@ -475,50 +465,23 @@ QString I18n::format(const QString &key, int count) const
     return t(key).replace(QStringLiteral("{n}"), QString::number(count));
 }
 
-QStringList I18n::keys() const
-{
-    QStringList result;
-    const QList<QString> keys = english().keys();
-    for (const QString &key : keys) {
-        result.append(key);
-    }
-    return result;
-}
-
-bool I18n::has(Lang lang, const QString &key) const
+QStringList I18n::keys(Lang lang) const
 {
     const QHash<QString, QString> &map = lang == Lang::Ar ? arabic() : english();
-    return map.contains(key);
+    return map.keys();
 }
+
 
 void I18n::load()
 {
-    QFile file(preferencesPath());
-    if (!file.open(QIODevice::ReadOnly)) {
-        return;
-    }
-    const QJsonObject object = QJsonDocument::fromJson(file.readAll()).object();
-    if (object.value(QStringLiteral("language")).toString() == QStringLiteral("ar")) {
+    if (GuiConfig::optionalString(QStringLiteral("language")).value_or(QString())
+        == QStringLiteral("ar")) {
         m_lang = Lang::Ar;
     }
 }
 
 void I18n::save() const
 {
-    const QString path = preferencesPath();
-    QDir().mkpath(QFileInfo(path).absolutePath());
-    QJsonObject object;
-    {
-        QFile existing(path);
-        if (existing.open(QIODevice::ReadOnly)) {
-            object = QJsonDocument::fromJson(existing.readAll()).object();
-        }
-    }
-    object.insert(QStringLiteral("language"),
-                  m_lang == Lang::Ar ? QStringLiteral("ar") : QStringLiteral("en"));
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return;
-    }
-    file.write(QJsonDocument(object).toJson(QJsonDocument::Indented));
+    GuiConfig::setString(QStringLiteral("language"),
+                         m_lang == Lang::Ar ? QStringLiteral("ar") : QStringLiteral("en"));
 }

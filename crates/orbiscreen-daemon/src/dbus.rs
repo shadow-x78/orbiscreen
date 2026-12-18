@@ -634,40 +634,33 @@ impl OrbiscreenDbusServer {
     }
 }
 
-pub async fn call_stop(conn: &zbus::Connection) -> zbus::Result<String> {
-    let proxy = zbus::Proxy::new(
-        conn,
-        "org.shadow-x78.Orbiscreen",
-        "/com/orbiscreen/Daemon",
-        "com.orbiscreen.Daemon",
-    )
-    .await?;
+const DAEMON_SERVICE: &str = "org.shadow-x78.Orbiscreen";
+const DAEMON_PATH: &str = "/com/orbiscreen/Daemon";
+const DAEMON_INTERFACE: &str = "com.orbiscreen.Daemon";
+
+async fn call_owned_method_with_timeout<B>(
+    conn: &zbus::Connection,
+    member: &str,
+    body: &B,
+    timeout_ms: u64,
+) -> zbus::Result<String>
+where
+    B: zbus::export::serde::Serialize + zbus::zvariant::DynamicType,
+{
+    let proxy = zbus::Proxy::new(conn, DAEMON_SERVICE, DAEMON_PATH, DAEMON_INTERFACE).await?;
     match tokio::time::timeout(
-        std::time::Duration::from_millis(1000),
-        proxy.call::<_, _, String>("Stop", &()),
+        std::time::Duration::from_millis(timeout_ms),
+        proxy.call::<_, B, String>(member, body),
     )
     .await
     {
-        Ok(Ok(res)) => Ok(res),
-        _ => {
-            let fallback = zbus::Proxy::new(
-                conn,
-                "com.orbiscreen.Daemon",
-                "/com/orbiscreen/Daemon",
-                "com.orbiscreen.Daemon",
-            )
-            .await?;
-            match tokio::time::timeout(
-                std::time::Duration::from_millis(1000),
-                fallback.call::<_, _, String>("Stop", &()),
-            )
-            .await
-            {
-                Ok(res) => res,
-                Err(_) => Err(zbus::Error::Failure("D-Bus request timed out".to_string())),
-            }
-        }
+        Ok(result) => result,
+        Err(_) => Err(zbus::Error::Failure("D-Bus request timed out".to_string())),
     }
+}
+
+pub async fn call_stop(conn: &zbus::Connection) -> zbus::Result<String> {
+    call_owned_method_with_timeout::<()>(conn, "Stop", &(), 1000).await
 }
 
 pub async fn request_stop() -> zbus::Result<String> {
@@ -676,39 +669,7 @@ pub async fn request_stop() -> zbus::Result<String> {
 }
 
 pub async fn call_status(conn: &zbus::Connection) -> zbus::Result<String> {
-    let proxy = zbus::Proxy::new(
-        conn,
-        "org.shadow-x78.Orbiscreen",
-        "/com/orbiscreen/Daemon",
-        "com.orbiscreen.Daemon",
-    )
-    .await?;
-    match tokio::time::timeout(
-        std::time::Duration::from_millis(800),
-        proxy.call::<_, _, String>("GetStatus", &()),
-    )
-    .await
-    {
-        Ok(Ok(res)) => Ok(res),
-        _ => {
-            let fallback = zbus::Proxy::new(
-                conn,
-                "com.orbiscreen.Daemon",
-                "/com/orbiscreen/Daemon",
-                "com.orbiscreen.Daemon",
-            )
-            .await?;
-            match tokio::time::timeout(
-                std::time::Duration::from_millis(800),
-                fallback.call::<_, _, String>("GetStatus", &()),
-            )
-            .await
-            {
-                Ok(res) => res,
-                Err(_) => Err(zbus::Error::Failure("D-Bus request timed out".to_string())),
-            }
-        }
-    }
+    call_owned_method_with_timeout::<()>(conn, "GetStatus", &(), 800).await
 }
 
 pub async fn request_status() -> zbus::Result<String> {
@@ -722,47 +683,15 @@ pub async fn call_set_resolution(
     height: u32,
     fps: u32,
 ) -> zbus::Result<String> {
-    let proxy = zbus::Proxy::new(
-        conn,
-        "org.shadow-x78.Orbiscreen",
-        "/com/orbiscreen/Daemon",
-        "com.orbiscreen.Daemon",
-    )
-    .await?;
-    match tokio::time::timeout(
-        std::time::Duration::from_millis(1500),
-        proxy.call::<_, _, String>("SetResolution", &(width, height, fps)),
-    )
-    .await
-    {
-        Ok(Ok(res)) => Ok(res),
-        _ => {
-            let fallback = zbus::Proxy::new(
-                conn,
-                "com.orbiscreen.Daemon",
-                "/com/orbiscreen/Daemon",
-                "com.orbiscreen.Daemon",
-            )
-            .await?;
-            match tokio::time::timeout(
-                std::time::Duration::from_millis(1500),
-                fallback.call::<_, _, String>("SetResolution", &(width, height, fps)),
-            )
-            .await
-            {
-                Ok(res) => res,
-                Err(_) => Err(zbus::Error::Failure("D-Bus request timed out".to_string())),
-            }
-        }
-    }
+    call_owned_method_with_timeout(conn, "SetResolution", &(width, height, fps), 1500).await
 }
 
 pub async fn run_dbus_server(handles: Arc<DaemonHandles>) -> zbus::Result<()> {
     let server = OrbiscreenDbusServer::new(handles);
     let _conn = zbus::connection::Builder::session()
-        .name("org.shadow-x78.Orbiscreen")
+        .name(DAEMON_SERVICE)
         .name("com.orbiscreen.Daemon")
-        .serve_at("/com/orbiscreen/Daemon", server)
+        .serve_at(DAEMON_PATH, server)
         .build()
         .await?;
 
@@ -779,39 +708,7 @@ async fn call_owned_method<B>(
 where
     B: zbus::export::serde::Serialize + zbus::zvariant::DynamicType,
 {
-    let proxy = zbus::Proxy::new(
-        conn,
-        "org.shadow-x78.Orbiscreen",
-        "/com/orbiscreen/Daemon",
-        "com.orbiscreen.Daemon",
-    )
-    .await?;
-    match tokio::time::timeout(
-        std::time::Duration::from_millis(1500),
-        proxy.call::<_, B, String>(member, body),
-    )
-    .await
-    {
-        Ok(Ok(res)) => Ok(res),
-        _ => {
-            let fallback = zbus::Proxy::new(
-                conn,
-                "com.orbiscreen.Daemon",
-                "/com/orbiscreen/Daemon",
-                "com.orbiscreen.Daemon",
-            )
-            .await?;
-            match tokio::time::timeout(
-                std::time::Duration::from_millis(1500),
-                fallback.call::<_, B, String>(member, body),
-            )
-            .await
-            {
-                Ok(res) => res,
-                Err(_) => Err(zbus::Error::Failure("D-Bus request timed out".to_string())),
-            }
-        }
-    }
+    call_owned_method_with_timeout(conn, member, body, 1500).await
 }
 
 pub async fn call_pair_list(conn: &zbus::Connection) -> zbus::Result<String> {
@@ -830,68 +727,20 @@ pub async fn call_pair_revoke(conn: &zbus::Connection, client_id: &str) -> zbus:
     call_owned_method(conn, "RevokePairing", &client_id.to_string()).await
 }
 
-pub async fn request_pair_list() -> zbus::Result<String> {
-    let conn = zbus::connection::Builder::session().build().await?;
-    call_pair_list(&conn).await
-}
-
-pub async fn request_pair_approve(request_id: &str) -> zbus::Result<String> {
-    let conn = zbus::connection::Builder::session().build().await?;
-    call_pair_approve(&conn, request_id).await
-}
-
-pub async fn request_pair_deny(request_id: &str) -> zbus::Result<String> {
-    let conn = zbus::connection::Builder::session().build().await?;
-    call_pair_deny(&conn, request_id).await
-}
-
-pub async fn request_pair_revoke(client_id: &str) -> zbus::Result<String> {
-    let conn = zbus::connection::Builder::session().build().await?;
-    call_pair_revoke(&conn, client_id).await
-}
-
 pub async fn call_profile_list(conn: &zbus::Connection) -> zbus::Result<String> {
-    let proxy = zbus::Proxy::new(
-        conn,
-        "org.shadow-x78.Orbiscreen",
-        "/com/orbiscreen/Daemon",
-        "com.orbiscreen.Daemon",
-    )
-    .await?;
-    proxy.call("ListProfiles", &()).await
+    call_owned_method_with_timeout::<()>(conn, "ListProfiles", &(), 5000).await
 }
 
 pub async fn call_profile_create(conn: &zbus::Connection, payload: &str) -> zbus::Result<String> {
-    let proxy = zbus::Proxy::new(
-        conn,
-        "org.shadow-x78.Orbiscreen",
-        "/com/orbiscreen/Daemon",
-        "com.orbiscreen.Daemon",
-    )
-    .await?;
-    proxy.call("CreateProfile", &(payload)).await
+    call_owned_method_with_timeout(conn, "CreateProfile", &payload, 5000).await
 }
 
 pub async fn call_profile_update(conn: &zbus::Connection, payload: &str) -> zbus::Result<String> {
-    let proxy = zbus::Proxy::new(
-        conn,
-        "org.shadow-x78.Orbiscreen",
-        "/com/orbiscreen/Daemon",
-        "com.orbiscreen.Daemon",
-    )
-    .await?;
-    proxy.call("UpdateProfile", &(payload)).await
+    call_owned_method_with_timeout(conn, "UpdateProfile", &payload, 5000).await
 }
 
 pub async fn call_profile_delete(conn: &zbus::Connection, id: &str) -> zbus::Result<String> {
-    let proxy = zbus::Proxy::new(
-        conn,
-        "org.shadow-x78.Orbiscreen",
-        "/com/orbiscreen/Daemon",
-        "com.orbiscreen.Daemon",
-    )
-    .await?;
-    proxy.call("DeleteProfile", &(id)).await
+    call_owned_method_with_timeout(conn, "DeleteProfile", &id, 5000).await
 }
 
 pub async fn call_profile_apply(
@@ -899,14 +748,7 @@ pub async fn call_profile_apply(
     session: &str,
     profile_id: &str,
 ) -> zbus::Result<String> {
-    let proxy = zbus::Proxy::new(
-        conn,
-        "org.shadow-x78.Orbiscreen",
-        "/com/orbiscreen/Daemon",
-        "com.orbiscreen.Daemon",
-    )
-    .await?;
-    proxy.call("ApplyProfile", &(session, profile_id)).await
+    call_owned_method_with_timeout(conn, "ApplyProfile", &(session, profile_id), 5000).await
 }
 
 pub async fn call_profile_save(
@@ -915,16 +757,13 @@ pub async fn call_profile_save(
     name: &str,
     auto_apply: bool,
 ) -> zbus::Result<String> {
-    let proxy = zbus::Proxy::new(
+    call_owned_method_with_timeout(
         conn,
-        "org.shadow-x78.Orbiscreen",
-        "/com/orbiscreen/Daemon",
-        "com.orbiscreen.Daemon",
+        "SaveCurrentProfile",
+        &(session, name, auto_apply),
+        5000,
     )
-    .await?;
-    proxy
-        .call("SaveCurrentProfile", &(session, name, auto_apply))
-        .await
+    .await
 }
 
 fn render_qr(text: &str) -> String {

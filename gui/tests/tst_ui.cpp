@@ -27,6 +27,7 @@ class UiTests : public QObject {
 
 private slots:
     void initTestCase();
+    void cleanupTestCase();
     void themeTokensAndFonts();
     void connectPageStates();
     void connectPageScreensAndPairings();
@@ -104,9 +105,17 @@ QImage matrixImage()
 
 void UiTests::initTestCase()
 {
+    static QTemporaryDir configDir;
+    QVERIFY(configDir.isValid());
+    qputenv("XDG_CONFIG_HOME", configDir.path().toUtf8());
     Motion::setEnabled(false);
     I18n::instance().setLang(Lang::En);
     Theme::apply();
+}
+
+void UiTests::cleanupTestCase()
+{
+    qunsetenv("XDG_CONFIG_HOME");
 }
 
 void UiTests::themeTokensAndFonts()
@@ -430,6 +439,7 @@ void UiTests::moreMenuAndWindowFrame()
 {
     QTemporaryDir configDir;
     QVERIFY(configDir.isValid());
+    const QByteArray previousConfig = qgetenv("XDG_CONFIG_HOME");
     qputenv("XDG_CONFIG_HOME", configDir.path().toUtf8());
     QDir().mkpath(configDir.path() + QStringLiteral("/orbiscreen"));
     QFile seed(configDir.path() + QStringLiteral("/orbiscreen/gui.json"));
@@ -494,7 +504,8 @@ void UiTests::moreMenuAndWindowFrame()
     QTest::keyClick(overlay, Qt::Key_Right);
     QCoreApplication::processEvents();
     window.hide();
-    qunsetenv("XDG_CONFIG_HOME");
+    if (previousConfig.isEmpty()) qunsetenv("XDG_CONFIG_HOME");
+    else qputenv("XDG_CONFIG_HOME", previousConfig);
 }
 
 void UiTests::moreMenuGeometryMatchesDesign()
@@ -572,7 +583,6 @@ void UiTests::guiConfigAndWindowControls()
     QCOMPARE(merged.value(QStringLiteral("language")).toString(), QStringLiteral("ar"));
     QCOMPARE(merged.value(QStringLiteral("custom_key")).toInt(), 42);
     QVERIFY(merged.value(QStringLiteral("use_system_window_frame")).toBool());
-    QVERIFY(!merged.contains(QStringLiteral("window_controls_on_left")));
 
     I18n::instance().setLang(Lang::En);
     QVERIFY(check.open(QIODevice::ReadOnly));

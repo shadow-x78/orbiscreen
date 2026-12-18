@@ -46,7 +46,10 @@ StatusReport StatusReport::fromJson(const QJsonObject &object, bool *ok)
     report.version = object.value(QStringLiteral("version")).toString();
 
     if (ok) {
-        *ok = !object.isEmpty();
+        *ok = object.value(QStringLiteral("running")).isBool()
+            && object.value(QStringLiteral("display_width")).isDouble()
+            && object.value(QStringLiteral("display_height")).isDouble()
+            && object.value(QStringLiteral("display_fps")).isDouble();
     }
     return report;
 }
@@ -85,7 +88,8 @@ DoctorReport DoctorReport::fromJson(const QJsonObject &object, bool *ok)
     report.usb.permissionDenied = usb.value(QStringLiteral("permission_denied")).toBool();
 
     if (ok) {
-        *ok = !object.isEmpty();
+        *ok = object.value(QStringLiteral("session")).isString()
+            && object.value(QStringLiteral("display_backend_kind")).isString();
     }
     return report;
 }

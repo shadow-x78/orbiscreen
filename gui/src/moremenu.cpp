@@ -407,8 +407,9 @@ void MoreMenuOverlay::leaveEvent(QEvent *event)
 void MoreMenuOverlay::focusOutEvent(QFocusEvent *event)
 {
     QWidget::focusOutEvent(event);
-    if (m_open) closeMenu();
+    if (m_open && event->reason() != Qt::ActiveWindowFocusReason) closeMenu();
 }
+
 
 void MoreMenuOverlay::drawPanel(QPainter &painter, const QRectF &panel,
                                 const QList<MoreMenuItem> &items, int hovered,

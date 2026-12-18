@@ -38,11 +38,6 @@
 #include <QWindow>
 #include <functional>
 
-static QString t(const char *key)
-{
-    return I18n::instance().t(QString::fromLatin1(key));
-}
-
 static QString escaped(const QString &text)
 {
     QString result = text;
@@ -369,12 +364,12 @@ public:
     void retranslate()
     {
         rebuildLayout();
-        m_minimize->setToolTip(t("windowMinimize"));
-        m_minimize->setAccessibleName(t("windowMinimize"));
-        m_maximize->setToolTip(m_maximized ? t("windowRestore") : t("windowMaximize"));
-        m_maximize->setAccessibleName(m_maximized ? t("windowRestore") : t("windowMaximize"));
-        m_close->setToolTip(t("windowClose"));
-        m_close->setAccessibleName(t("windowClose"));
+        m_minimize->setToolTip(trKey("windowMinimize"));
+        m_minimize->setAccessibleName(trKey("windowMinimize"));
+        m_maximize->setToolTip(m_maximized ? trKey("windowRestore") : trKey("windowMaximize"));
+        m_maximize->setAccessibleName(m_maximized ? trKey("windowRestore") : trKey("windowMaximize"));
+        m_close->setToolTip(trKey("windowClose"));
+        m_close->setAccessibleName(trKey("windowClose"));
     }
 
 protected:
@@ -572,10 +567,8 @@ public:
         m_text = UiKit::label(QString(), QString(), true);
         m_text->setFont(Theme::font(Theme::FontRole::Body));
         layout->addWidget(m_text, 1, Qt::AlignVCenter);
-        m_download = UiKit::button(t("download"), QStringLiteral("primary"));
-        m_download->setSmall(true);
-        m_later = UiKit::button(t("later"), QStringLiteral("ghost"));
-        m_later->setSmall(true);
+        m_download = UiKit::button(trKey("download"), QStringLiteral("primary"));
+        m_later = UiKit::button(trKey("later"), QStringLiteral("ghost"));
         layout->addWidget(m_download, 0, Qt::AlignVCenter);
         layout->addWidget(m_later, 0, Qt::AlignVCenter);
         m_maxAnim = new QPropertyAnimation(this, "maximumHeight", this);
@@ -704,7 +697,7 @@ void MainWindow::buildUi()
     m_appTitle = new QLabel(QStringLiteral("Orbiscreen"), m_headerBar);
     m_appTitle->setProperty("themeFont", int(Theme::FontRole::AppTitle));
     m_appTitle->setFont(Theme::font(Theme::FontRole::AppTitle));
-    m_appTagline = UiKit::label(t("appTagline"), QStringLiteral("Small"), false);
+    m_appTagline = UiKit::label(trKey("appTagline"), QStringLiteral("Small"), false);
     titleBox->addWidget(m_appTitle);
     titleBox->addWidget(m_appTagline);
     headerLayout->addLayout(titleBox);
@@ -714,7 +707,7 @@ void MainWindow::buildUi()
     m_headerAction = new UiKit::OrbiButton(QString(), Theme::Glyph::Play,
                                            QStringLiteral("primary"));
     headerLayout->addWidget(m_headerAction, 0, Qt::AlignVCenter);
-    m_menuButton = UiKit::iconButton(Theme::Glyph::More, t("moreOptions"));
+    m_menuButton = UiKit::iconButton(Theme::Glyph::More, trKey("moreOptions"));
     m_menuButton->setObjectName(QStringLiteral("MoreButton"));
     headerLayout->addWidget(m_menuButton, 0, Qt::AlignVCenter);
     surfaceLayout->addWidget(m_headerBar);
@@ -725,9 +718,9 @@ void MainWindow::buildUi()
     navLayout->setContentsMargins(24, 10, 24, 10);
     navLayout->setSpacing(0);
     m_nav = new UiKit::NavTabs(navRow);
-    m_nav->addTab(t("tabConnect"), Theme::Glyph::Phone);
-    m_nav->addTab(t("tabDisplay"), Theme::Glyph::Monitor);
-    m_nav->addTab(t("tabDoctor"), Theme::Glyph::Doctor);
+    m_nav->addTab(trKey("tabConnect"), Theme::Glyph::Phone);
+    m_nav->addTab(trKey("tabDisplay"), Theme::Glyph::Monitor);
+    m_nav->addTab(trKey("tabDoctor"), Theme::Glyph::Doctor);
     navLayout->addWidget(m_nav, 0, Qt::AlignVCenter);
     navLayout->addStretch(1);
     surfaceLayout->addWidget(navRow);
@@ -893,12 +886,12 @@ QList<MoreMenuItem> MainWindow::buildMoreMenuItems()
 
     MoreMenuItem viewMenu;
     viewMenu.kind = MoreMenuItem::Kind::Submenu;
-    viewMenu.text = t("menuView");
+    viewMenu.text = trKey("menuView");
     viewMenu.menuWidth = 224.0;
     const QList<QPair<QAction *, QString>> viewActions = {
-        {m_viewConnect, t("tabConnect")},
-        {m_viewDisplay, t("tabDisplay")},
-        {m_viewDoctor, t("tabDoctor")},
+        {m_viewConnect, trKey("tabConnect")},
+        {m_viewDisplay, trKey("tabDisplay")},
+        {m_viewDoctor, trKey("tabDoctor")},
     };
     for (const auto &entry : viewActions) {
         MoreMenuItem child;
@@ -916,11 +909,11 @@ QList<MoreMenuItem> MainWindow::buildMoreMenuItems()
 
     MoreMenuItem windowMenu;
     windowMenu.kind = MoreMenuItem::Kind::Submenu;
-    windowMenu.text = t("menuWindow");
+    windowMenu.text = trKey("menuWindow");
     windowMenu.menuWidth = 272.0;
     MoreMenuItem systemFrame;
     systemFrame.kind = MoreMenuItem::Kind::Checkbox;
-    systemFrame.text = t("windowUseSystemFrame");
+    systemFrame.text = trKey("windowUseSystemFrame");
     systemFrame.checked = m_useSystemFrame;
     systemFrame.onActivate = [this]() { setUseSystemFrame(!m_useSystemFrame); };
     windowMenu.children.append(systemFrame);
@@ -928,7 +921,7 @@ QList<MoreMenuItem> MainWindow::buildMoreMenuItems()
 
     MoreMenuItem languageMenu;
     languageMenu.kind = MoreMenuItem::Kind::Submenu;
-    languageMenu.text = t("menuLanguage");
+    languageMenu.text = trKey("menuLanguage");
     languageMenu.menuWidth = 224.0;
     MoreMenuItem english;
     english.kind = MoreMenuItem::Kind::Checkbox;
@@ -1094,34 +1087,34 @@ void MainWindow::retranslate()
     QApplication::setLayoutDirection(rtl ? Qt::RightToLeft : Qt::LeftToRight);
     Theme::apply();
 
-    m_startStop->setText(m_status.report.running ? t("stopDisplay") : t("startDisplay"));
+    m_startStop->setText(m_status.report.running ? trKey("stopDisplay") : trKey("startDisplay"));
     m_startStop->setIcon(Theme::glyph(m_status.report.running ? Theme::Glyph::Stop
                                                               : Theme::Glyph::Play));
-    m_restart->setText(t("restartTitle"));
+    m_restart->setText(trKey("restartTitle"));
     m_restart->setIcon(Theme::glyph(Theme::Glyph::Restart));
-    m_refresh->setText(t("actionRefresh"));
+    m_refresh->setText(trKey("actionRefresh"));
     m_refresh->setIcon(Theme::glyph(Theme::Glyph::Refresh));
-    m_quit->setText(t("quit"));
+    m_quit->setText(trKey("quit"));
     m_quit->setIcon(Theme::glyph(Theme::Glyph::CloseWindow));
-    m_about->setText(t("about"));
+    m_about->setText(trKey("about"));
     m_about->setIcon(Theme::glyph(Theme::Glyph::Info));
-    m_checkUpdates->setText(t("actionCheckUpdates"));
+    m_checkUpdates->setText(trKey("actionCheckUpdates"));
     m_checkUpdates->setIcon(Theme::glyph(Theme::Glyph::Download));
-    m_viewConnect->setText(t("tabConnect"));
-    m_viewDisplay->setText(escaped(t("tabDisplay")));
-    m_viewDoctor->setText(t("tabDoctor"));
-    m_openDashboard->setText(t("actionOpenDashboard"));
+    m_viewConnect->setText(trKey("tabConnect"));
+    m_viewDisplay->setText(escaped(trKey("tabDisplay")));
+    m_viewDoctor->setText(trKey("tabDoctor"));
+    m_openDashboard->setText(trKey("actionOpenDashboard"));
     m_openDashboard->setIcon(Theme::glyph(Theme::Glyph::Dashboard));
 
-    m_appTagline->setText(t("appTagline"));
-    m_updateBar->downloadButton()->setText(t("download"));
-    m_updateBar->laterButton()->setText(t("later"));
-    m_menuButton->setToolTip(t("moreOptions"));
-    m_menuButton->setAccessibleName(t("moreOptions"));
+    m_appTagline->setText(trKey("appTagline"));
+    m_updateBar->downloadButton()->setText(trKey("download"));
+    m_updateBar->laterButton()->setText(trKey("later"));
+    m_menuButton->setToolTip(trKey("moreOptions"));
+    m_menuButton->setAccessibleName(trKey("moreOptions"));
 
-    m_nav->setTabText(0, t("tabConnect"));
-    m_nav->setTabText(1, t("tabDisplay"));
-    m_nav->setTabText(2, t("tabDoctor"));
+    m_nav->setTabText(0, trKey("tabConnect"));
+    m_nav->setTabText(1, trKey("tabDisplay"));
+    m_nav->setTabText(2, trKey("tabDoctor"));
     m_nav->refresh();
 
     m_langEn->setChecked(I18n::instance().lang() == Lang::En);
@@ -1169,9 +1162,9 @@ void MainWindow::applyState()
                               .arg(m_status.udpPort));
     const int clients = m_status.report.activeClients;
     m_clientsLabel->setText(clients == 0
-                                ? t("noDevices")
+                                ? trKey("noDevices")
                                 : clients == 1
-                                      ? t("deviceConnected")
+                                      ? trKey("deviceConnected")
                                       : I18n::instance().format(
                                             QStringLiteral("devicesConnected"), clients));
 }
@@ -1186,16 +1179,16 @@ void MainWindow::syncHeaderAction()
     m_headerAction->setVariant(running ? QStringLiteral("danger")
                                        : QStringLiteral("primary"));
     m_headerAction->setGlyph(running ? Theme::Glyph::Stop : Theme::Glyph::Play);
-    m_headerAction->setText(running ? t("stopDisplay") : t("startDisplay"));
-    m_startStop->setText(running ? t("stopDisplay") : t("startDisplay"));
+    m_headerAction->setText(running ? trKey("stopDisplay") : trKey("startDisplay"));
+    m_startStop->setText(running ? trKey("stopDisplay") : trKey("startDisplay"));
     m_startStop->setIcon(Theme::glyph(running ? Theme::Glyph::Stop : Theme::Glyph::Play));
 }
 
 QString MainWindow::stateText() const
 {
-    if (!m_status.report.running) return t("stopped");
-    if (m_status.report.activeClients > 0) return t("streaming");
-    return t("ready");
+    if (!m_status.report.running) return trKey("stopped");
+    if (m_status.report.activeClients > 0) return trKey("streaming");
+    return trKey("ready");
 }
 
 QString MainWindow::stateKey() const
@@ -1213,10 +1206,10 @@ void MainWindow::toggleService()
     m_lastHeaderActionKey = -1;
     syncHeaderAction();
     if (m_status.report.running) {
-        showToast(t("toastStopped"), Theme::Tone::Accent);
+        showToast(trKey("toastStopped"), Theme::Tone::Accent);
         m_client->stopService();
     } else {
-        showToast(t("toastStarting"), Theme::Tone::Accent);
+        showToast(trKey("toastStarting"), Theme::Tone::Accent);
         m_client->startService();
     }
 }
@@ -1228,7 +1221,7 @@ void MainWindow::restartService()
     m_headerAction->setEnabled(false);
     m_lastHeaderActionKey = -1;
     syncHeaderAction();
-    showToast(t("toastRestart"), Theme::Tone::Accent);
+    showToast(trKey("toastRestart"), Theme::Tone::Accent);
     m_client->restartService();
 }
 
@@ -1245,7 +1238,7 @@ void MainWindow::applyAutostart(bool enabled)
     QString error;
     if (!DaemonClient::setAutostart(enabled, &error)) {
         m_display->setAutostart(m_autostart);
-        showToast(error.isEmpty() ? t("toastAutostartFailed") : error, Theme::Tone::Danger);
+        showToast(error.isEmpty() ? trKey("toastAutostartFailed") : error, Theme::Tone::Danger);
         return;
     }
     m_autostart = enabled;
@@ -1364,7 +1357,7 @@ void MainWindow::handleDoctorReady(const DoctorReport &report)
 void MainWindow::handleDoctorFailed(const QString &error)
 {
     m_doctor->setBusy(false, false);
-    showToast(error.isEmpty() ? t("toastDoctorFailed") : error, Theme::Tone::Danger);
+    showToast(error.isEmpty() ? trKey("toastDoctorFailed") : error, Theme::Tone::Danger);
 }
 
 void MainWindow::setLanguage(Lang lang)
@@ -1413,7 +1406,7 @@ void MainWindow::refreshUpdateBanner()
         m_updateBar->setShown(false);
         return;
     }
-    m_updateBar->setText(t("updateAvailable")
+    m_updateBar->setText(trKey("updateAvailable")
                              .arg(m_updateVersion, QApplication::applicationVersion()));
     m_updateBar->setShown(true);
 }
@@ -1438,7 +1431,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     if (!m_quitting && m_tray && m_tray->isAvailable()) {
         hide();
         if (!m_trayNotice) {
-            m_tray->showMessage(QStringLiteral("Orbiscreen"), t("statusReadyHeadline"));
+            m_tray->showMessage(QStringLiteral("Orbiscreen"), trKey("statusReadyHeadline"));
             m_trayNotice = true;
         }
         event->ignore();
