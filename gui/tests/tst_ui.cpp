@@ -57,6 +57,7 @@ private slots:
     void guiConfigAndWindowControls();
     void autoSystemFrameForTilingEnvironments();
     void mainWindowBuilds();
+private:
     void captureSnapshotsIfRequested();
 };
 
