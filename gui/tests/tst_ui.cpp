@@ -22,6 +22,21 @@
 #include "theme.h"
 #include "uikit.h"
 
+namespace {
+
+void showActiveForTest(QWidget &window)
+{
+    window.show();
+    QCoreApplication::processEvents();
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_DEPRECATED
+    QApplication::setActiveWindow(&window);
+    QT_WARNING_POP
+    QCoreApplication::processEvents();
+}
+
+}
+
 class UiTests : public QObject {
     Q_OBJECT
 
@@ -449,8 +464,7 @@ void UiTests::moreMenuAndWindowFrame()
     I18n::instance().setLang(Lang::En);
     QApplication::setLayoutDirection(Qt::LeftToRight);
     MainWindow window;
-    window.show();
-    QCoreApplication::processEvents();
+    showActiveForTest(window);
 
     auto *more = window.findChild<QAbstractButton *>(QStringLiteral("MoreButton"));
     auto *overlay = window.findChild<QWidget *>(QStringLiteral("MoreMenuOverlay"));
@@ -524,8 +538,7 @@ void UiTests::moreMenuGeometryMatchesDesign()
     I18n::instance().setLang(Lang::En);
     QApplication::setLayoutDirection(Qt::LeftToRight);
     MainWindow window;
-    window.show();
-    QCoreApplication::processEvents();
+    showActiveForTest(window);
     auto *more = window.findChild<QAbstractButton *>(QStringLiteral("MoreButton"));
     auto *overlay = static_cast<MoreMenuOverlay *>(
         window.findChild<QWidget *>(QStringLiteral("MoreMenuOverlay")));
@@ -552,7 +565,10 @@ void UiTests::moreMenuGeometryMatchesDesign()
     closeMenu();
     openSubmenu(7);
     QCOMPARE(overlay->submenuRect().toRect(), QRect(548, 349, 224, 86));
-    closeMenu();
+    QEvent deactivate(QEvent::WindowDeactivate);
+    QCoreApplication::sendEvent(&window, &deactivate);
+    QCoreApplication::processEvents();
+    QVERIFY(!overlay->isVisible());
     window.hide();
     if (previousConfig.isEmpty()) qunsetenv("XDG_CONFIG_HOME");
     else qputenv("XDG_CONFIG_HOME", previousConfig);
@@ -596,8 +612,7 @@ void UiTests::guiConfigAndWindowControls()
     GuiConfig::setBool(QStringLiteral("use_system_window_frame"), false);
     {
         MainWindow window;
-        window.show();
-        QCoreApplication::processEvents();
+        showActiveForTest(window);
         auto *titleBar = window.findChild<QWidget *>(QStringLiteral("TitleBar"));
         auto *minimize = window.findChild<QWidget *>(QStringLiteral("TitleMinimize"));
         auto *maximize = window.findChild<QWidget *>(QStringLiteral("TitleMaximize"));

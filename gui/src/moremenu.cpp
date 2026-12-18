@@ -75,6 +75,7 @@ void MoreMenuOverlay::openMenu(const QList<MoreMenuItem> &items, QWidget *anchor
     m_hovered = -1;
     if (parentWidget()) setGeometry(parentWidget()->rect());
     computeGeometry();
+    if (window()) window()->installEventFilter(this);
     show();
     raise();
     setFocus(Qt::PopupFocusReason);
@@ -104,6 +105,7 @@ void MoreMenuOverlay::rebuild(const QList<MoreMenuItem> &items)
 
 void MoreMenuOverlay::closeMenu()
 {
+    if (window()) window()->removeEventFilter(this);
     m_open = false;
     m_openSubmenu = -1;
     m_hovered = -1;
@@ -407,7 +409,16 @@ void MoreMenuOverlay::leaveEvent(QEvent *event)
 void MoreMenuOverlay::focusOutEvent(QFocusEvent *event)
 {
     QWidget::focusOutEvent(event);
-    if (m_open && event->reason() != Qt::ActiveWindowFocusReason) closeMenu();
+    if (m_open) closeMenu();
+}
+
+bool MoreMenuOverlay::eventFilter(QObject *watched, QEvent *event)
+{
+    if (m_open && watched == window() && event->type() == QEvent::WindowDeactivate) {
+        closeMenu();
+        return true;
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 
