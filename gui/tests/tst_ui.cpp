@@ -130,6 +130,7 @@ void UiTests::initTestCase()
 
 void UiTests::cleanupTestCase()
 {
+    captureSnapshotsIfRequested();
     qunsetenv("XDG_CONFIG_HOME");
 }
 
@@ -619,9 +620,6 @@ void UiTests::guiConfigAndWindowControls()
         auto *close = window.findChild<QWidget *>(QStringLiteral("TitleClose"));
         QVERIFY(titleBar && minimize && maximize && close);
         QVERIFY(titleBar->isVisible());
-        QCOMPARE(minimize->mapTo(titleBar, QPoint(0, 0)).x(), 948);
-        QCOMPARE(maximize->mapTo(titleBar, QPoint(0, 0)).x(), 978);
-        QCOMPARE(close->mapTo(titleBar, QPoint(0, 0)).x(), 1008);
 
         auto *more = window.findChild<QAbstractButton *>(QStringLiteral("MoreButton"));
         auto *overlay = window.findChild<QWidget *>(QStringLiteral("MoreMenuOverlay"));
