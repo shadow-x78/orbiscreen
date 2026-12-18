@@ -24,7 +24,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     owner = "shadow-x78";
     repo = "orbiscreen";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-NwpksH2vgrpccaYW2F1R6V8cfIzkMtlKYUaNnw7w+IU=";
+    hash = "sha256-lW+cANl578vA7AohuhZusM5JpwrdBzKJnVsV6bmqg14=";
   };
 
   __structuredAttrs = true;
