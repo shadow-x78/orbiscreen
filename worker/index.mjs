@@ -105,7 +105,15 @@ export default {
     headers.append('link', `<${mirrorUrl.toString()}>; rel="alternate"; type="text/markdown"`);
 
     const csp = await cspFor(env, url);
-    if (!csp) return new Response(response.body, { status: response.status, headers });
+    if (!csp) {
+      return new Response('Service temporarily unavailable', {
+        status: 503,
+        headers: {
+          'content-type': 'text/plain; charset=utf-8',
+          'cache-control': 'no-store',
+        },
+      });
+    }
 
     if (request.method !== 'GET') {
       headers.set('content-security-policy', csp);
