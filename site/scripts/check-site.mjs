@@ -7,7 +7,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, relative, sep } from 'node:path';
-import { mirrorPath, urlForHtmlPath } from '../shared/mirror-path.mjs';
+import { mirrorPath, urlForHtmlPath } from '../../shared/mirror-path.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteRoot = resolve(here, '..');

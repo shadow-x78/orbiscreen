@@ -3,7 +3,7 @@
 // https://github.com/shadow-x78/orbiscreen
 // ─────────────────────────────────────────────
 
-import { isDocumentPath, mirrorPath } from '../site/shared/mirror-path.mjs';
+import { isDocumentPath, mirrorPath } from '../shared/mirror-path.mjs';
 
 const CANONICAL_HOST = 'orbiscreen.com';
 const CANONICAL_HOSTS = new Set([CANONICAL_HOST, `www.${CANONICAL_HOST}`]);
