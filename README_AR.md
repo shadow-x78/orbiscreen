@@ -6,103 +6,51 @@
 
 # Orbiscreen
 
-شاشة ثانية لنظام Linux باستخدام جهاز لوحي أو هاتف Android.
+شاشة ثانية لنظام Linux باستخدام جهاز Android لوحي أو هاتف.
 
-[![الإصدار](https://img.shields.io/badge/version-0.53.5-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-0.53.6-2563eb?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-GPL--3.0-dc2626?style=for-the-badge&logo=gnu)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.92%2B-16a34a?style=for-the-badge&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20%7C%20Android-9333ea?style=for-the-badge&logo=linux)
 
 </div>
 
----
-
-## اللغة
-
 <a href="README.md">🇬🇧 English</a> · <a href="README_AR.md">🇸🇦 العربية</a>
 
 **الموقع:** [orbiscreen.com](https://orbiscreen.com) · **التوثيق:** [orbiscreen.com/docs](https://orbiscreen.com/docs)
 
----
-
-## فهرس المحتويات
-
-- [نظرة عامة](#نظرة-عامة)
-- [المقارنة](#المقارنة)
-- [حالات الاستخدام](#حالات-الاستخدام)
-- [المزايا](#المزايا)
-- [دعم بيئات سطح المكتب](#دعم-بيئات-سطح-المكتب)
-- [التثبيت](#التثبيت)
-- [الاستخدام](#الاستخدام)
-- [الأسئلة الشائعة](#الأسئلة-الشائعة)
-- [التوثيق](#التوثيق)
-- [الرخصة](#الرخصة)
-
----
-
-<a id="overview"></a>
 ## نظرة عامة
 
-يحوّل Orbiscreen جهازا لوحيا أو هاتفا من Android إلى شاشة عرض ثانية لسطح مكتب Linux. ينشئ المضيف شاشة افتراضية إما كشاشة على مستوى النواة عبر مشغّل <code dir="ltr">evdi</code> (في COSMIC وGNOME وX11)، أو كمخرج أصيل لمدير النوافذ على KDE Plasma وبيئات wlroots، بدون صلاحيات root وبدون نوافذ مشاركة. تُرمَّز الشاشة بصيغة H.264 وتُبث إلى تطبيق Android أو إلى المتصفح، مع تحكم عكسي باللمس المتعدد والفأرة ولوحة المفاتيح وقلم بحساسية ضغط.
+يحوّل Orbiscreen جهاز Android لوحياً أو هاتفاً إلى شاشة ثانية لسطح مكتب Linux. ينشئ المضيف شاشة افتراضية عبر EVDI أو كمخرج أصيل لمدير النوافذ في KDE Plasma وwlroots، ثم يرمّز العرض بصيغة H.264 ويبثه إلى Android أو المتصفح. تُرسَل اللمس والفأرة ولوحة المفاتيح وإدخال القلم الحساس للضغط إلى المضيف.
 
-https://github.com/user-attachments/assets/673ec492-3b99-4508-b444-5d3599153e31
+[فيديو تجريبي](https://github.com/user-attachments/assets/673ec492-3b99-4508-b444-5d3599153e31)
 
-<a id="comparison"></a>
-## المقارنة
+يمكن ضبط الشاشة الافتراضية بدقة تصل إلى 7680x4320 (8K). على شبكة Wi-Fi مضبوطة مع ترميز عتادي، يتراوح زمن الاستجابة المعتاد من الشاشة إلى الشاشة بين 25 و40 ms.
+
+## المزايا
 
 <div dir="rtl" align="right">
 
-| الإمكانية | Spacedesk | Deskreen | Weylus | Sidecar | **Orbiscreen** |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| مضيف Linux | ❌ ويندوز فقط | ✅ عبر المتصفح | ✅ عبر المتصفح | ❌ ماك فقط | ✅ |
-| Wayland وX11 | ❌ | ⚠️ وصلة وهمية | ⚠️ تكرار فقط | ❌ | ✅ أصيل |
-| شاشة ممتدة | ✅ ويندوز فقط | ❌ وصلة HDMI وهمية | ❌ تكرار فقط | ✅ أبل فقط | ✅ شاشة افتراضية |
-| تطبيق أندرويد أصلي | ✅ | ❌ متصفح | ❌ متصفح | ❌ آيباد فقط | ✅ Compose |
-| ترميز عتادي | ✅ | ❌ | ⚠️ | ✅ | ✅ NVENC وVA-API |
-| زمن الاستجابة المقاس | ‏~50-80 ms | ‏~150-300 ms | ‏~80-120 ms | ‏~30 ms | ‏~25-40 ms |
-| ضغط القلم وميلهانه | ❌ | ❌ | ⚠️ قلم فقط | ✅ | ✅ ‏4095 مستوى |
-| لمس وفأرة عكسيان | ✅ | ❌ | ⚠️ قلم فقط | ✅ | ✅ متعدد اللمس |
-| بلا root على KDE وwlroots | غير متاح | ✅ | ❌ | غير متاح | ✅ |
-| مفتوح المصدر | ❌ | ✅ ‏GPL-3.0 | ✅ ‏AGPL-3.0 | ❌ | ✅ ‏GPL-3.0 |
+- إنشاء شاشة افتراضية عبر XDG Desktop Portal في GNOME 46+ وKDE Plasma 6+، وعبر IPC لمدير النوافذ في wlroots، وعبر EVDI في X11 وCOSMIC
+- ترميز H.264 عبر NVENC أو VA-API أو x264، مع ضبط GOP ومعدل البت للبث المحلي
+- نقل البث عبر UDP Annex-B مع تصحيح Reed-Solomon، وWebTransport، وUSB AOA، وHTTP MPEG-TS كخيار احتياطي
+- تطبيق Android بواجهة Material 3 بسمتي فاتحة وداكنة، وعميل ويب عبر WebTransport وWebCodecs
+- إدخال القلم بحساسية ضغط تصل إلى 4095 مستوى، مع الميلان والتحليق، عبر جهاز لوح رقمي في <code dir="ltr">uinput</code>
+- وضع لوحة اللمس مع النقر المزدوج والسحب، مقيّد بحدود الشاشة الافتراضية
+- اكتشاف المضيف عبر mDNS، أو الإدخال اليدوي، أو فحص اختياري للشبكة الفرعية
+- خدمة D-Bus وواجهة أوامر ووحدة systemd للمستخدم
+- تحكم بالمضيف: القفل والتعتيم وإلغاء التعتيم وCtrl+Alt+Del، مع حزم Linux وAndroid موقعة
 
 </div>
 
-<a id="use-cases"></a>
-## حالات الاستخدام
-
-<ul dir="rtl" style="padding-right:1.2em">
-<li>شاشة ثانية لجهازك اللوحي (Samsung Galaxy Tab، Xiaomi Pad، Lenovo Tab) دون شراء شاشة محمولة.</li>
-<li>لوح رسم رقمي بحساسية ضغط وميلان في Krita وGIMP وBlender وInkscape.</li>
-<li>شاشة رأسية للقراءة والبرمجة، تتبدل تلقائيا ً مع تدوير الجهاز.</li>
-<li>تشغيل سلكي: ينقل Android Open Accessory البث على كابل USB دون واي فاي ودون <code dir="ltr">adb reverse</code>.</li>
-</ul>
-
-<a id="features"></a>
-## المزايا
-
-<ul dir="rtl">
-<li>إنشاء الشاشة الافتراضية عبر XDG Desktop Portal على GNOME 46+ وKDE Plasma 6+، وعبر IPC لمدير النوافذ في بيئات wlroots، وعبر EVDI على X11 وCOSMIC.</li>
-<li>دعم القلم: 4095 مستوى ضغط، وزوايا ميلان، وتتبع التحليق في الهواء، تظهر كجهاز لوح رقمي في نواة Linux عبر <code dir="ltr">uinput</code>.</li>
-<li>وضع لوحة اللمس مع إيماءة النقر المزدوج والسحب، مع تقييد المؤشر داخل حدود الشاشة الافتراضية.</li>
-<li>ترميز منخفض الكمون: H.264 عبر NVENC أو VA-API أو x264، مع ضبط GOP والتحكم بالمعدل للشبكات المحلية.</li>
-<li>مسارات نقل متعددة: UDP Annex-B مع تصحيح Reed-Solomon، وWebTransport للمتصفحات، وUSB AOA على قنوات Bulk، وHTTP MPEG-TS للتراجع.</li>
-<li>اكتشاف المضيف عبر mDNS، أو بالإدخال اليدوي، أو بماسح اختياري للشبكة الفرعية.</li>
-<li>عميل ويب يعمل في متصفحات Chromium دون تثبيت، عبر WebTransport وWebCodecs.</li>
-<li>تطبيق Android بواجهة Material 3 مع سمتي فاتحة وداكنة.</li>
-<li>تحكم بالمضيف عبر واجهة موثقة: قفل الشاشة، والتعتيم، وإلغاء التعتيم، وCtrl+Alt+Del.</li>
-<li>خدمة D-Bus وواجهة أوامر (<code dir="ltr">orbiscreen start</code> و<code dir="ltr">stop</code> و<code dir="ltr">doctor</code>) مع وحدة systemd للمستخدم.</li>
-<li>توقيع تشفيري لحزم Linux وAndroid الصادرة.</li>
-</ul>
-
-<a id="desktop-support"></a>
 ## دعم بيئات سطح المكتب
 
 <div dir="rtl" align="right">
 
-| البيئة | شاشة ثانية افتراضية | الالتقاط | الإدخال |
+| البيئة | الشاشة الثانية الافتراضية | الالتقاط | الإدخال |
 | :--- | :---: | :---: | :---: |
 | KDE Plasma (Wayland) | ✅ أصيل عبر Portal أو zkde-screencast، بلا root | ✅ PipeWire | ✅ portal RemoteDesktop وuinput |
-| COSMIC (Wayland) | ⚠️ عبر EVDI ‏(doctor --fix) | ✅ Portal ScreenCast (PipeWire) | ✅ uinput وRemoteDesktop |
+| COSMIC (Wayland) | ⚠️ عبر EVDI ‏(<code dir="ltr">doctor --fix</code>) | ✅ Portal ScreenCast (PipeWire) | ✅ uinput وRemoteDesktop |
 | Sway / Hyprland / wlroots | ✅ مخرج headless عبر IPC، بلا root | ✅ wlr-screencopy | ✅ virtual-pointer وvirtual-keyboard |
 | GNOME (Wayland) | ✅ Portal Virtual ‏(GNOME 46+) أو EVDI | ✅ Portal ScreenCast (PipeWire) | ✅ portal RemoteDesktop محفوظ |
 | XFCE / MATE / LXQt / Cinnamon (X11) | ✅ عبر EVDI | ✅ عكس الجذر بـXShm | ✅ XTEST وuinput |
@@ -110,9 +58,8 @@ https://github.com/user-attachments/assets/673ec492-3b99-4508-b444-5d3599153e31
 
 </div>
 
-يطبع <code dir="ltr">orbiscreen doctor</code> مدير النوافذ المكتشف وخطة الالتقاط وما ينقص النظام؛ ويثبّت <code dir="ltr">orbiscreen doctor --fix</code> وحدة نواة EVDI على التوزيعات المكتشفة. التفاصيل في [دعم بيئات سطح المكتب](docs/DE_SUPPORT_AR.md).
+يطبع <code dir="ltr">orbiscreen doctor</code> مدير النوافذ المكتشف وخطة الالتقاط والاعتماديات الناقصة. ويثبّت <code dir="ltr">orbiscreen doctor --fix</code> وحدة نواة EVDI على التوزيعات المكتشفة. التفاصيل في [دعم بيئات سطح المكتب](docs/DE_SUPPORT_AR.md).
 
-<a id="installation"></a>
 ## التثبيت
 
 **أوبونتو وPop!_OS ولينكس مينت (PPA):**
@@ -164,11 +111,8 @@ cd ~/Orbiscreen && ./scripts/install.sh
 
 </div>
 
-**Android:** ثبّت <code dir="ltr">orbiscreen-android-release.apk</code> من [صفحة الإصدارات](https://github.com/shadow-x78/orbiscreen/releases). هذا هو البناء المباشر الموصى به مع تحديثات داخل التطبيق؛ وF-Droid لا يزال قيد المراجعة. إذا كنت قد ثبّت نسخة F-Droid سابقا، فثبّت APK من GitHub فوقها: لا حاجة إلى إزالة التطبيق وتبقى بياناتك محفوظة.
+**Android:** ثبّت <code dir="ltr">orbiscreen-android-release.apk</code> من [صفحة الإصدارات](https://github.com/shadow-x78/orbiscreen/releases). هذا هو الإصدار المباشر الموصى به مع تحديثات داخل التطبيق؛ وF-Droid لا يزال قيد المراجعة. إذا سبق أن ثبّت نسخة F-Droid، فثبّت APK من GitHub فوقها. لا حاجة إلى إزالة التطبيق وتبقى بياناتك محفوظة.
 
-**حزم أخرى:** ملفات Flatpak وNixpkgs وGoogle Play وAppImageHub جاهزة في `packaging/`؛ وF-Droid قيد المراجعة، وحزم PPA وCOPR وAUR والإصدارات مؤتمتة.
-
-<a id="usage"></a>
 ## الاستخدام
 
 شغّل الخدمة في المقدمة، أو فعّل وحدة systemd للمستخدم:
@@ -187,7 +131,7 @@ systemctl --user enable --now orbiscreen
 <div dir="ltr" align="left">
 
 ```bash
-orbiscreen start                              # تشغيل باكتشاف البيئة تلقائيا ً
+orbiscreen start                              # تشغيل مع اكتشاف البيئة تلقائياً
 orbiscreen start --width 1920 --height 1080 --fps 60
 orbiscreen display set 1920x1080@60            # تثبيت دقة العرض
 orbiscreen doctor                             # التشخيص
@@ -195,22 +139,17 @@ orbiscreen doctor --fix                       # تثبيت الاعتماديا�
 orbiscreen pair list                          # مراجعة طلبات اقتران الأجهزة
 orbiscreen pair approve                       # قبول أحدث طلب اقتران
 orbiscreen profile list                       # عرض ملفات تعريف العرض المحفوظة
-orbiscreen profile save Desk                  # حفظ تخطيط العرض الافتراضي الحالي
-orbiscreen profile mirror Drawing --source primary
-orbiscreen profile apply Desk                 # تبديل الجهاز النشط إلى ملف تعريف
 orbiscreen stop                               # إيقاف الخدمة الجارية
 orbiscreen update                             # التحقق من توفر إصدار أحدث
-orbiscreen update --json                      # نفس الفحص بصيغة آلية
 ```
-
-شغّل `orbiscreen version` أو `orbiscreen update` لمعرفة ما إذا توفر إصدار أحدث.
-عيّن `ORBISCREEN_NO_UPDATE_CHECK=1` لتعطيل الفحص في البيئات دون اتصال.
 
 </div>
 
-<div dir="ltr" align="left">
+شغّل <code dir="ltr">orbiscreen version</code> أو <code dir="ltr">orbiscreen update</code> لمعرفة ما إذا توفر إصدار أحدث. عيّن <code dir="ltr">ORBISCREEN_NO_UPDATE_CHECK=1</code> لتعطيل الفحص في البيئات دون اتصال أو المحدودة.
 
 يُختار المرمِّز من ملف الإعدادات لا من سطر الأوامر:
+
+<div dir="ltr" align="left">
 
 ```toml
 [encode]
@@ -221,9 +160,11 @@ preferred_encoder = "auto"   # auto أو nvenc أو vaapi أو x264
 
 افتح تطبيق Android واختر المضيف المكتشف، ثم أدخل توكن الجلسة (يصل عبر mDNS أو يُقرأ بأمر <code dir="ltr">orbiscreen doctor</code>).
 
-### ملفات تعريف العرض (Display Profiles)
+### ملفات تعريف العرض
 
-على KDE Plasma Wayland (عروض KWin المستقلة لكل عميل)، يستطيع Orbiscreen حفظ ملفات تعريف لكل جهاز: الوضع (`extended` أو `mirror`)، الدقة ومعدل التحديث، التكبير، الدوران، وموضع الشاشة الافتراضية نسبةً إلى شاشة فيزيائية مرجعية. تُخزَّن بصمة للجهاز وبصمة لتخطيط شاشات المضيف بحيث يُطبَّق الملف المطابق تلقائياً عند اتصال الجهاز مجدداً. يمكن إدارة الملفات من واجهة الهوست (العرض ← ملفات تعريف العرض) أو الطرفية أو اختيارها من إعدادات تطبيق أندرويد والويب. تُخزَّن في `~/.config/orbiscreen/profiles.toml`.
+على KDE Plasma Wayland، يحفظ Orbiscreen ملفات تعريف لكل جهاز تتضمن وضع الالتقاط (<code dir="ltr">extended</code> أو <code dir="ltr">mirror</code>) والدقة ومعدل التحديث والتكبير والدوران وموضع الشاشة الافتراضية نسبة إلى شاشة مرجعية. تحفظ الملفات بصمة الجهاز وتخطيط شاشات المضيف، لذا يُطبَّق الملف المطابق تلقائياً عند إعادة اتصال الجهاز. يمكن إدارتها من واجهة المضيف (العرض ← ملفات تعريف العرض) أو الطرفية أو إعدادات تطبيق Android والويب.
+
+تستخدم ملفات تعريف المرآة نسخ مخرجات KWin (<code dir="ltr">kscreen-doctor output.&lt;virtual&gt;.mirror.&lt;source&gt;</code>) وتتطلب KDE Plasma 6.7 أو أحدث. لا تدعمها بقية البيئات وتعيد <code dir="ltr">profiles_unsupported</code>. تُخزَّن الملفات في <code dir="ltr">~/.config/orbiscreen/profiles.toml</code>، ويمكن حذفها أو إعادة تسميتها عبر <code dir="ltr">orbiscreen profile delete</code> و<code dir="ltr">orbiscreen profile rename</code>.
 
 <div dir="ltr" align="left">
 
@@ -236,85 +177,48 @@ orbiscreen profile apply Portable
 
 </div>
 
-ملفات تعريف المرآة تستخدم نسخ مخرجات KWin (`kscreen-doctor output.<virtual>.mirror.<source>`) وتتطلب KDE Plasma 6.7 أو أحدث. باقي بيئات سطح المكتب (GNOME/portal وevdi وwlroots وX11) لا تدعمها وتعيد `profiles_unsupported`. يمكن حذف الملفات أو إعادة تسميتها عبر `orbiscreen profile delete` و`orbiscreen profile rename`.
-
 ### خيارات نافذة سطح المكتب
 
-تستخدم واجهة الهوست إطار Orbiscreen المخصص الدائري افتراضياً، لكنها تنتقل تلقائياً إلى إطار سطح المكتب الأصلي عند اكتشاف مدير نوافذ مبلط أو سكربت تبلط في KDE مثل Krohnkite أو Polonium أو Sway أو Hyprland أو Niri. افتح قائمة **المزيد** `...` ثم **النافذة** لتجاوز الاختيار يدوياً:
+تستخدم واجهة المضيف إطار Orbiscreen المخصص الدائري افتراضياً. عند اكتشاف مدير نوافذ مبلط أو سكربت تبلط في KDE مثل Krohnkite أو Polonium أو Sway أو Hyprland أو Niri، تنتقل تلقائياً إلى إطار سطح المكتب الأصلي. افتح قائمة **المزيد** (<code dir="ltr">...</code>) ثم **النافذة** لتغيير ذلك يدوياً:
 
-- **استخدام إطار النظام**: يلغي الشريط المخصص والظل والهوامش المستديرة ويستخدم تزيين سطح المكتب الأصلي. يُفعَّل تلقائياً في بيئات التبليط لتلتصق النوافذ المبلطة بلا فراغات.
-يحافظ الشريط المخصص على أزرار النافذة في اليمين في الواجهة الإنجليزية، وتنعكس إلى اليسار في الواجهات من اليمين إلى اليسار مثل العربية. يُحفظ خيار إطار النافذة في `~/.config/orbiscreen/gui.json` ويُطبَّق فوراً دون إعادة تشغيل الواجهة، ويتبع الشريط والقائمة لغة الواجهة.
+- **استخدام إطار النظام**: يحذف الشريط المخصص وظل الإطار والهوامش الدائرية ويستخدم تزيين سطح المكتب الأصلي. يُفعَّل تلقائياً في بيئات التبليط لتلتصق النوافذ بلا فراغات.
 
-### إطفاء شاشة أندرويد عند نوم الهوست
+يبقي الشريط المخصص أزرار النافذة على اليمين في اللغات من اليسار إلى اليمين، ويعكسها إلى اليسار في اللغات من اليمين إلى اليسار مثل العربية. يُحفظ خيار الإطار في <code dir="ltr">~/.config/orbiscreen/gui.json</code> ويُطبَّق فوراً دون إعادة تشغيل الواجهة. ويتبع الشريط والقائمة لغة الواجهة.
 
-عند قفل جلسة الهوست أو خمولها أو تعليق النظام (يُكتشف عبر logind `Lock`/`IdleHint`/`PrepareForSleep` وواجهة ScreenSaver في freedesktop)، تستطيع أجهزة أندرويد المتصلة تعتيم شاشتها: يغطي التطبيق الشاشة بالأسود ويضبط سطوع النافذة على 0 ويمنع اللمس/القلم مع إبقاء البث والـ Surface نشطين. عند عودة الهوست للنشاط يُرفع الغطاء ويُستعاد السطوع ويعود البث فوراً (مع إعادة الاتصال إن كان الهوست قد عُلّق). يمكن التحكم بذلك من إعدادات تطبيق أندرويد ← جلسة العرض ← **إطفاء الشاشة عند نوم الهوست** (مفعّل افتراضياً).
+### إطفاء شاشة Android عند نوم المضيف
 
-لا يسمح أندرويد لتطبيق عادي بإطفاء اللوحة عتادياً دون قفل الجهاز، لذلك يُستخدم غطاء أسود وسطوع 0: على شاشات AMOLED تبدو الشاشة مطفأة، بينما تبقى الإضاءة الخلفية على LCD بأدنى حد. نقطة النهاية `/api/host-state` تعرض حالة الهوست للعملاء المصرح لهم؛ والهوست القديم يعيد 404 فيتعامل التطبيق معه كهوست نشط.
+عند قفل جلسة المضيف أو خمولها أو تعليقها (يُكتشف ذلك عبر logind وواجهة ScreenSaver في freedesktop)، يمكن لأجهزة Android المتصلة تعتيم شاشتها: يعرض التطبيق غطاءً أسود، ويضبط سطوع النافذة على 0، ويمنع اللمس والقلم مع استمرار البث وبقاء السطح (Surface) نشطاً. عند عودة المضيف إلى النشاط يُزال الغطاء ويُستعاد السطوع ويعود البث فوراً، مع إعادة الاتصال إذا كان المضيف قد عُلّق. يمكن تفعيل الخيار من إعدادات تطبيق Android ← جلسة العرض ← **إطفاء الشاشة عند نوم المضيف** (مفعّل افتراضياً).
 
-<a id="faq"></a>
-## الأسئلة الشائعة
+لا يسمح Android لتطبيق عادي بإطفاء لوحة الشاشة عتادياً دون قفل الجهاز، لذا يُستخدم غطاء أسود وسطوع 0. تبدو الشاشة مطفأة على ألواح AMOLED، بينما تبقى الإضاءة الخلفية على LCD بأدنى سطوع. تعرض نقطة النهاية <code dir="ltr">/api/host-state</code> حالة المضيف للعملاء المصرح لهم؛ ويعيد المضيف القديم 404 فيتعامل التطبيق معه كمضيف نشط.
 
-<div dir="rtl">
-
-<details>
-<summary><b>هل هي شاشة ممتدة حقيقية أم تكرار للشاشة؟</b></summary>
-<br>
-شاشة افتراضية مستقلة توضع بجوار شاشاتك الفعلية؛ يمكن سحب النوافذ إليها وضبط دقتها حتى 7680×4320 (‏8K).
-</details>
-
-<details>
-<summary><b>هل يعمل على Wayland بدون صلاحيات root؟</b></summary>
-<br>
-على KDE Plasma وبيئات wlroots ينشئ مديرُ النوافذ الشاشةَ الافتراضية بنفسه، بلا root وبلا وحدة نواة. على GNOME وCOSMIC وX11 توفر وحدة النواة EVDI الشاشة الافتراضية.
-</details>
-
-<details>
-<summary><b>هل يمكن الرسم بالقلم في Krita أو GIMP؟</b></summary>
-<br>
-يُحقن ضغط القلم (حتى 4095 مستوى) وزاوية الميلان والتحليق كلوح رقمي في نواة Linux عبر <code dir="ltr">uinput</code>، فترى التطبيقات جهاز رسم حقيقيا ً.
-</details>
-
-<details>
-<summary><b>هل يمكن الاتصال عبر كابل USB بدل الشبكة؟</b></summary>
-<br>
-موّصل الكابل واقبل حوار إذن الملحق، فينتقل الجهاز إلى وضع Android Open Accessory ويبث H.264 على قنوات USB Bulk. لا حاجة لتفعيل تصحيح USB ولا <code dir="ltr">adb reverse</code>.
-</details>
-
-<details>
-<summary><b>كم يبلغ زمن الاستجابة؟</b></summary>
-<br>
-على شبكة 5GHz مع ترميز عتادي يقيس المشروع 2 إلى 4 ms بين إرسال المضيف وتجميع العميل؛ أما زمن الشاشة الكامل فيتراوح عادة بين 25 و40 ms.
-</details>
-
-</div>
-
-<a id="documentation"></a>
 ## التوثيق
 
 <div dir="rtl" align="right">
 
-توجد هذه الأدلة أيضا على [orbiscreen.com/docs](https://orbiscreen.com/docs) مع البحث وتبديل اللغة ونسخ Markdown لكل صفحة. وللإبلاغ عن مشكلة أو طرح سؤال افتح [GitHub Issue](https://github.com/shadow-x78/orbiscreen/issues).
+توجد هذه الأدلة أيضاً على [orbiscreen.com/docs](https://orbiscreen.com/docs) مع البحث وتبديل اللغة ونسخ Markdown لكل صفحة. للإبلاغ عن مشكلة أو طرح سؤال، افتح [GitHub Issue](https://github.com/shadow-x78/orbiscreen/issues).
 
 | الوثيقة | الوصف |
 | :--- | :--- |
 | [DE_SUPPORT_AR.md](docs/DE_SUPPORT_AR.md) | دعم بيئات سطح المكتب وخطط الالتقاط |
 | [TROUBLESHOOTING_AR.md](docs/TROUBLESHOOTING_AR.md) | استكشاف الأخطاء الشائعة وإصلاحها |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | دليل المساهمة وسير العمل والكوميتات وعملية الإصدار |
-
-### اصطلاحات الكوميت والإصدار
-
-يبدأ عنوان كل كوميت بـ `orbiscreen | `:
-
-- تغيير عادي: `orbiscreen | <type>: <summary>`
-- كوميت الإصدار: `orbiscreen | vX.Y.Z | <type>: <summary>` (أضف `(#issue)` عند وجوده)
-
-الأنواع المسموحة: `feat` و`fix` و`chore` و`docs` و`build` و`refactor` و`test`. فعّل الـ hook المحلي مرة واحدة لكل نسخة عبر `git config core.hooksPath .githooks`، وتتحقق CI من القاعدة نفسها للكوميتات الجديدة.
-
-كل إصدار كوميت واحد على `main` يحتوي رفع الإصدار والسجل والـ metainfo والـ checksums وتحديث Flatpak المعتمد على الوسم. لا تدفع كوميت metadata إضافياً بعد كوميت الإصدار: مانيفست Flatpak داخل المستودع يتبع وسم الإصدار، وhash مصدر Nix يُضاف فقط في نسخة تقديم Nixpkgs الخارجية.
 
 </div>
 
-<a id="license"></a>
+### اصطلاحات الكوميت والإصدار
+
+<div dir="rtl" align="right">
+
+يبدأ عنوان كل كوميت بـ <code dir="ltr">orbiscreen | </code>:
+
+- تغيير عادي: <code dir="ltr">orbiscreen | &lt;type&gt;: &lt;summary&gt;</code>
+- كوميت الإصدار: <code dir="ltr">orbiscreen | vX.Y.Z | &lt;type&gt;: &lt;summary&gt;</code> (أضف <code dir="ltr">(#issue)</code> عند وجوده)
+
+الأنواع المسموحة: <code dir="ltr">feat</code> و<code dir="ltr">fix</code> و<code dir="ltr">chore</code> و<code dir="ltr">docs</code> و<code dir="ltr">build</code> و<code dir="ltr">refactor</code> و<code dir="ltr">test</code>. فعّل خطاف Git المحلي مرة واحدة لكل نسخة عبر <code dir="ltr">git config core.hooksPath .githooks</code>، وتتحقق CI من القاعدة نفسها للكوميتات الجديدة.
+
+كل إصدار كوميت واحد على <code dir="ltr">main</code> يتضمن رفع الإصدار والسجل و<code dir="ltr">metainfo</code> وبصمات التحقق وتحديث Flatpak المعتمد على الوسم. لا تدفع كوميت بيانات وصفية إضافياً بعد كوميت الإصدار: مانيفست Flatpak داخل المستودع يتبع وسم الإصدار، ويُضاف hash مصدر Nix فقط في نسخة تقديم Nixpkgs الخارجية.
+
+</div>
+
 ## الرخصة
 
 مرخّص تحت [رخصة GPL-3.0](LICENSE).

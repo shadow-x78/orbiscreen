@@ -35,6 +35,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.53.6" date="2026-12-24">
+      <description>
+        <p>Fixed Android saved-login recovery: forgetting a saved login now asks for confirmation, shows progress, and cannot cancel its own retry. Certificate discovery completes the TLS handshake before reading the host certificate, and invalid certificates are reported before pairing.</p>
+        <p>Login failures now distinguish connection timeouts, refused connections, unreachable hosts, TLS handshake errors and unreadable saved credentials. Simplified the English and Arabic READMEs.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.53.6</url>
+    </release>
     <release version="0.53.5" date="2026-12-18">
       <description>
         <p>Hardened the Cloudflare worker to fail closed with HTTP 503 when CSP metadata is unavailable, fixed More menu dismissal on window deactivation, and refined host GUI typography, icon and validation behavior.</p>

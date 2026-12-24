@@ -10,6 +10,7 @@ import com.orbiscreen.android.audio.MicStreamer
 import com.orbiscreen.android.data.PrefsStore
 import com.orbiscreen.android.input.InputDispatcher
 import com.orbiscreen.android.net.HostApi
+import com.orbiscreen.android.net.HostSpec
 import com.orbiscreen.android.player.DisconnectKind
 import com.orbiscreen.android.player.IdrRequester
 import com.orbiscreen.android.player.PlayerHolder
@@ -26,6 +27,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 
 private const val TOKEN_REFRESH_INTERVAL_MS = 30_000L
 
@@ -52,7 +58,31 @@ internal fun pairedLoginStep(savedFingerprint: String, live: HostApi.ObservedCer
 }
 
 internal const val HOST_CERT_EXPIRED_MESSAGE =
-    "The host's certificate has expired. Restart Orbiscreen on the host (it issues a new one), then retry."
+    "The host's certificate is not valid on this device. Check the tablet date and time, or restart Orbiscreen on the host to issue a new certificate, then retry."
+
+internal fun loginFailureMessage(
+    host: String,
+    port: Int,
+    error: Throwable,
+    prefix: String = "",
+): String {
+    val tlsPort = if (port in 1..65533) port + HostSpec.TLS_PORT_OFFSET else port
+    val target = "$host:$tlsPort"
+    val reason = error.message?.lineSequence()?.firstOrNull()?.trim().orEmpty()
+    val detail = when (error) {
+        is SocketTimeoutException ->
+            "Timed out connecting to $target. Check that the host is awake, Orbiscreen is running, and the tablet is on the same network."
+        is ConnectException ->
+            "Could not connect to $target (connection refused). Start or restart Orbiscreen on the host, then retry."
+        is UnknownHostException, is NoRouteToHostException ->
+            "Could not reach $target${if (reason.isNotEmpty()) ": $reason" else ""}."
+        is SSLException ->
+            "TLS handshake with $target failed${if (reason.isNotEmpty()) ": $reason" else ""}."
+        else ->
+            "Login failed at $target: ${error.javaClass.simpleName}${if (reason.isNotEmpty()) " ($reason)" else ""}."
+    }
+    return prefix + detail
+}
 
 internal fun resolveSelectedResolution(
     preset: String,
@@ -429,34 +459,60 @@ class StreamViewModel(
         loginJob?.cancel()
         loginJob = viewModelScope.launch {
             _login.value = LoginState()
-            try {
-                if (!isLan) {
-                    _login.value = LoginState(LoginStage.Ready)
-                    connectStream()
-                    return@launch
-                }
-                val saved = withContext(Dispatchers.IO) { credentialStore.load(host, port) }
-                if (saved != null) {
-                    _login.value = LoginState(saved = true)
-                    val live = hostApi.observeCertificate(host, port)
-                    when (pairedLoginStep(saved.fingerprint, live)) {
-                        PairedLoginStep.Connect -> connectPaired(saved)
-                        PairedLoginStep.Expired -> _login.value = LoginState(LoginStage.Failed, saved = true,
-                            message = HOST_CERT_EXPIRED_MESSAGE)
-                        PairedLoginStep.Reconfirm -> _login.value =
-                            LoginState(LoginStage.ConfirmFingerprint, live.fingerprint, saved = true, changed = true)
-                    }
-                } else {
-                    val pin = hostApi.certificateFingerprint(host, port)
-                    _login.value = LoginState(LoginStage.ConfirmFingerprint, pin)
-                }
+            runLogin()
+        }
+    }
+
+    private suspend fun runLogin(afterForgetting: Boolean = false) {
+        val prefix = if (afterForgetting) "Saved login removed. " else ""
+        try {
+            if (!isLan) {
+                _login.value = LoginState(LoginStage.Ready)
+                connectStream()
+                return
+            }
+            val saved = try {
+                withContext(Dispatchers.IO) { credentialStore.load(host, port) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                android.util.Log.w("OrbiLogin", "login failed: ${e.message}", e)
-                _login.value = _login.value.copy(stage = LoginStage.Failed,
-                    message = "Secure connection failed. Check host address, TLS port, and certificate. If the host was reinstalled, forget its saved login and verify the new fingerprint.")
+                android.util.Log.w("OrbiLogin", "saved credential could not be read", e)
+                _login.value = LoginState(
+                    LoginStage.Failed,
+                    saved = true,
+                    message = "Saved login could not be read on this device. Forget it and verify the host fingerprint again.",
+                )
+                return
             }
+            if (saved != null) {
+                _login.value = LoginState(saved = true)
+                val live = hostApi.observeCertificate(host, port)
+                when (pairedLoginStep(saved.fingerprint, live)) {
+                    PairedLoginStep.Connect -> connectPaired(saved)
+                    PairedLoginStep.Expired -> _login.value = LoginState(
+                        LoginStage.Failed,
+                        saved = true,
+                        message = HOST_CERT_EXPIRED_MESSAGE,
+                    )
+                    PairedLoginStep.Reconfirm -> _login.value =
+                        LoginState(LoginStage.ConfirmFingerprint, live.fingerprint, saved = true, changed = true)
+                }
+            } else {
+                val live = hostApi.observeCertificate(host, port)
+                _login.value = if (live.validNow) {
+                    LoginState(LoginStage.ConfirmFingerprint, live.fingerprint)
+                } else {
+                    LoginState(LoginStage.Failed, message = HOST_CERT_EXPIRED_MESSAGE)
+                }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("OrbiLogin", "login failed for $host:$port", e)
+            _login.value = _login.value.copy(
+                stage = LoginStage.Failed,
+                message = loginFailureMessage(host, port, e, prefix),
+            )
         }
     }
 
@@ -517,13 +573,30 @@ class StreamViewModel(
     fun forgetLogin() {
         loginJob?.cancel()
         loginJob = viewModelScope.launch {
+            _login.value = LoginState(
+                LoginStage.Checking,
+                message = "Removing saved login…",
+                saved = true,
+            )
             try {
                 withContext(Dispatchers.IO) { credentialStore.forget(host, port) }
-                resetTransport()
-                beginLogin()
-            } catch (_: Exception) {
-                _login.value = LoginState(LoginStage.Failed, message = "Could not remove saved login.")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("OrbiLogin", "forget saved login failed", e)
+                _login.value = LoginState(
+                    LoginStage.Failed,
+                    saved = true,
+                    message = "Could not remove saved login: ${e.message ?: e.javaClass.simpleName}",
+                )
+                return@launch
             }
+            resetTransport()
+            _login.value = LoginState(
+                LoginStage.Checking,
+                message = "Saved login removed. Checking the host certificate…",
+            )
+            runLogin(afterForgetting = true)
         }
     }
 

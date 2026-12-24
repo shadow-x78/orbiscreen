@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +17,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -23,7 +28,26 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun LanLoginScreen(viewModel: StreamViewModel, login: LoginState, onBack: () -> Unit) {
     val cancel = { viewModel.disconnect(); onBack() }
+    var confirmForget by remember { mutableStateOf(false) }
     BackHandler(onBack = cancel)
+    if (confirmForget) {
+        AlertDialog(
+            onDismissRequest = { confirmForget = false },
+            title = { Text("Forget saved login?") },
+            text = {
+                Text("This removes the saved credential and pinned certificate from this device. You will need to verify the host fingerprint and approve the device on the host again. It does not revoke the old credential on the host.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmForget = false
+                    viewModel.forgetLogin()
+                }) { Text("Forget and verify") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmForget = false }) { Text("Cancel") }
+            },
+        )
+    }
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -55,7 +79,7 @@ fun LanLoginScreen(viewModel: StreamViewModel, login: LoginState, onBack: () -> 
                         Button(onClick = viewModel::confirmFingerprint, modifier = Modifier.fillMaxWidth()) {
                             Text("Fingerprint matches — keep saved login")
                         }
-                        TextButton(onClick = viewModel::forgetLogin) { Text("Forget saved login and pair again") }
+                        TextButton(onClick = { confirmForget = true }) { Text("Forget saved login and pair again") }
                     } else {
                         Button(onClick = viewModel::confirmFingerprint, modifier = Modifier.fillMaxWidth()) {
                             Text("Fingerprint matches — request approval")
@@ -65,8 +89,10 @@ fun LanLoginScreen(viewModel: StreamViewModel, login: LoginState, onBack: () -> 
                 LoginStage.Failed -> {
                     Text(login.message, color = MaterialTheme.colorScheme.error)
                     Button(onClick = viewModel::beginLogin) { Text("Retry secure login") }
-                    TextButton(onClick = viewModel::forgetLogin) { Text("Forget saved login and verify again") }
-                    Text("Forgetting removes this device's saved credential and certificate. It does not revoke a credential on the host; use the host's paired-client controls for revocation.")
+                    if (login.saved) {
+                        TextButton(onClick = { confirmForget = true }) { Text("Forget saved login and verify again") }
+                        Text("Forgetting removes this device's saved credential and pinned certificate. It does not revoke a credential on the host; use the host's paired-client controls for revocation.")
+                    }
                 }
                 LoginStage.Ready -> Unit
             }

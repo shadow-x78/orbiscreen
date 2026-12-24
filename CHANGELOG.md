@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.53.6] - 2026-12-24
+
+### Fixed
+
+- **Android saved-login recovery (#134):** Forgetting a saved login now runs in one login job instead of cancelling itself, asks for confirmation first, shows removal and certificate-check progress, and displays a distinct error if removal fails. The failed state only offers the forget action when a saved login exists.
+- Android certificate discovery now completes the TLS handshake and reads the host certificate from the session instead of throwing from inside the trust manager. Certificate validity is checked before pairing even when no saved login exists.
+- Android login failures now explain the actual cause: connection timeout, connection refused, unreachable host, TLS handshake failure, or an unreadable saved credential. Connection failures log the host, port and full exception.
+- Simplified the English and Arabic READMEs, removed the duplicated `CONTRIBUTING.md` table rows, and removed the comparison, use-case and FAQ sections.
+
+### Changed
+
+- Version bumped to 0.53.6 across the Cargo workspace, Android (`versionCode` 249), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.53.5] - 2026-12-18
 
 ### Security

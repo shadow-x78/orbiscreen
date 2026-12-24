@@ -1,3 +1,11 @@
+orbiscreen (0.53.6~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.53.6 for Ubuntu noble.
+  * Fix Android saved-login recovery and certificate handling (#134), and simplify the English and Arabic READMEs.
+  * Bump version to 0.53.6 across all packages; Android versionCode 249.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Thu, 24 Dec 2026 14:26:49 +0300
+
 orbiscreen (0.53.5~ubuntunoble1) noble; urgency=medium
 
   * Release 0.53.5 for Ubuntu noble.

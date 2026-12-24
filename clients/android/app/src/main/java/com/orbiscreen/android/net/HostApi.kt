@@ -71,21 +71,15 @@ class HostApi {
             override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {
                 throw CertificateException("Client certificates are not accepted")
             }
-            override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
-                observed = chain.firstOrNull()
-                throw CertificateException("Host fingerprint confirmation required")
-            }
+            override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
         }
         val ssl = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
         Socket().use { raw ->
             raw.connect(InetSocketAddress(endpoint.host, endpoint.port), 3000)
             (ssl.socketFactory.createSocket(raw, endpoint.host, endpoint.port, true) as SSLSocket).use { socket ->
                 socket.soTimeout = 3000
-                try {
-                    socket.startHandshake()
-                } catch (e: javax.net.ssl.SSLException) {
-                    if (observed == null) throw e
-                }
+                socket.startHandshake()
+                observed = socket.session.peerCertificates.firstOrNull() as? X509Certificate
             }
         }
         val cert = requireNotNull(observed) { "Host did not present a certificate" }

@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.53.5
+%global version 0.53.6
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -166,6 +166,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Thu Dec 24 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.6-1
+- Release 0.53.6: Fix Android saved-login recovery and certificate handling (#134), and simplify the English and Arabic READMEs.
+
 * Fri Dec 18 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.5-1
 - Release 0.53.5: Refine host GUI, refactor internals and harden worker CSP fallback
 
