@@ -57,6 +57,10 @@ const CMD_QUEUE_CAPACITY: usize = 256;
 const KEY_ENQUEUE_WAIT: Duration = Duration::from_millis(50);
 const WHEEL_STEP_VALUE: f64 = 15.0;
 
+fn wayland_keycode(evdev: u32) -> Option<u32> {
+    (evdev > 0 && evdev <= 0xFF).then_some(evdev)
+}
+
 enum WlCmd {
     Pointer(PointerEvent),
     Key(KeyEvent),
@@ -481,11 +485,11 @@ fn apply_command(state: &mut WlState, cmd: WlCmd, extent: (u32, u32), start: Ins
             let Some(keyboard) = state.keyboard.as_ref() else {
                 return;
             };
-            if event.code == 0 || event.code > 0xFF {
+            let Some(keycode) = wayland_keycode(event.code) else {
                 debug!("key code {} outside the wayland range; ignored", event.code);
                 return;
-            }
-            keyboard.key(time, event.code + 8, u32::from(event.pressed));
+            };
+            keyboard.key(time, keycode, u32::from(event.pressed));
         }
     }
 }
@@ -504,8 +508,10 @@ mod tests {
     }
 
     #[test]
-    fn wl_keycode_is_evdev_plus_8() {
-        assert_eq!(30 + 8, 38);
-        assert_eq!(0x110u32, 272);
+    fn wl_keycode_keeps_evdev_without_x11_offset() {
+        assert_eq!(wayland_keycode(30), Some(30));
+        assert_eq!(wayland_keycode(38), Some(38));
+        assert_eq!(wayland_keycode(0), None);
+        assert_eq!(wayland_keycode(0x100), None);
     }
 }
