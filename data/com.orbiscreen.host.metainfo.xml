@@ -35,6 +35,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.53.8" date="2026-12-28">
+      <description>
+        <p>Fixed release CI and packaging: moved damage_pump tests to satisfy Clippy 1.101, refreshed Flatpak vendored Rust crates for zbus 6.9.0, and updated the Nix cargoHash.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.53.8</url>
+    </release>
     <release version="0.53.7" date="2026-12-28">
       <description>
         <p>Security: updated zbus to 6.9.0 for RUSTSEC-2026-0724. CVE scans found no other known vulnerabilities in the locked Rust and npm dependencies or Android Maven coordinates.</p>

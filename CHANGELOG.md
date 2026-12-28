@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.53.8] - 2026-12-28
+
+### Fixed
+
+- Moved the `damage_pump` tests to the end of the module so Clippy 1.101's `items_after_test_module` lint passes in the release gate.
+- Refreshed `packaging/flatpak/cargo-sources.json` from the updated lockfile so the offline Flatpak build resolves `zbus` 6.9.0 and its dependencies.
+- Updated the Nix `cargoHash` for the new lockfile.
+
+### Changed
+
+- Version bumped to 0.53.8 across the Cargo workspace, Android (`versionCode` 251), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.53.7] - 2026-12-28
 
 ### Security

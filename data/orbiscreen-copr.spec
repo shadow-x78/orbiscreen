@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.53.7
+%global version 0.53.8
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -166,6 +166,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Mon Dec 28 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.8-1
+- Release 0.53.8: Fix release CI clippy failure and refresh Flatpak vendored crates.
+
 * Mon Dec 28 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.53.7-1
 - Release 0.53.7: Address F-Droid review findings, fix wlroots keycodes, upgrade zbus, and correct Android signing docs.
 

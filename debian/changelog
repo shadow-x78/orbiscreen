@@ -1,3 +1,11 @@
+orbiscreen (0.53.8~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.53.8 for Ubuntu noble.
+  * Fix release CI clippy failure and refresh Flatpak vendored crates.
+  * Bump version to 0.53.8 across all packages; Android versionCode 251.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Mon, 28 Dec 2026 19:22:34 +0300
+
 orbiscreen (0.53.7~ubuntunoble1) noble; urgency=medium
 
   * Release 0.53.7 for Ubuntu noble.
