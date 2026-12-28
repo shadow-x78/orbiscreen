@@ -87,7 +87,7 @@ git clone https://github.com/shadow-x78/orbiscreen.git ~/Orbiscreen
 cd ~/Orbiscreen && ./scripts/install.sh
 ```
 
-**Android:** install `orbiscreen-android-release.apk` from [GitHub Releases](https://github.com/shadow-x78/orbiscreen/releases). This is the recommended direct build with in-app updates; F-Droid is still under review. If you installed an earlier F-Droid APK, install the GitHub APK over it. No uninstall is needed and your data is preserved.
+**Android:** install `orbiscreen-android-release.apk` from [GitHub Releases](https://github.com/shadow-x78/orbiscreen/releases). This is the recommended direct build with in-app updates; F-Droid is still under review. The GitHub APK and the F-Droid build are signed with different keys, so they cannot be installed over each other. Switching between them requires uninstalling the old app first, which clears its local app data.
 
 ## Usage
 

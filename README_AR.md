@@ -111,7 +111,7 @@ cd ~/Orbiscreen && ./scripts/install.sh
 
 </div>
 
-**Android:** ثبّت <code dir="ltr">orbiscreen-android-release.apk</code> من [صفحة الإصدارات](https://github.com/shadow-x78/orbiscreen/releases). هذا هو الإصدار المباشر الموصى به مع تحديثات داخل التطبيق؛ وF-Droid لا يزال قيد المراجعة. إذا سبق أن ثبّت نسخة F-Droid، فثبّت APK من GitHub فوقها. لا حاجة إلى إزالة التطبيق وتبقى بياناتك محفوظة.
+**Android:** ثبّت <code dir="ltr">orbiscreen-android-release.apk</code> من [صفحة الإصدارات](https://github.com/shadow-x78/orbiscreen/releases). هذا هو الإصدار المباشر الموصى به مع تحديثات داخل التطبيق؛ وF-Droid لا يزال قيد المراجعة. تستخدم نسخة GitHub ونسخة F-Droid توقيعين مختلفين، لذا لا يمكن تثبيت إحداهما فوق الأخرى. يتطلب الانتقال بينهما إزالة التطبيق القديم أولاً، مع فقدان بيانات التطبيق المحلية.
 
 ## الاستخدام
 
