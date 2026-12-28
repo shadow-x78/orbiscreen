@@ -36,6 +36,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.53.7" date="2026-12-28">
+      <description>
+        <p>Security: updated zbus to 6.9.0 for RUSTSEC-2026-0724. CVE scans found no other known vulnerabilities in the locked Rust and npm dependencies or Android Maven coordinates.</p>
+        <p>Fixed F-Droid review findings: Android Settings uses the bundled developer avatar without contacting GitHub, and the Host login screen respects system bar insets. wlroots virtual keyboards now receive raw evdev keycodes, and the READMEs clarify that GitHub and F-Droid Android builds use different signing keys.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.53.7</url>
+    </release>
     <release version="0.53.6" date="2026-12-24">
       <description>
         <p>Fixed Android saved-login recovery: forgetting a saved login now asks for confirmation, shows progress, and cannot cancel its own retry. Certificate discovery completes the TLS handshake before reading the host certificate, and invalid certificates are reported before pairing.</p>

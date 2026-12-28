@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.53.7] - 2026-12-28
+
+### Security
+
+- Upgraded `zbus` from 6.5.0 to 6.9.0 (with `zbus_macros` 6.9.0, `zbus_utils` 6.2.0 and refreshed transitive crates) to address RUSTSEC-2026-0724: a D-Bus message with an unknown header field can cut a program off from the D-Bus connection. CVE scanning via the CVE MCP server and Android Maven checks found no known vulnerabilities; `cargo audit` now reports only the existing allowed `derivative` unmaintained warning.
+
+### Fixed
+
+- **Android Settings:** removed the GitHub avatar request and cache; the developer card now uses the bundled `developer_avatar` drawable only, eliminating the unnecessary connection flagged by F-Droid.
+- **Android Host login:** added status and navigation bar insets so the Host login title no longer sits under the status bar in portrait.
+- **wlroots input:** `zwp_virtual_keyboard_v1.key` now receives raw evdev keycodes instead of X11-offset keycodes, fixing shifted text on wlroots/Sway hosts. XTEST keeps its `+8` offset.
+- **Android release docs:** corrected the English and Arabic READMEs to state that the GitHub APK and the F-Droid source build use different signing keys and cannot be installed over each other; switching requires uninstalling the old app and clears local app data.
+
+### Changed
+
+- Version bumped to 0.53.7 across the Cargo workspace, Android (`versionCode` 250), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.53.6] - 2026-12-24
 
 ### Fixed

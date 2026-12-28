@@ -1,3 +1,11 @@
+orbiscreen (0.53.7~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.53.7 for Ubuntu noble.
+  * Address F-Droid review findings, fix wlroots keycodes, upgrade zbus, and correct Android signing docs.
+  * Bump version to 0.53.7 across all packages; Android versionCode 250.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Mon, 28 Dec 2026 18:28:58 +0300
+
 orbiscreen (0.53.6~ubuntunoble1) noble; urgency=medium
 
   * Release 0.53.6 for Ubuntu noble.
