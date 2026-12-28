@@ -5,7 +5,6 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
@@ -47,7 +46,6 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.Smartphone
@@ -83,7 +81,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,8 +89,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -113,12 +108,7 @@ import com.orbiscreen.android.ui.theme.ActiveGreen
 import com.orbiscreen.android.ui.updater.UpdateDialog
 import com.orbiscreen.android.updater.ReleaseInfo
 import com.orbiscreen.android.updater.UpdateManager
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -791,61 +781,8 @@ private fun SwitchPreferenceRow(
     }
 }
 
-private val avatarHttp: OkHttpClient = OkHttpClient.Builder()
-    .connectTimeout(5, TimeUnit.SECONDS)
-    .readTimeout(5, TimeUnit.SECONDS)
-    .build()
-
 @Composable
 private fun DeveloperCard(onOpenProfile: () -> Unit) {
-    val context = LocalContext.current
-    val bundledAvatar = remember(context) {
-        BitmapFactory.decodeResource(context.resources, R.drawable.developer_avatar)
-            ?.asImageBitmap()
-    }
-    var avatarBitmap by remember { mutableStateOf(bundledAvatar) }
-
-    LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            val cache = java.io.File(context.filesDir, "developer_avatar.jpg")
-            val legacy = java.io.File(context.cacheDir, "developer_avatar.jpg")
-            val cachedFile = when {
-                cache.exists() -> cache
-                legacy.exists() -> legacy
-                else -> null
-            }
-            if (cachedFile != null) {
-                BitmapFactory.decodeFile(cachedFile.path)?.let { bmp ->
-                    avatarBitmap = bmp.asImageBitmap()
-                    if (cachedFile != cache) {
-                        runCatching { cache.writeBytes(cachedFile.readBytes()) }
-                    }
-                }
-            }
-            try {
-                val req = Request.Builder()
-                    .url("https://github.com/shadow-x78.png?size=460")
-                    .header("User-Agent", "Orbiscreen-Android")
-                    .build()
-                avatarHttp.newCall(req).execute().use { res ->
-                    if (!res.isSuccessful) return@use
-                    val bytes = res.body?.bytes() ?: return@use
-                    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@use
-                    val tmp = java.io.File(context.filesDir, "developer_avatar.jpg.tmp")
-                    runCatching {
-                        tmp.writeBytes(bytes)
-                        if (tmp.renameTo(cache)) {
-                            if (legacy.exists()) legacy.delete()
-                            avatarBitmap = bmp.asImageBitmap()
-                        } else {
-                            tmp.delete()
-                        }
-                    }
-                }
-            } catch (_: Exception) {}
-        }
-    }
-
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -870,22 +807,12 @@ private fun DeveloperCard(onOpenProfile: () -> Unit) {
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val bmp = avatarBitmap
-                    if (bmp != null) {
-                        Image(
-                            bitmap = bmp,
-                            contentDescription = "shadow-x78",
-                            modifier = Modifier.fillMaxSize().clip(CircleShape),
-                            contentScale = ContentScale.Crop,
-                        )
-                    } else {
-                        Icon(
-                            Icons.Rounded.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(30.dp),
-                        )
-                    }
+                    Image(
+                        painter = painterResource(R.drawable.developer_avatar),
+                        contentDescription = "shadow-x78",
+                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                        contentScale = ContentScale.Crop,
+                    )
                 }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
