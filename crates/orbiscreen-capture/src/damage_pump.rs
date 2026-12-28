@@ -307,31 +307,6 @@ fn run(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn pump_runs_at_the_active_rate_after_a_change() {
-        let active = Duration::from_millis(16);
-        assert_eq!(pump_period(active, 1_000, 1_000), active);
-        assert_eq!(pump_period(active, 1_000, 2_999), active);
-    }
-
-    #[test]
-    fn pump_falls_back_to_the_idle_rate_when_nothing_changed() {
-        let active = Duration::from_millis(16);
-        assert_eq!(pump_period(active, 1_000, 3_000), IDLE_PERIOD);
-        assert_eq!(pump_period(active, 1_000, 60_000), IDLE_PERIOD);
-    }
-
-    #[test]
-    fn pump_handles_a_clock_that_moved_backwards() {
-        let active = Duration::from_millis(16);
-        assert_eq!(pump_period(active, 5_000, 1_000), active);
-    }
-}
-
 #[derive(Default)]
 struct PumpState {
     configured: Option<(u32, i32, i32)>,
@@ -475,5 +450,30 @@ impl Dispatch<wl_output::WlOutput, ()> for PumpState {
         if let wl_output::Event::Name { name } = event {
             state.output_names.push((proxy.clone(), name));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pump_runs_at_the_active_rate_after_a_change() {
+        let active = Duration::from_millis(16);
+        assert_eq!(pump_period(active, 1_000, 1_000), active);
+        assert_eq!(pump_period(active, 1_000, 2_999), active);
+    }
+
+    #[test]
+    fn pump_falls_back_to_the_idle_rate_when_nothing_changed() {
+        let active = Duration::from_millis(16);
+        assert_eq!(pump_period(active, 1_000, 3_000), IDLE_PERIOD);
+        assert_eq!(pump_period(active, 1_000, 60_000), IDLE_PERIOD);
+    }
+
+    #[test]
+    fn pump_handles_a_clock_that_moved_backwards() {
+        let active = Duration::from_millis(16);
+        assert_eq!(pump_period(active, 5_000, 1_000), active);
     }
 }
