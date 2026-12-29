@@ -35,6 +35,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.54.0" date="2026-12-29">
+      <description>
+        <p>Fixed the Android stream notice overlapping the toolbar address and controls in landscape. Removed dead code, unused assets, legacy launcher icons, obsolete scripts and stale site/workflow metadata across Rust, Android, Qt GUI and site.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.54.0</url>
+    </release>
     <release version="0.53.9" date="2026-12-29">
       <description>
         <p>Fixed the Android language selector crash, synchronized host display geometry and touch mapping, allowed profile and host-state proxy calls, cleared the input WebSocket timeout after upgrade, released keyboard modifiers on close, declared the battery optimization permission, scoped keep-screen-awake to streaming, and added wlroots modifier state for shifted input.</p>

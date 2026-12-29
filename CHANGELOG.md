@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.54.0] - 2026-12-29
+
+### Fixed
+
+- **Android toolbar notice:** Wrapped the stream notice and address/button row in a `Column` inside `ControlToolbar`, so landscape notices no longer overlap the host address or controls and remain explicitly dismissible.
+
+### Changed
+
+- Removed dead Rust APIs, report structs, test-only helpers and redundant transport/input wrappers across the workspace.
+- Removed unused Android helpers, fields, imports, legacy density launcher icons and the unused `lifecycle-runtime-ktx` dependency.
+- Removed the decorative Input card and dead language actions/translation keys from the Qt GUI, fixed the ConnectPage header refresh and profile source selector visibility, and trimmed dead GUI models and test build inputs.
+- Cleaned site metadata, invalid Arabic font ranges, dead icons/translations/schema blocks, stale license text, unreferenced brand/promo assets and the obsolete `verify-stream.sh` script.
+- Version bumped to 0.54.0 across the Cargo workspace, Android (`versionCode` 253), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.53.9] - 2026-12-29
 
 ### Fixed
