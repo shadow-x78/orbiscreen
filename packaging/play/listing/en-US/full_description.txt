@@ -4,7 +4,8 @@ Orbiscreen turns an Android tablet or phone into a real second display for your 
 • Touch and pressure-sensitive stylus input back to the desktop
 • Virtual display on KDE Plasma without root
 • Multiple clients, one screen per client on KDE Plasma
-• QR-code pairing and a browser client with no install
+• Host discovery and manual address entry
+• A browser client with no install
 
 The Android app is the client. Install the Orbiscreen host on the Linux machine from the project releases page, the Ubuntu PPA, Fedora COPR, or AUR.
 
