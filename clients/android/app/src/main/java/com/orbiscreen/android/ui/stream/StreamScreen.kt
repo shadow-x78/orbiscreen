@@ -233,12 +233,8 @@ fun StreamScreen(
             window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         onDispose {
-            view.keepScreenOn = prefs.keepScreenAwake
-            if (prefs.keepScreenAwake) {
-                window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            } else {
-                window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
+            view.keepScreenOn = false
+            window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 
@@ -1216,6 +1212,40 @@ private fun KeyboardOverlay(onKey: (Int, Boolean) -> Unit, onClose: () -> Unit) 
     var isAltLatched by remember { mutableStateOf(false) }
     var isShiftLatched by remember { mutableStateOf(false) }
     var isSuperLatched by remember { mutableStateOf(false) }
+    fun releaseLatches() {
+        if (isCtrlLatched) {
+            onKey(29, false)
+            isCtrlLatched = false
+        }
+        if (isAltLatched) {
+            onKey(56, false)
+            isAltLatched = false
+        }
+        if (isShiftLatched) {
+            onKey(42, false)
+            isShiftLatched = false
+        }
+        if (isSuperLatched) {
+            onKey(125, false)
+            isSuperLatched = false
+        }
+    }
+    val latchSnapshot = rememberUpdatedState(
+        listOf(
+            isCtrlLatched to 29,
+            isAltLatched to 56,
+            isShiftLatched to 42,
+            isSuperLatched to 125,
+        )
+    )
+
+    DisposableEffect(Unit) {
+        onDispose {
+            for ((latched, code) in latchSnapshot.value) {
+                if (latched) onKey(code, false)
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -1295,7 +1325,10 @@ private fun KeyboardOverlay(onKey: (Int, Boolean) -> Unit, onClose: () -> Unit) 
                         onKey(14, false)
                     }
                     IconButton(
-                        onClick = onClose,
+                        onClick = {
+                            releaseLatches()
+                            onClose()
+                        },
                         modifier = Modifier.size(34.dp),
                     ) {
                         Icon(
