@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -79,115 +80,118 @@ fun ControlToolbar(
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .border(1.dp, GlassBorderDark, RoundedCornerShape(24.dp)),
     ) {
-        if (notice != null) {
-            Text(
-                text = notice,
-                color = Color.White.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier
-                    .padding(start = 16.dp, end = 8.dp, top = 10.dp)
-                    .clickable(onClick = onDismissNotice),
-            )
-        }
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (!isPortrait) {
-                Box(
+        Column {
+            if (notice != null) {
+                Text(
+                    text = notice,
+                    color = Color.White.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(ActiveGreen),
+                        .fillMaxWidth()
+                        .clickable(onClick = onDismissNotice)
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp),
                 )
             }
-
-            Column(
-                modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp),
+            Row(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (!isPortrait) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(ActiveGreen),
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp),
+                ) {
+                    if (!isPortrait) {
+                        Text(
+                            text = hostLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
+                    val delayText = StreamStats.formatToolbarDelay(delayMs)
+                    val info = listOfNotNull(
+                        resolution.takeIf { it.isNotBlank() && !isPortrait },
+                        delayText,
+                    ).joinToString("  ")
                     Text(
-                        text = hostLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
+                        text = info,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
-                val delayText = StreamStats.formatToolbarDelay(delayMs)
-                val info = listOfNotNull(
-                    resolution.takeIf { it.isNotBlank() && !isPortrait },
-                    delayText,
-                ).joinToString("  ")
-                Text(
-                    text = info,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.7f),
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+
+                if (!isPortrait) {
+                    Spacer(Modifier.width(2.dp))
+                }
+
+                ToolbarActionButton(
+                    icon = if (isTouchMode) Icons.Rounded.TouchApp else Icons.Rounded.Mouse,
+                    contentDescription = if (isTouchMode) stringResource(R.string.mode_touch) else stringResource(R.string.mode_trackpad),
+                    onClick = onToggleInputMode,
                 )
-            }
 
-            if (!isPortrait) {
-                Spacer(Modifier.width(2.dp))
-            }
-
-            ToolbarActionButton(
-                icon = if (isTouchMode) Icons.Rounded.TouchApp else Icons.Rounded.Mouse,
-                contentDescription = if (isTouchMode) stringResource(R.string.mode_touch) else stringResource(R.string.mode_trackpad),
-                onClick = onToggleInputMode,
-            )
-
-            ToolbarActionButton(
-                icon = Icons.Rounded.Keyboard,
-                contentDescription = stringResource(R.string.open_keyboard),
-                onClick = onToggleKeyboard,
-            )
-
-            ToolbarActionButton(
-                icon = Icons.Rounded.Lock,
-                contentDescription = stringResource(R.string.lock_screen),
-                onClick = onLock,
-            )
-
-            ToolbarActionButton(
-                icon = Icons.Rounded.Settings,
-                contentDescription = stringResource(R.string.settings),
-                onClick = onOpenSettings,
-            )
-
-            ToolbarActionButton(
-                icon = Icons.Rounded.BarChart,
-                contentDescription = stringResource(R.string.stats_toggle),
-                onClick = onToggleStats,
-                active = statsVisible,
-            )
-
-            ToolbarActionButton(
-                icon = Icons.Rounded.VisibilityOff,
-                contentDescription = stringResource(R.string.hide_controls),
-                onClick = onHideControls,
-            )
-
-            FilledIconButton(
-                onClick = onDisconnect,
-                shape = CircleShape,
-                modifier = Modifier.size(34.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
-                    contentColor = Color.White,
-                ),
-            ) {
-                Icon(
-                    Icons.Rounded.Close,
-                    contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.size(18.dp),
+                ToolbarActionButton(
+                    icon = Icons.Rounded.Keyboard,
+                    contentDescription = stringResource(R.string.open_keyboard),
+                    onClick = onToggleKeyboard,
                 )
+
+                ToolbarActionButton(
+                    icon = Icons.Rounded.Lock,
+                    contentDescription = stringResource(R.string.lock_screen),
+                    onClick = onLock,
+                )
+
+                ToolbarActionButton(
+                    icon = Icons.Rounded.Settings,
+                    contentDescription = stringResource(R.string.settings),
+                    onClick = onOpenSettings,
+                )
+
+                ToolbarActionButton(
+                    icon = Icons.Rounded.BarChart,
+                    contentDescription = stringResource(R.string.stats_toggle),
+                    onClick = onToggleStats,
+                    active = statsVisible,
+                )
+
+                ToolbarActionButton(
+                    icon = Icons.Rounded.VisibilityOff,
+                    contentDescription = stringResource(R.string.hide_controls),
+                    onClick = onHideControls,
+                )
+
+                FilledIconButton(
+                    onClick = onDisconnect,
+                    shape = CircleShape,
+                    modifier = Modifier.size(34.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.back),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
     }
