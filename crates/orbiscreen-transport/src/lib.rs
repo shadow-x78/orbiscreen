@@ -228,10 +228,6 @@ pub struct Transport {
 }
 
 impl Transport {
-    pub fn new(cfg: ServerConfig, input_tx: mpsc::Sender<IncomingInput>) -> Self {
-        Self::with_token(cfg, input_tx, None)
-    }
-
     pub fn with_token(
         cfg: ServerConfig,
         input_tx: mpsc::Sender<IncomingInput>,
@@ -264,10 +260,6 @@ impl Transport {
 
     pub fn token(&self) -> &str {
         &self.token
-    }
-
-    pub fn aoa_active(&self) -> Arc<AtomicUsize> {
-        self.aoa_active.clone()
     }
 
     #[allow(clippy::too_many_arguments)]

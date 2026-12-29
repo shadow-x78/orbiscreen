@@ -37,16 +37,6 @@ impl HostSleepReason {
             Self::ScreenSaver => "screen_saver",
         }
     }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value.trim().to_ascii_lowercase().as_str() {
-            "locked" | "lock" => Some(Self::Locked),
-            "idle" => Some(Self::Idle),
-            "suspended" | "suspend" | "sleep" => Some(Self::Suspended),
-            "screen_saver" | "screensaver" | "screensaver-active" => Some(Self::ScreenSaver),
-            _ => None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -230,15 +220,14 @@ mod tests {
     }
 
     #[test]
-    fn reason_parse_roundtrip() {
+    fn reason_strings_match_names() {
         for reason in [
             HostSleepReason::Locked,
             HostSleepReason::Idle,
             HostSleepReason::Suspended,
             HostSleepReason::ScreenSaver,
         ] {
-            assert_eq!(HostSleepReason::parse(reason.as_str()), Some(reason));
+            assert_eq!(reason.as_str(), reason_name(reason.bit()));
         }
-        assert_eq!(HostSleepReason::parse("nope"), None);
     }
 }

@@ -368,10 +368,6 @@ pub struct KscreenOutput {
 }
 
 impl KscreenOutput {
-    pub fn logical_size(&self) -> Option<(u32, u32)> {
-        self.geometry.map(|(_, _, w, h)| (w, h))
-    }
-
     pub fn physical_mode(&self) -> Option<(u32, u32, u32)> {
         self.current_mode
             .or_else(|| self.geometry.map(|(_, _, w, h)| (w, h, 60)))

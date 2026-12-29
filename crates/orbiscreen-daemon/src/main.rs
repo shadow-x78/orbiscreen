@@ -2778,14 +2778,7 @@ async fn run_doctor(json: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-#[derive(Default, Clone)]
-struct UsbDoctorReport {
-    devices: Vec<String>,
-    aoa_ready: bool,
-    permission_denied: bool,
-}
-
-fn usb_doctor_report() -> UsbDoctorReport {
+fn usb_doctor_report() -> orbiscreen_core::report::UsbReport {
     let mut devices = Vec::new();
     let mut aoa_ready = false;
     let mut permission_denied = false;
@@ -2846,7 +2839,7 @@ fn usb_doctor_report() -> UsbDoctorReport {
         }
     }
 
-    UsbDoctorReport {
+    orbiscreen_core::report::UsbReport {
         devices,
         aoa_ready,
         permission_denied,

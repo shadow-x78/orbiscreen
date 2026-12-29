@@ -5,7 +5,7 @@ use tokio::sync::{broadcast, mpsc};
 
 use crate::annexb;
 use crate::display::{AttachedDisplay, DisplayCtl, DisplayInfo};
-use crate::{H264Packet, IncomingInput};
+use crate::H264Packet;
 
 pub const IDR_DEBOUNCE: Duration = Duration::from_millis(250);
 
@@ -25,10 +25,6 @@ pub struct SessionControl {
 }
 
 impl SessionControl {
-    pub fn id(&self) -> Option<&str> {
-        self.id.as_deref()
-    }
-
     pub fn request_idr(&self) {
         let mut idr = self.idr.lock().unwrap_or_else(|e| e.into_inner());
         if !idr.due(Instant::now()) {
@@ -41,12 +37,6 @@ impl SessionControl {
             tokio::spawn(async move { ctl.idr(&id).await });
         } else if let Some(tx) = &self.global_idr {
             let _ = tx.try_send(());
-        }
-    }
-
-    pub async fn send_input(&self, event: IncomingInput) {
-        if let (Some(ctl), Some(id)) = (&self.displays, &self.id) {
-            ctl.input(Some(id.clone()), event).await;
         }
     }
 }

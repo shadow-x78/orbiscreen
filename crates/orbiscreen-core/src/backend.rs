@@ -9,15 +9,6 @@ pub enum BackendId {
 }
 
 impl BackendId {
-    pub const ALL: &'static [Self] = &[
-        Self::Evdi,
-        Self::WlrVirtual,
-        Self::WlrScreencopy,
-        Self::X11,
-        Self::Portal,
-        Self::KwinVirtual,
-    ];
-
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Evdi => "evdi",
@@ -64,8 +55,15 @@ mod tests {
 
     #[test]
     fn every_backend_has_a_stable_id_and_label() {
-        for backend in BackendId::ALL {
-            assert_eq!(BackendId::parse(backend.as_str()), Some(*backend));
+        for backend in [
+            BackendId::Evdi,
+            BackendId::WlrVirtual,
+            BackendId::WlrScreencopy,
+            BackendId::X11,
+            BackendId::Portal,
+            BackendId::KwinVirtual,
+        ] {
+            assert_eq!(BackendId::parse(backend.as_str()), Some(backend));
             assert!(!backend.label().is_empty());
         }
     }

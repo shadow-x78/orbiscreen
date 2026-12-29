@@ -1,5 +1,4 @@
 use std::fmt;
-use std::str::FromStr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionType {
@@ -206,18 +205,6 @@ pub enum CaptureStep {
 }
 
 impl CaptureStep {
-    pub fn backend_id(self) -> crate::backend::BackendId {
-        use crate::backend::BackendId;
-        match self {
-            Self::KwinVirtual => BackendId::KwinVirtual,
-            Self::WlrootsVirtual => BackendId::WlrVirtual,
-            Self::WlrScreencopy => BackendId::WlrScreencopy,
-            Self::Portal { .. } => BackendId::Portal,
-            Self::Evdi => BackendId::Evdi,
-            Self::X11Root => BackendId::X11,
-        }
-    }
-
     pub fn as_str(self) -> &'static str {
         match self {
             Self::KwinVirtual => "kwin-virtual",
@@ -249,17 +236,6 @@ pub enum CapturePreference {
 }
 
 impl CapturePreference {
-    pub const ALL: &'static [Self] = &[
-        Self::Auto,
-        Self::KwinVirtual,
-        Self::Screencopy,
-        Self::Portal,
-        Self::Mirror,
-        Self::Evdi,
-        Self::WlrootsVirtual,
-        Self::X11Root,
-    ];
-
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Auto => "auto",
@@ -291,14 +267,6 @@ impl CapturePreference {
 impl fmt::Display for CapturePreference {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
-    }
-}
-
-impl FromStr for CapturePreference {
-    type Err = ();
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Self::parse(s).ok_or(())
     }
 }
 
@@ -542,10 +510,19 @@ mod tests {
 
     #[test]
     fn preference_round_trips_through_its_string_form() {
-        for preference in CapturePreference::ALL {
+        for preference in [
+            CapturePreference::Auto,
+            CapturePreference::KwinVirtual,
+            CapturePreference::Screencopy,
+            CapturePreference::Portal,
+            CapturePreference::Mirror,
+            CapturePreference::Evdi,
+            CapturePreference::WlrootsVirtual,
+            CapturePreference::X11Root,
+        ] {
             assert_eq!(
                 CapturePreference::parse(preference.as_str()),
-                Some(*preference)
+                Some(preference)
             );
         }
         assert_eq!(

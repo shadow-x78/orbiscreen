@@ -161,33 +161,6 @@ impl DisplayCtl {
             .await;
     }
 
-    pub async fn acquire_with_bitrate(
-        &self,
-        name: String,
-        key: Option<String>,
-        width: u32,
-        height: u32,
-        bitrate_kbps: Option<u32>,
-        refresh_hz: Option<u32>,
-    ) -> Result<DisplayInfo, String> {
-        let (reply, rx) = oneshot::channel();
-        self.tx
-            .send(DisplayCommand::Acquire {
-                name,
-                key,
-                owner_id: None,
-                width,
-                height,
-                bitrate_kbps,
-                refresh_hz,
-                profile_id: None,
-                reply,
-            })
-            .await
-            .map_err(|_| "display hub stopped".to_string())?;
-        rx.await.map_err(|_| "display hub stopped".to_string())?
-    }
-
     #[allow(clippy::too_many_arguments)]
     pub async fn acquire_with_profile(
         &self,

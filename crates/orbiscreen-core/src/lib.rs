@@ -263,7 +263,16 @@ height = 999999
 
     #[test]
     fn capture_preference_accepts_known_values() {
-        for preference in session::CapturePreference::ALL {
+        for preference in [
+            session::CapturePreference::Auto,
+            session::CapturePreference::KwinVirtual,
+            session::CapturePreference::Screencopy,
+            session::CapturePreference::Portal,
+            session::CapturePreference::Mirror,
+            session::CapturePreference::Evdi,
+            session::CapturePreference::WlrootsVirtual,
+            session::CapturePreference::X11Root,
+        ] {
             let value = preference.as_str();
             let parsed =
                 load_config(&format!("[capture]\npreferred = \"{value}\"\n")).expect("parse");

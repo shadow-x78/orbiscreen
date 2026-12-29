@@ -5,10 +5,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static WRITE_NONCE: AtomicU64 = AtomicU64::new(0);
 
-pub fn config_home() -> Option<PathBuf> {
-    config_home_from(|key| std::env::var_os(key))
-}
-
 pub fn config_home_from(mut lookup: impl FnMut(&str) -> Option<OsString>) -> Option<PathBuf> {
     if let Some(xdg) =
         lookup("XDG_CONFIG_HOME").filter(|v| !v.is_empty() && Path::new(v).is_absolute())
@@ -20,10 +16,6 @@ pub fn config_home_from(mut lookup: impl FnMut(&str) -> Option<OsString>) -> Opt
         .map(|home| PathBuf::from(home).join(".config"))
 }
 
-pub fn state_home() -> Option<PathBuf> {
-    state_home_from(|key| std::env::var_os(key))
-}
-
 pub fn state_home_from(mut lookup: impl FnMut(&str) -> Option<OsString>) -> Option<PathBuf> {
     if let Some(xdg) =
         lookup("XDG_STATE_HOME").filter(|v| !v.is_empty() && Path::new(v).is_absolute())
@@ -33,10 +25,6 @@ pub fn state_home_from(mut lookup: impl FnMut(&str) -> Option<OsString>) -> Opti
     lookup("HOME")
         .filter(|v| !v.is_empty() && Path::new(v).is_absolute())
         .map(|home| PathBuf::from(home).join(".local/state"))
-}
-
-pub fn data_home() -> Option<PathBuf> {
-    data_home_from(|key| std::env::var_os(key))
 }
 
 pub fn data_home_from(mut lookup: impl FnMut(&str) -> Option<OsString>) -> Option<PathBuf> {
@@ -92,14 +80,6 @@ pub fn portal_state_path_from(lookup: impl FnMut(&str) -> Option<OsString>) -> O
     state_home_from(lookup).map(|dir| dir.join("orbiscreen/portal.json"))
 }
 
-pub fn pairing_state_path() -> Option<PathBuf> {
-    pairing_state_path_from(|key| std::env::var_os(key))
-}
-
-pub fn pairing_state_path_from(lookup: impl FnMut(&str) -> Option<OsString>) -> Option<PathBuf> {
-    state_home_from(lookup).map(|dir| dir.join("orbiscreen/clients.json"))
-}
-
 pub fn atomic_write(path: &Path, contents: &[u8], mode: u32) -> io::Result<()> {
     let dir = path
         .parent()
@@ -148,10 +128,6 @@ pub fn write_secret(path: &Path, contents: &[u8]) -> io::Result<()> {
     atomic_write(path, contents, 0o600)
 }
 
-pub fn read_trimmed(path: &Path) -> io::Result<String> {
-    Ok(std::fs::read_to_string(path)?.trim().to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -181,12 +157,6 @@ mod tests {
         assert_eq!(
             portal_state_path_from(lookup(&[("XDG_STATE_HOME", "/state")])),
             Some(PathBuf::from("/state/orbiscreen/portal.json"))
-        );
-        assert_eq!(
-            pairing_state_path_from(lookup(&[("HOME", "/home/user")])),
-            Some(PathBuf::from(
-                "/home/user/.local/state/orbiscreen/clients.json"
-            ))
         );
     }
 
@@ -251,16 +221,6 @@ mod tests {
             std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
             0o600
         );
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn read_trimmed_strips_newlines() {
-        let dir = unique_dir("trim");
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("token");
-        std::fs::write(&path, " abc \n").unwrap();
-        assert_eq!(read_trimmed(&path).unwrap(), "abc");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

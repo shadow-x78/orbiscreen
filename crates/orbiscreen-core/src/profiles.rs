@@ -42,14 +42,6 @@ impl ProfileMode {
             Self::Mirror => "mirror",
         }
     }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value.trim().to_ascii_lowercase().as_str() {
-            "extended" | "virtual" | "independent" => Some(Self::Extended),
-            "mirror" | "mirrored" | "clone" | "replica" => Some(Self::Mirror),
-            _ => None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -69,20 +61,6 @@ impl ProfileRotation {
             Self::Left => "left",
             Self::Right => "right",
             Self::Inverted => "inverted",
-        }
-    }
-
-    pub fn as_str(self) -> &'static str {
-        self.as_kscreen()
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value.trim().to_ascii_lowercase().as_str() {
-            "none" | "normal" => Some(Self::None),
-            "left" | "left90" => Some(Self::Left),
-            "right" | "right90" => Some(Self::Right),
-            "inverted" | "180" => Some(Self::Inverted),
-            _ => None,
         }
     }
 }
@@ -366,13 +344,6 @@ impl ProfileStore {
         self.profiles
             .iter()
             .find(|profile| profile.device_key == device_key && profile.name == name)
-    }
-
-    pub fn list_for_device(&self, device_key: &str) -> Vec<&DisplayProfile> {
-        self.profiles
-            .iter()
-            .filter(|profile| profile.device_key == device_key)
-            .collect()
     }
 
     pub fn auto_profile(&self, device_key: &str, topology: &str) -> Option<&DisplayProfile> {
