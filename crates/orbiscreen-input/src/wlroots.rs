@@ -61,6 +61,62 @@ fn wayland_keycode(evdev: u32) -> Option<u32> {
     (evdev > 0 && evdev <= 0xFF).then_some(evdev)
 }
 
+#[derive(Default)]
+struct ModifierState {
+    keys: u8,
+    caps_lock: bool,
+}
+
+fn modifier_key_bit(code: u32) -> Option<u8> {
+    match code {
+        42 => Some(0b0000_0001),
+        54 => Some(0b0000_0010),
+        29 => Some(0b0000_0100),
+        97 => Some(0b0000_1000),
+        56 => Some(0b0001_0000),
+        100 => Some(0b0010_0000),
+        125 => Some(0b0100_0000),
+        126 => Some(0b1000_0000),
+        _ => None,
+    }
+}
+
+fn modifier_masks(keys: u8, caps_lock: bool) -> (u32, u32, u32, u32) {
+    let mut depressed = 0;
+    if keys & 0b0000_0011 != 0 {
+        depressed |= 1;
+    }
+    if keys & 0b0000_1100 != 0 {
+        depressed |= 4;
+    }
+    if keys & 0b0011_0000 != 0 {
+        depressed |= 8;
+    }
+    if keys & 0b1100_0000 != 0 {
+        depressed |= 64;
+    }
+    let locked = u32::from(caps_lock) << 1;
+    (depressed, 0, locked, 0)
+}
+
+impl ModifierState {
+    fn update(&mut self, code: u32, pressed: bool) -> Option<(u32, u32, u32, u32)> {
+        if code == 58 {
+            if pressed {
+                self.caps_lock = !self.caps_lock;
+            }
+            return Some(modifier_masks(self.keys, self.caps_lock));
+        }
+        let bit = modifier_key_bit(code)?;
+        if pressed {
+            self.keys |= bit;
+        } else {
+            self.keys &= !bit;
+        }
+        Some(modifier_masks(self.keys, self.caps_lock))
+    }
+}
+
 enum WlCmd {
     Pointer(PointerEvent),
     Key(KeyEvent),
@@ -82,6 +138,7 @@ struct WlState {
     pointer: Option<ZwlrVirtualPointerV1>,
     keyboard: Option<ZwpVirtualKeyboardV1>,
     keymap_file: Option<std::fs::File>,
+    modifier_state: ModifierState,
 }
 
 impl Dispatch<WlRegistry, ()> for WlState {
@@ -313,6 +370,7 @@ impl WlrootsInjector {
         let size = u32::try_from(keymap.len()).map_err(|e| InputError::Uinput(e.to_string()))?;
         if let Some(keyboard) = state.keyboard.as_ref() {
             keyboard.keymap(1, file.as_fd(), size);
+            keyboard.modifiers(0, 0, 0, 0);
         }
         state.keymap_file = Some(file);
         conn.flush()
@@ -482,6 +540,7 @@ fn apply_command(state: &mut WlState, cmd: WlCmd, extent: (u32, u32), start: Ins
             }
         }
         WlCmd::Key(event) => {
+            let modifier_change = state.modifier_state.update(event.code, event.pressed);
             let Some(keyboard) = state.keyboard.as_ref() else {
                 return;
             };
@@ -489,6 +548,9 @@ fn apply_command(state: &mut WlState, cmd: WlCmd, extent: (u32, u32), start: Ins
                 debug!("key code {} outside the wayland range; ignored", event.code);
                 return;
             };
+            if let Some((depressed, latched, locked, group)) = modifier_change {
+                keyboard.modifiers(depressed, latched, locked, group);
+            }
             keyboard.key(time, keycode, u32::from(event.pressed));
         }
     }
@@ -513,5 +575,36 @@ mod tests {
         assert_eq!(wayland_keycode(38), Some(38));
         assert_eq!(wayland_keycode(0), None);
         assert_eq!(wayland_keycode(0x100), None);
+    }
+
+    #[test]
+    fn modifier_state_tracks_shift_press_and_release() {
+        let mut modifiers = ModifierState::default();
+        assert_eq!(modifiers.update(42, true), Some((1, 0, 0, 0)));
+        assert_eq!(modifiers.update(42, false), Some((0, 0, 0, 0)));
+    }
+
+    #[test]
+    fn modifier_state_tracks_ctrl_alt_super_and_caps_lock() {
+        let mut modifiers = ModifierState::default();
+        assert_eq!(modifiers.update(29, true), Some((4, 0, 0, 0)));
+        assert_eq!(modifiers.update(56, true), Some((12, 0, 0, 0)));
+        assert_eq!(modifiers.update(125, true), Some((76, 0, 0, 0)));
+        assert_eq!(modifiers.update(58, true), Some((76, 0, 2, 0)));
+        assert_eq!(modifiers.update(58, false), Some((76, 0, 2, 0)));
+        assert_eq!(modifiers.update(58, true), Some((76, 0, 0, 0)));
+        assert_eq!(modifiers.update(29, false), Some((72, 0, 0, 0)));
+        assert_eq!(modifiers.update(56, false), Some((64, 0, 0, 0)));
+        assert_eq!(modifiers.update(125, false), Some((0, 0, 0, 0)));
+    }
+
+    #[test]
+    fn modifier_state_keeps_shift_when_one_of_two_shift_keys_releases() {
+        let mut modifiers = ModifierState::default();
+        assert_eq!(modifiers.update(42, true), Some((1, 0, 0, 0)));
+        assert_eq!(modifiers.update(54, true), Some((1, 0, 0, 0)));
+        assert_eq!(modifiers.update(42, false), Some((1, 0, 0, 0)));
+        assert_eq!(modifiers.update(54, false), Some((0, 0, 0, 0)));
+        assert_eq!(modifiers.update(30, true), None);
     }
 }
