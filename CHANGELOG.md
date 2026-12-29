@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.53.9] - 2026-12-29
+
+### Fixed
+
+- **Android language switching:** MainActivity now provides `LocalActivityResultRegistryOwner` and `LocalOnBackPressedDispatcherOwner` across the localized configuration context, fixing the Settings crash when selecting English or Arabic and allowing the choice to persist.
+- **Android touch and resolution mapping:** The `host` preset now follows `/api/info` geometry instead of counting as a local choice. Initial dimensions and geometry polling use the host display on hosts without per-client displays; local resolution changes parse JSON `{ok:false}` responses and revert the preset and input size with a notice when the host refuses, so reconnecting or choosing Host restores the real size.
+- **Android proxy and input transport:** Allowed `/api/profiles` and `/api/host-state` through `PinnedHostProxy`, forwarded `x-orbiscreen-client-key`, and cleared the SSL read timeout after the WebSocket upgrade so input no longer drops after 10 seconds.
+- **Android settings and stream UI:** Declared `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` in the main manifest and launched settings intents with `FLAG_ACTIVITY_NEW_TASK`; released latched keyboard modifiers when closing the keyboard overlay; scoped keep-screen-awake to the stream screen only.
+- **wlroots shifted input:** The virtual keyboard now sends modifier updates for Shift, Ctrl, Alt, Super and Caps Lock, so capitals and symbols arrive correctly on Sway/wlroots hosts while XTEST keeps its keycode offset.
+- Removed the unavailable "QR-code pairing" claim from the F-Droid and Play Android store descriptions.
+
+### Changed
+
+- Version bumped to 0.53.9 across the Cargo workspace, Android (`versionCode` 252), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.53.8] - 2026-12-28
 
 ### Fixed

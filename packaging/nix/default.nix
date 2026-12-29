@@ -18,12 +18,12 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "orbiscreen";
-  version = "0.53.8";
+  version = "0.53.9";
 
 
   __structuredAttrs = true;
 
-  cargoHash = "sha256-wuPRuh3tRHsOHSc8dCsQJ1wrnf6tu+Hmw9OlWMrvDfM=";
+  cargoHash = "sha256-tyX/2suAr2lxQhCogwQWPsQX3gV6nwpqmS1evljzQaw=";
 
   nativeBuildInputs = [
     pkg-config

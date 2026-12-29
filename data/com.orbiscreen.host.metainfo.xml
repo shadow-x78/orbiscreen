@@ -35,6 +35,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.53.9" date="2026-12-29">
+      <description>
+        <p>Fixed the Android language selector crash, synchronized host display geometry and touch mapping, allowed profile and host-state proxy calls, cleared the input WebSocket timeout after upgrade, released keyboard modifiers on close, declared the battery optimization permission, scoped keep-screen-awake to streaming, and added wlroots modifier state for shifted input.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.53.9</url>
+    </release>
     <release version="0.53.8" date="2026-12-28">
       <description>
         <p>Fixed release CI and packaging: moved damage_pump tests to satisfy Clippy 1.101, refreshed Flatpak vendored Rust crates for zbus 6.9.0, and updated the Nix cargoHash.</p>

@@ -1,3 +1,11 @@
+orbiscreen (0.53.9~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.53.9 for Ubuntu noble.
+  * Address the second F-Droid review: Android locale crash, host geometry sync, proxy paths, keyboard modifiers and store text.
+  * Bump version to 0.53.9 across all packages; Android versionCode 252.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Tue, 29 Dec 2026 07:05:31 +0300
+
 orbiscreen (0.53.8~ubuntunoble1) noble; urgency=medium
 
   * Release 0.53.8 for Ubuntu noble.
