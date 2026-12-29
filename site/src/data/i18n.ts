@@ -22,8 +22,6 @@ export interface UiStrings {
     dialog: string;
   };
   actions: {
-    readDocs: string;
-    androidApk: string;
     copy: string;
     copied: string;
     copyFailed: string;
@@ -85,8 +83,6 @@ export const ui: Record<Lang, UiStrings> = {
       dialog: 'Navigation menu',
     },
     actions: {
-      readDocs: 'Read the docs',
-      androidApk: 'Android APK',
       copy: 'Copy',
       copied: 'Copied',
       copyFailed: 'Copy failed',
@@ -147,8 +143,6 @@ export const ui: Record<Lang, UiStrings> = {
       dialog: 'قائمة التنقل',
     },
     actions: {
-      readDocs: 'اقرأ التوثيق',
-      androidApk: 'Android APK',
       copy: 'انسخ',
       copied: 'نسخ',
       copyFailed: 'فشل النسخ',

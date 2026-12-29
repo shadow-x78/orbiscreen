@@ -65,17 +65,11 @@ export const licensePage: Record<Lang, SimplePage> = {
         ],
       },
       {
-        title: 'Bundled components',
-        body: [
-          'The QR code helper in gui/ui/qrcode.js is MIT licensed and keeps its original notice. That notice is a license obligation, not documentation, so it stays in place inside the GPL-3.0-or-later source tree.',
-        ],
-      },
-      {
         title: 'Which license covers which part',
         body: ['Every first-party component is GPL-3.0-or-later unless a file says otherwise:'],
         list: [
           'The Rust workspace in crates/ and the orbiscreen daemon.',
-          'The Qt GUI in gui/, except gui/ui/qrcode.js, which is MIT.',
+          'The Qt GUI in gui/.',
           'The Android client in clients/android/ and the web client in clients/web/.',
           'The site code in site/, and the packaging scripts in scripts/.',
           'Third-party crates and libraries keep their own licenses, recorded in Cargo.lock and in the package metadata.',
@@ -132,17 +126,11 @@ export const licensePage: Record<Lang, SimplePage> = {
         ],
       },
       {
-        title: 'مكونات مضمنة',
-        body: [
-          'مساعد رمز QR في gui/ui/qrcode.js مرخص بـ MIT ويحتفظ بإشعاره الأصلي. ذلك الإشعار التزام ترخيصي لا توثيق، فيبقى في مكانه داخل شجرة GPL-3.0-or-later.',
-        ],
-      },
-      {
         title: 'أي جزء تغطيه أي رخصة',
         body: ['كل مكون من مكونات المشروع تحت GPL-3.0-or-later ما لم يذكر الملف غير ذلك:'],
         list: [
           'مساحة عمل Rust في crates/ وخادم orbiscreen.',
-          'واجهة Qt في gui/، باستثناء gui/ui/qrcode.js المرخص بـ MIT.',
+          'واجهة Qt في gui/.',
           'عميل Android في clients/android/ وعميل الويب في clients/web/.',
           'شيفرة الموقع في site/، وسكربتات التغليف في scripts/.',
           'تحتفظ حزم Rust والمكتبات الخارجية برخصها، وهي مسجلة في Cargo.lock وفي بيانات الحزم.',
@@ -386,7 +374,7 @@ export const privacyPage: Record<Lang, SimplePage> = {
       {
         title: 'Android client permissions',
         body: [
-          'The Android client asks for network access for streaming and local discovery, Wi-Fi multicast for discovery, and the optional microphone permission for the Host microphone feature. When you enable that feature, the device microphone is sent to your paired Linux host over USB; it is not sent to the project, stored, or used for analytics. The GitHub build also declares the battery-optimization exemption and install-packages permission; the F-Droid build removes the install-packages permission and the in-app update check. The app does not request contacts, location, camera, storage, or notification access.',
+          'The Android client asks for network access for streaming and local discovery, Wi-Fi multicast for discovery, and the optional microphone permission for the Host microphone feature. When you enable that feature, the device microphone is sent to your paired Linux host over USB; it is not sent to the project, stored, or used for analytics. Both builds declare the battery-optimization exemption; the GitHub build also declares install-packages permission, while the F-Droid build removes install-packages and the in-app update check. The app does not request contacts, location, camera, storage, or notification access.',
         ],
       },
       {
@@ -461,7 +449,7 @@ export const privacyPage: Record<Lang, SimplePage> = {
       {
         title: 'أذونات عميل Android',
         body: [
-          'يطلب عميل Android الوصول إلى الشبكة للبث واكتشاف الشبكة المحلية، وبث Wi-Fi المتعدد للاكتشاف، وإذن الميكروفون الاختياري لميزة «ميكروفون المضيف». عند تفعيلها يُرسل ميكروفون الجهاز إلى مضيف Linux المقترن عبر USB فقط؛ ولا يُرسل إلى مشروع Orbiscreen ولا يُخزّن ولا يُستخدم للتحليلات. كما يعلن بناء GitHub إعفاء تحسين البطارية وإذن تثبيت الحزم؛ ويحذف F-Droid إذن تثبيت الحزم وفحص التحديث. ولا يطلب جهات الاتصال أو الموقع أو الكاميرا أو التخزين أو الإشعارات.',
+          'يطلب عميل Android الوصول إلى الشبكة للبث واكتشاف الشبكة المحلية، وبث Wi-Fi المتعدد للاكتشاف، وإذن الميكروفون الاختياري لميزة «ميكروفون المضيف». عند تفعيلها يُرسل ميكروفون الجهاز إلى مضيف Linux المقترن عبر USB فقط؛ ولا يُرسل إلى مشروع Orbiscreen ولا يُخزّن ولا يُستخدم للتحليلات. ويعلن البناءان إعفاء تحسين البطارية؛ كما يعلن بناء GitHub إذن تثبيت الحزم، بينما يحذف F-Droid إذن تثبيت الحزم وفحص التحديث. ولا يطلب جهات الاتصال أو الموقع أو الكاميرا أو التخزين أو الإشعارات.',
         ],
       },
       {

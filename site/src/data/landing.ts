@@ -6,7 +6,7 @@
 import type { Lang } from '../lib/site';
 import { RUST_VERSION, VERSION_TAG } from '../lib/version';
 
-export type IconKey = 'screens' | 'display' | 'chip' | 'pen' | 'usb' | 'lock';
+export type IconKey = 'screens' | 'display' | 'pen' | 'usb';
 
 export interface Tile {
   icon: IconKey;

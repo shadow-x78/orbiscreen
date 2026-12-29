@@ -13,13 +13,12 @@ on:
   workflow_dispatch:
     inputs:
       series:
-        description: 'Ubuntu series (e.g. noble for 24.04, oracular for 24.10)'
+        description: 'Ubuntu series (default: noble)'
         required: true
         default: 'noble'
         type: choice
         options:
           - noble
-          - oracular
 
 concurrency:
   group: ppa-${{ github.event.inputs.series || 'noble' }}-${{ github.ref }}
