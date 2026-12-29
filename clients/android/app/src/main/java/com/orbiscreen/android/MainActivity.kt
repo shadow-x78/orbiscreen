@@ -9,14 +9,16 @@ import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.activity.result.ActivityResultRegistryOwner
 import com.orbiscreen.android.net.HostSpec
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -164,19 +166,10 @@ private fun App(prefs: PrefsStore) {
 
     val theme by prefs.themePrefFlow.collectAsState(initial = PrefsStore.ThemePref.System)
     val language by prefs.appLanguageFlow.collectAsState(initial = prefs.appLanguage)
-    val keepScreenAwake by prefs.keepScreenAwakeFlow.collectAsState(initial = prefs.keepScreenAwake)
-
-    DisposableEffect(keepScreenAwake) {
-        val window = (context as? android.app.Activity)?.window
-        if (keepScreenAwake) {
-            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } else {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-        onDispose {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-    }
+    val activityResultRegistryOwner = LocalActivityResultRegistryOwner.current
+        ?: (context as ActivityResultRegistryOwner)
+    val onBackPressedDispatcherOwner = LocalOnBackPressedDispatcherOwner.current
+        ?: (context as OnBackPressedDispatcherOwner)
 
     val localizedContext = remember(language) {
         if (language == "system") {
@@ -196,6 +189,8 @@ private fun App(prefs: PrefsStore) {
     CompositionLocalProvider(
         LocalContext provides localizedContext,
         LocalLayoutDirection provides layoutDirection,
+        LocalActivityResultRegistryOwner provides activityResultRegistryOwner,
+        LocalOnBackPressedDispatcherOwner provides onBackPressedDispatcherOwner,
     ) {
         OrbiscreenTheme(
             mode = when (theme) {
