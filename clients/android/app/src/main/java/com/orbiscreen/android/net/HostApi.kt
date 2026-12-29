@@ -43,14 +43,12 @@ class HostApi {
     data class HostInfo(
         val width: Int = StreamDefaults.WIDTH,
         val height: Int = StreamDefaults.HEIGHT,
-        val udpPort: Int = 0,
     )
 
     data class SessionInfo(
         val id: String,
         val width: Int,
         val height: Int,
-        val udpPort: Int,
     )
 
     data class UdpKey(
@@ -60,8 +58,6 @@ class HostApi {
     )
 
     data class ObservedCertificate(val fingerprint: String, val validNow: Boolean)
-
-    suspend fun certificateFingerprint(host: String, port: Int): String = observeCertificate(host, port).fingerprint
 
     suspend fun observeCertificate(host: String, port: Int): ObservedCertificate = withContext(Dispatchers.IO) {
         val endpoint = HostSpec(host, port).pairingUrl()
@@ -197,7 +193,6 @@ class HostApi {
                     HostInfo(
                         width = obj.optInt("display_width", StreamDefaults.WIDTH),
                         height = obj.optInt("display_height", StreamDefaults.HEIGHT),
-                        udpPort = obj.optInt("udp_port", 0),
                     )
                 }
             } catch (e: Exception) {
@@ -286,7 +281,6 @@ class HostApi {
                         id = id,
                         width = obj.optInt("width", identity.width),
                         height = obj.optInt("height", identity.height),
-                        udpPort = obj.optInt("udp_port", 0),
                     )
                 }
             } catch (e: Exception) {

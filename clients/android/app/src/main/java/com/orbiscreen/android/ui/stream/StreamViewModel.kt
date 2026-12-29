@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import java.net.ConnectException
 import java.net.NoRouteToHostException
@@ -140,7 +139,6 @@ data class StreamState(
     val activeProfileId: String? = null,
     val activeProfileMode: String? = null,
     val hostSleeping: Boolean = false,
-    val hostSleepReason: String? = null,
 )
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -432,10 +430,7 @@ class StreamViewModel(
                 } ?: continue
                 val sleeping = !hostState.active
                 val wasSleeping = _state.value.hostSleeping
-                _state.value = _state.value.copy(
-                    hostSleeping = sleeping,
-                    hostSleepReason = if (sleeping) hostState.state else null,
-                )
+                _state.value = _state.value.copy(hostSleeping = sleeping)
                 if (!wasSleeping && sleeping) {
                     stopMic()
                 }
@@ -1111,10 +1106,6 @@ class StreamViewModel(
 
     fun onResume() {
         playerHolder.onAppForegrounded()
-    }
-
-    fun ctrlAltDel() {
-        ensureInput().control("ctrl_alt_del")
     }
 
     private suspend fun checkHostAlive(targetHost: String, targetPort: Int): Boolean =

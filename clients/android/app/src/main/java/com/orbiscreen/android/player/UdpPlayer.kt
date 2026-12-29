@@ -53,8 +53,6 @@ class UdpPlayer(
     override val event: StateFlow<StreamEvent> get() = _event
     private val _latencyMs = MutableStateFlow(-1)
     val latencyMs: StateFlow<Int> get() = _latencyMs
-    private val _rttMs = MutableStateFlow(-1)
-    val rttMs: StateFlow<Int> get() = _rttMs
 
     private var socket: DatagramSocket? = null
     private var recvJob: Job? = null
@@ -233,7 +231,6 @@ class UdpPlayer(
         sentQueue.clear()
         clock.reset()
         stats.clockOffsetNs = 0
-        _rttMs.value = -1
     }
 
     private suspend fun watchdogLoop() {
@@ -299,7 +296,6 @@ class UdpPlayer(
                 val hostNs = le64(data, 13)
                 val now = System.currentTimeMillis() * 1_000_000L
                 clock.notePong(t0, hostNs, now)
-                _rttMs.value = clock.rttMs()
                 stats.clockOffsetNs = clock.offsetNs()
             }
             Protocol.UDP_TYPE_PROBE -> {
@@ -328,7 +324,7 @@ class UdpPlayer(
     private fun handleVideo(data: ByteArray) {
         if (data.size < Protocol.UDP_VIDEO_HEADER_LEN) return
         val flags = data[Protocol.UDP_VIDEO_FLAGS_OFFSET].toInt() and 0xff
-        val key = flags and 1 != 0
+        val key = flags and Protocol.VIDEO_FLAG_KEY != 0
         val seq = le16(data, Protocol.UDP_VIDEO_SEQ_OFFSET)
         val frag = le16(data, Protocol.UDP_VIDEO_FRAG_OFFSET)
         val frags = le16(data, Protocol.UDP_VIDEO_FRAGS_OFFSET)

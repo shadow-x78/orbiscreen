@@ -32,9 +32,7 @@ object UsbAccessoryManager {
     private const val FRAME_FLAG_DATA: Byte = Protocol.AOA_FLAG_DATA.toByte()
     private const val FRAME_FLAG_OPEN: Byte = Protocol.AOA_FLAG_OPEN.toByte()
     private const val FRAME_FLAG_CLOSE: Byte = Protocol.AOA_FLAG_CLOSE.toByte()
-    private const val FRAME_FLAG_RESET: Byte = Protocol.AOA_FLAG_RESET.toByte()
     private const val FRAME_FLAG_VIDEO: Byte = Protocol.AOA_FLAG_VIDEO.toByte()
-    private const val FRAME_FLAG_CLOCK: Byte = Protocol.AOA_FLAG_CLOCK.toByte()
     private const val FRAME_HEADER_LEN = Protocol.AOA_HEADER_LEN
     private const val MAX_PAYLOAD_LEN = Protocol.AOA_MAX_FRAME
     private const val VIDEO_STREAM_ID: Short = Protocol.AOA_VIDEO_STREAM_ID

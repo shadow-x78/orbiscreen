@@ -14,7 +14,6 @@ data class StatsSnapshot(
     val lastMinuteI: Int,
     val lastMinuteP: Int,
     val lastMinuteB: Int,
-    val lastMinuteOther: Int,
     val lastMinuteDropped: Int,
 )
 
@@ -149,7 +148,6 @@ class StreamStats(
             var sumI = 0
             var sumP = 0
             var sumB = 0
-            var sumO = 0
             var sumD = 0
             for (k in 0 until n) {
                 val idx = (head + 1 + k) % n
@@ -162,7 +160,6 @@ class StreamStats(
                 sumI += i[k]
                 sumP += p[k]
                 sumB += b[k]
-                sumO += o[k]
                 sumD += d[k]
             }
             val elapsed = (nowMs - cursorBucket * bucketMs).coerceIn(1L, bucketMs)
@@ -193,7 +190,6 @@ class StreamStats(
                 lastMinuteI = sumI,
                 lastMinuteP = sumP,
                 lastMinuteB = sumB,
-                lastMinuteOther = sumO,
                 lastMinuteDropped = sumD,
             )
         }

@@ -10,8 +10,6 @@ data class HostSpec(
         require(host.isNotBlank()) { "Host must not be blank" }
     }
 
-    val authority: String get() = "$host:$port"
-
     val tlsPort: Int get() = port + TLS_PORT_OFFSET
 
     fun httpUrl(path: String): HttpUrl = httpUrlBuilder(path).build()
@@ -25,8 +23,6 @@ data class HostSpec(
         return builder
     }
 
-    fun wsUrl(path: String): HttpUrl = httpUrlBuilder(path).scheme(SCHEME_WS).build()
-
     fun pairingUrl(): HttpUrl {
         require(!isLoopback(host)) { "LAN pairing requires a network host" }
         require(port in 1..65533) { "Signaling port must leave room for TLS port + 2" }
@@ -37,14 +33,11 @@ data class HostSpec(
             .build()
     }
 
-    fun format(): String = authority
-
     companion object {
         const val DEFAULT_PORT = 8788
         const val TLS_PORT_OFFSET = 2
         const val SCHEME_HTTP = "http"
         const val SCHEME_HTTPS = "https"
-        const val SCHEME_WS = "ws"
 
         private val IPV4_PORT = Regex("""^(\d{1,3}(\.\d{1,3}){3}):(\d{1,5})$""")
         private val IPV4_ONLY = Regex("""^(\d{1,3}(\.\d{1,3}){3})$""")
