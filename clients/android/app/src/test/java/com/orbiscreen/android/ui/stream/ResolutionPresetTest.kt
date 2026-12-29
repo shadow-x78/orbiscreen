@@ -2,6 +2,8 @@
 package com.orbiscreen.android.ui.stream
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ResolutionPresetTest {
@@ -16,7 +18,18 @@ class ResolutionPresetTest {
     @Test
     fun host_preset_follows_the_host_geometry() {
         assertEquals(1920 to 1080, resolveSelectedResolution("host", nativeW, nativeH, 1920, 1080))
+        assertEquals(1920 to 1080, resolveSelectedResolution("", nativeW, nativeH, 1920, 1080))
+        assertEquals(1280 to 720, resolveSelectedResolution("host", nativeW, nativeH, 1280, 720))
         assertEquals(2560 to 1440, resolveSelectedResolution("host", nativeW, nativeH, 2560, 1440))
+    }
+
+    @Test
+    fun only_host_follows_host_geometry_while_other_presets_are_local() {
+        assertFalse(hasLocalResolutionChoice("host"))
+        assertFalse(hasLocalResolutionChoice(""))
+        assertTrue(hasLocalResolutionChoice("native"))
+        assertTrue(hasLocalResolutionChoice("720p"))
+        assertTrue(hasLocalResolutionChoice("custom_1280x800"))
     }
 
     @Test

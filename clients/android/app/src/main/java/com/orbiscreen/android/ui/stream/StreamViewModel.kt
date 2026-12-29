@@ -92,7 +92,8 @@ internal fun resolveSelectedResolution(
     hostH: Int = 0,
 ): Pair<Int, Int> {
     val (w, h) = when {
-        preset == "host" -> if (hostW > 0 && hostH > 0) hostW to hostH else nativeW to nativeH
+        preset == "host" || preset.isEmpty() ->
+            if (hostW > 0 && hostH > 0) hostW to hostH else nativeW to nativeH
         preset == "720p" -> 1280 to 720
         preset == "1080p" -> 1920 to 1080
         preset == "1440p" -> 2560 to 1440
@@ -116,6 +117,9 @@ internal fun resolveSelectedResolution(
     }
     return maxOf(w, h) to minOf(w, h)
 }
+
+internal fun hasLocalResolutionChoice(preset: String): Boolean =
+    preset.isNotEmpty() && preset != "host"
 
 internal const val DEFAULT_STREAM_W = 1920
 internal const val DEFAULT_STREAM_H = 1080
@@ -165,6 +169,8 @@ class StreamViewModel(
     val inputGeneration: StateFlow<Int> = _inputGeneration.asStateFlow()
     private var sessionToken: String? = null
     private var displaySessionId: String? = null
+    private var hostDisplayWidth = 0
+    private var hostDisplayHeight = 0
     private val idrRequester = IdrRequester()
     private var waitingForKeyframe = false
 
@@ -241,27 +247,22 @@ class StreamViewModel(
         return Triple(nativeW, nativeH, refreshRate)
     }
 
-    private fun hasLocalResolutionChoice(): Boolean {
-        val preset = prefs.resolutionPreset
-        return preset.isNotEmpty() && preset != "native"
-    }
-
     private suspend fun refreshHostGeometry() {
-        val current = _state.value
-        val w = current.displayWidth
-        val h = current.displayHeight
-        if (w <= 0 || h <= 0) return
         val info = withContext(Dispatchers.IO) {
             runCatching { hostApi.info(transportHost, transportPort) }.getOrNull()
         } ?: return
         val hw = info.width
         val hh = info.height
         if (hw <= 0 || hh <= 0) return
-        if (hw == w && hh == h) return
-        if (hasLocalResolutionChoice()) return
+        hostDisplayWidth = hw
+        hostDisplayHeight = hh
+        if (hasLocalResolutionChoice(prefs.resolutionPreset)) return
+        if (displaySessionId != null) return
         val longEdge = maxOf(hw, hh)
         val shortEdge = minOf(hw, hh)
-        _state.value = _state.value.copy(
+        val current = _state.value
+        if (current.displayWidth == longEdge && current.displayHeight == shortEdge) return
+        _state.value = current.copy(
             displayWidth = longEdge,
             displayHeight = shortEdge,
             resolutionLabel = "${longEdge}x$shortEdge",
@@ -278,13 +279,12 @@ class StreamViewModel(
 
     private fun selectedResolution(): Pair<Int, Int> {
         val (nativeW, nativeH, _) = detectNativeDisplay()
-        val state = _state.value
         val (w, h) = resolveSelectedResolution(
             prefs.resolutionPreset,
             nativeW,
             nativeH,
-            state.displayWidth,
-            state.displayHeight,
+            hostDisplayWidth,
+            hostDisplayHeight,
         )
         return clampToPanel(w, h)
     }
@@ -657,6 +657,11 @@ class StreamViewModel(
             sessionToken = info.first
             info.first?.let { inputDispatcher?.updateToken(it) }
             val token = info.first.orEmpty()
+            val hostInfo = info.second
+            if (hostInfo != null && hostInfo.width > 0 && hostInfo.height > 0) {
+                hostDisplayWidth = hostInfo.width
+                hostDisplayHeight = hostInfo.height
+            }
             val (requestedW, requestedH) = selectedResolution()
             val identity = identityForSession(requestedW, requestedH)
             val session = if (token.isNotBlank()) {
@@ -679,7 +684,6 @@ class StreamViewModel(
             displaySessionId = session?.id
             inputDispatcher?.sessionId = session?.id
             if (session != null) refreshProfiles()
-            val hostInfo = info.second
             if (!isLan && session == null) {
                 _state.value = _state.value.copy(
                     event = StreamEvent.Error(-4, "USB session failed"),
@@ -687,13 +691,27 @@ class StreamViewModel(
                 return
             }
             val (targetW, targetH) = selectedResolution()
+            val hostW = hostInfo?.width?.takeIf { it > 0 }
+            val hostH = hostInfo?.height?.takeIf { it > 0 }
+            val fallbackHost = if (session == null && hostW != null && hostH != null) {
+                val longEdge = maxOf(hostW, hostH)
+                val shortEdge = minOf(hostW, hostH)
+                if (hasLocalResolutionChoice(prefs.resolutionPreset) &&
+                    (longEdge != targetW || shortEdge != targetH)
+                ) {
+                    prefs.resolutionPreset = "host"
+                }
+                longEdge to shortEdge
+            } else {
+                null
+            }
             val w = session?.width?.takeIf { it > 0 }
+                ?: fallbackHost?.first
                 ?: targetW.takeIf { it > 0 }
-                ?: hostInfo?.width
                 ?: identity.width
             val h = session?.height?.takeIf { it > 0 }
+                ?: fallbackHost?.second
                 ?: targetH.takeIf { it > 0 }
-                ?: hostInfo?.height
                 ?: identity.height
             _state.value = _state.value.copy(
                 displayWidth = w,
@@ -898,6 +916,7 @@ class StreamViewModel(
     }
 
     fun setResolutionPreset(preset: String, w: Int, h: Int) {
+        val previousPreset = prefs.resolutionPreset
         prefs.resolutionPreset = preset
         val (targetW, targetH) = selectedResolution()
         val label = when (preset) {
@@ -905,34 +924,91 @@ class StreamViewModel(
             "native" -> "Native ${targetW}x$targetH"
             else -> "${targetW}x$targetH"
         }
-        updateDimensions(targetW, targetH, label, keepPreset = true)
+        updateDimensions(
+            targetW,
+            targetH,
+            label,
+            keepPreset = true,
+            previousPreset = previousPreset,
+            syncHost = displaySessionId != null || preset != "host",
+        )
+    }
+
+    private fun restoreRejectedResolution(
+        previousPreset: String,
+        previousWidth: Int,
+        previousHeight: Int,
+        previousLabel: String,
+        requestedLabel: String,
+    ) {
+        val restorePreset = previousPreset.ifEmpty { "host" }
+        prefs.resolutionPreset = restorePreset
+        val hostW = hostDisplayWidth
+        val hostH = hostDisplayHeight
+        val (w, h) = if (restorePreset == "host" && hostW > 0 && hostH > 0) {
+            maxOf(hostW, hostH) to minOf(hostW, hostH)
+        } else {
+            previousWidth to previousHeight
+        }
+        val label = when (restorePreset) {
+            "host" -> "Host ${w}x$h"
+            "native" -> "Native ${w}x$h"
+            else -> previousLabel.takeIf { restorePreset.startsWith("custom_") } ?: "${w}x$h"
+        }
+        inputDispatcher?.resize(w, h)
+        _state.value = _state.value.copy(
+            displayWidth = w,
+            displayHeight = h,
+            resolutionLabel = label,
+            notice = "Host could not switch to $requestedLabel; using ${w}x$h.",
+        )
+        prefs.profileId = ""
+        refreshProfiles()
     }
 
     fun updateDimensions(
         w: Int,
         h: Int,
-        label: String = "${w}x${h}",
+        label: String = "${w}x$h",
         fps: Int = detectNativeDisplay().third,
         keepPreset: Boolean = false,
+        previousPreset: String? = null,
+        syncHost: Boolean = true,
     ) {
         if (w > 0 && h > 0) {
             val (clampedW, clampedH) = clampToPanel(w, h)
             val requested = maxOf(w, h) to minOf(w, h)
             val finalLabel =
                 if (clampedW to clampedH == requested) label else "${clampedW}x${clampedH}"
+            val beforePreset = previousPreset ?: prefs.resolutionPreset
+            val before = _state.value
             if (!keepPreset) prefs.resolutionPreset = "custom_${clampedW}x$clampedH"
-            _state.value = _state.value.copy(
+            _state.value = before.copy(
                 displayWidth = clampedW,
                 displayHeight = clampedH,
                 resolutionLabel = finalLabel,
             )
             inputDispatcher?.resize(clampedW, clampedH)
-            ensureInput().control("set_resolution", org.json.JSONObject().apply {
-                put("width", clampedW)
-                put("height", clampedH)
-                put("fps", fps)
-                displaySessionId?.let { put("session", it) }
-            })
+            if (syncHost) {
+                ensureInput().control("set_resolution", org.json.JSONObject().apply {
+                    put("width", clampedW)
+                    put("height", clampedH)
+                    put("fps", fps)
+                    displaySessionId?.let { put("session", it) }
+                }) { ok ->
+                    if (!ok) {
+                        viewModelScope.launch {
+                            restoreRejectedResolution(
+                                beforePreset,
+                                before.displayWidth,
+                                before.displayHeight,
+                                before.resolutionLabel,
+                                finalLabel,
+                            )
+                        }
+                    }
+                }
+            }
             prefs.profileId = ""
             refreshProfiles()
         }

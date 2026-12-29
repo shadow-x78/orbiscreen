@@ -439,9 +439,15 @@ class InputDispatcher(
                 val sid = sessionIdProvider?.invoke()?.takeIf { it.isNotBlank() } ?: sessionId
                 sid?.takeIf { it.isNotBlank() }?.let { builder.header(Protocol.HEADER_SESSION, it) }
                 http.newCall(builder.build()).execute().use { resp ->
-                    ok = resp.isSuccessful
+                    val text = resp.body?.string().orEmpty()
+                    val payload = runCatching { JSONObject(text) }.getOrNull()
+                    ok = resp.isSuccessful && (payload == null || payload.optBoolean("ok", true))
                     if (!ok) {
-                        Log.w(TAG, "control $action rejected with HTTP ${resp.code}")
+                        Log.w(
+                            TAG,
+                            "control $action rejected with HTTP ${resp.code}: " +
+                                (payload?.optString("error")?.takeIf { it.isNotBlank() } ?: text.take(160)),
+                        )
                     }
                 }
             } catch (e: Exception) {
