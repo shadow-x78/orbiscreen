@@ -55,7 +55,6 @@ private:
 
     UiKit::Card *m_geometryCard = nullptr;
     UiKit::Card *m_encoderCard = nullptr;
-    UiKit::Card *m_inputCard = nullptr;
     UiKit::Card *m_systemCard = nullptr;
     UiKit::Card *m_profilesCard = nullptr;
 
@@ -63,10 +62,6 @@ private:
     QLabel *m_resolutionCaption = nullptr;
     QLabel *m_fpsCaption = nullptr;
     QLabel *m_encoder = nullptr;
-    QLabel *m_touchTitle = nullptr;
-    QLabel *m_touchDesc = nullptr;
-    QLabel *m_stylusTitle = nullptr;
-    QLabel *m_stylusDesc = nullptr;
     QLabel *m_autostartTitle = nullptr;
     QLabel *m_autostartDesc = nullptr;
     UiKit::Select *m_resolution = nullptr;

@@ -18,32 +18,22 @@ QStringList stringList(const QJsonValue &value)
     return result;
 }
 
-quint64 unsignedValue(const QJsonValue &value)
-{
-    return static_cast<quint64>(value.toDouble());
-}
-
 }
 
 StatusReport StatusReport::fromJson(const QJsonObject &object, bool *ok)
 {
     StatusReport report;
     report.running = object.value(QStringLiteral("running")).toBool();
-    report.framesForwarded = unsignedValue(object.value(QStringLiteral("frames_forwarded")));
     report.activeClients = object.value(QStringLiteral("active_clients")).toInt();
-    report.totalClients = unsignedValue(object.value(QStringLiteral("total_clients")));
-    report.authFailures = unsignedValue(object.value(QStringLiteral("auth_failures")));
     report.usbDevices = object.value(QStringLiteral("usb_devices")).toInt();
     report.usbConnectedDevices =
         stringList(object.value(QStringLiteral("usb_connected_devices")));
     report.usbAoaReady = object.value(QStringLiteral("usb_aoa_ready")).toBool();
     report.encoder = object.value(QStringLiteral("encoder")).toString(QStringLiteral("auto"));
-    report.captureBackend = object.value(QStringLiteral("capture_backend")).toString();
     report.displayWidth = object.value(QStringLiteral("display_width")).toInt(1920);
     report.displayHeight = object.value(QStringLiteral("display_height")).toInt(1080);
     report.displayFps = object.value(QStringLiteral("display_fps")).toInt(60);
     report.signalingPort = object.value(QStringLiteral("signaling_port")).toInt(8788);
-    report.version = object.value(QStringLiteral("version")).toString();
 
     if (ok) {
         *ok = object.value(QStringLiteral("running")).isBool()
@@ -71,14 +61,6 @@ DoctorReport DoctorReport::fromJson(const QJsonObject &object, bool *ok)
         report.hasPortalOnSessionBus = true;
         report.portalOnSessionBus = portal.toBool();
     }
-    report.screencastSavedToken =
-        object.value(QStringLiteral("screencast_saved_token")).toBool();
-    report.remoteDesktopSavedToken =
-        object.value(QStringLiteral("remote_desktop_saved_token")).toBool();
-    report.swaymsg = object.value(QStringLiteral("swaymsg")).toBool();
-    report.hyprctl = object.value(QStringLiteral("hyprctl")).toBool();
-    report.cosmicComp = object.value(QStringLiteral("cosmic_comp")).toBool();
-    report.cosmicRandr = object.value(QStringLiteral("cosmic_randr")).toBool();
     report.wlrootsVirtualOutputIpc =
         object.value(QStringLiteral("wlroots_virtual_output_ipc")).toString();
 

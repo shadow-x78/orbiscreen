@@ -32,8 +32,6 @@ class LogoWidget : public QWidget {
 public:
     explicit LogoWidget(int size = 44, QWidget *parent = nullptr);
 
-    void setLogoSize(int size);
-
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
@@ -74,7 +72,6 @@ public:
     Card(Theme::Glyph glyph, const QString &title, QWidget *parent = nullptr);
 
     void setTitle(const QString &title);
-    void setIconGlyph(Theme::Glyph glyph);
     void setIconTone(Theme::Tone tone);
     void setSpacing(int spacing);
     void setPadding(int padding);

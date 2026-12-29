@@ -132,13 +132,6 @@ LogoWidget::LogoWidget(int size, QWidget *parent)
     setFixedSize(size, size);
 }
 
-void LogoWidget::setLogoSize(int size)
-{
-    m_size = size;
-    setFixedSize(size, size);
-    update();
-}
-
 QSize LogoWidget::sizeHint() const
 {
     return QSize(m_size, m_size);
@@ -261,11 +254,6 @@ Card::Card(Theme::Glyph glyph, const QString &title, QWidget *parent)
 void Card::setTitle(const QString &title)
 {
     m_title->setText(title);
-}
-
-void Card::setIconGlyph(Theme::Glyph glyph)
-{
-    m_icon->setGlyph(glyph);
 }
 
 void Card::setIconTone(Theme::Tone tone)

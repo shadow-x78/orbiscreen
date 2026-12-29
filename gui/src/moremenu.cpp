@@ -235,14 +235,14 @@ void MoreMenuOverlay::activate(int index, int subIndex)
             openSubmenu(index);
             return;
         }
-        if (!item.keepOpen) closeMenu();
+        closeMenu();
         if (item.onActivate) item.onActivate();
     } else {
         const MoreMenuItem &parent = m_items.at(index);
         if (subIndex >= parent.children.size()) return;
         MoreMenuItem child = parent.children.at(subIndex);
         if (child.kind == MoreMenuItem::Kind::Separator) return;
-        if (!child.keepOpen) closeMenu();
+        closeMenu();
         if (child.onActivate) child.onActivate();
     }
 }
@@ -401,11 +401,6 @@ void MoreMenuOverlay::keyPressEvent(QKeyEvent *event)
     QWidget::keyPressEvent(event);
 }
 
-void MoreMenuOverlay::leaveEvent(QEvent *event)
-{
-    QWidget::leaveEvent(event);
-}
-
 void MoreMenuOverlay::focusOutEvent(QFocusEvent *event)
 {
     QWidget::focusOutEvent(event);
@@ -423,10 +418,8 @@ bool MoreMenuOverlay::eventFilter(QObject *watched, QEvent *event)
 
 
 void MoreMenuOverlay::drawPanel(QPainter &painter, const QRectF &panel,
-                                const QList<MoreMenuItem> &items, int hovered,
-                                int openSubmenuIndex) const
+                                const QList<MoreMenuItem> &items, int hovered) const
 {
-    Q_UNUSED(openSubmenuIndex);
     const Theme::Colors &c = Theme::colors();
     const bool rtl = layoutDirection() == Qt::RightToLeft;
     QPainterPath panelPath;
@@ -541,9 +534,9 @@ void MoreMenuOverlay::paintEvent(QPaintEvent *event)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setOpacity(qBound<qreal>(0.0, m_alpha, 1.0));
-    drawPanel(painter, m_panel, m_items, m_hovered, m_openSubmenu);
+    drawPanel(painter, m_panel, m_items, m_hovered);
     if (m_openSubmenu >= 0 && m_openSubmenu < m_items.size() && !m_submenu.isEmpty()) {
         drawPanel(painter, m_submenu, m_items.at(m_openSubmenu).children,
-                  m_hoveredSub, -1);
+                  m_hoveredSub);
     }
 }

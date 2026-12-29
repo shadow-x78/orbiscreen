@@ -15,20 +15,15 @@ struct UsbReport {
 
 struct StatusReport {
     bool running = false;
-    quint64 framesForwarded = 0;
     int activeClients = 0;
-    quint64 totalClients = 0;
-    quint64 authFailures = 0;
     int usbDevices = 0;
     QStringList usbConnectedDevices;
     bool usbAoaReady = false;
     QString encoder = QStringLiteral("auto");
-    QString captureBackend;
     int displayWidth = 1920;
     int displayHeight = 1080;
     int displayFps = 60;
     int signalingPort = 8788;
-    QString version;
 
     static StatusReport fromJson(const QJsonObject &object, bool *ok = nullptr);
 };
@@ -44,12 +39,6 @@ struct DoctorReport {
     bool uinputWritable = false;
     bool hasPortalOnSessionBus = false;
     bool portalOnSessionBus = false;
-    bool screencastSavedToken = false;
-    bool remoteDesktopSavedToken = false;
-    bool swaymsg = false;
-    bool hyprctl = false;
-    bool cosmicComp = false;
-    bool cosmicRandr = false;
     QString wlrootsVirtualOutputIpc;
     UsbReport usb;
 

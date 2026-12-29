@@ -33,6 +33,7 @@ class MainWindow : public QWidget {
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    void setLanguage(Lang lang);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -71,7 +72,6 @@ private:
     void handleActionFailed(const QString &error);
     void handleDoctorReady(const DoctorReport &report);
     void handleDoctorFailed(const QString &error);
-    void setLanguage(Lang lang);
     void quitApplication();
     void showFromTray();
     void showAbout();
@@ -104,8 +104,6 @@ private:
     QAction *m_viewConnect = nullptr;
     QAction *m_viewDisplay = nullptr;
     QAction *m_viewDoctor = nullptr;
-    QAction *m_langEn = nullptr;
-    QAction *m_langAr = nullptr;
 
     MoreMenuOverlay *m_moreMenu = nullptr;
 

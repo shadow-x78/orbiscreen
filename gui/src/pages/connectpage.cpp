@@ -508,25 +508,15 @@ void ConnectPage::setDesktopName(const QString &desktop)
     renderScreens();
 }
 
-void ConnectPage::update(const DaemonStatus &status, const QImage &qr, const QString &url)
+void ConnectPage::refreshHeader()
 {
-    m_hasStatus = true;
-    const StatusReport &report = status.report;
-    const bool running = report.running;
-    if (m_refreshHz != report.displayFps) {
-        m_refreshHz = report.displayFps;
-        if (!m_screensJson.isEmpty()) {
-            m_hasRenderedScreens = false;
-            renderScreens();
-        }
-    }
-
+    if (!m_hasStatus) return;
     QString headline;
     QString subtitle;
-    if (!running) {
+    if (!m_running) {
         headline = trKey("statusOfflineHeadline");
         subtitle = trKey("statusOfflineSubtitle");
-    } else if (report.activeClients > 0) {
+    } else if (m_activeClients > 0) {
         headline = trKey("statusStreamingHeadline");
         subtitle = trKey("statusStreamingSubtitle");
     } else {
@@ -535,6 +525,24 @@ void ConnectPage::update(const DaemonStatus &status, const QImage &qr, const QSt
     }
     m_header->setTitle(headline);
     m_header->setSubtitle(subtitle);
+}
+
+void ConnectPage::update(const DaemonStatus &status, const QImage &qr, const QString &url)
+{
+    m_hasStatus = true;
+    const StatusReport &report = status.report;
+    const bool running = report.running;
+    m_running = running;
+    m_activeClients = report.activeClients;
+    if (m_refreshHz != report.displayFps) {
+        m_refreshHz = report.displayFps;
+        if (!m_screensJson.isEmpty()) {
+            m_hasRenderedScreens = false;
+            renderScreens();
+        }
+    }
+
+    refreshHeader();
 
     m_header->setMetric(m_resolutionMetric,
                         QStringLiteral("%1 × %2 @ %3 Hz")
@@ -637,7 +645,5 @@ void ConnectPage::retranslate()
     m_hasRenderedPairings = false;
     renderScreens();
     renderPairings();
-    if (m_hasStatus) {
-        m_header->setTitle(m_header->title());
-    }
+    refreshHeader();
 }

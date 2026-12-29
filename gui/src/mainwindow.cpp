@@ -14,7 +14,6 @@
 
 #include <QAbstractAnimation>
 #include <QAction>
-#include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QEvent>
@@ -827,17 +826,6 @@ void MainWindow::createActions()
     m_openDashboard->setShortcut(QKeySequence(QStringLiteral("Ctrl+D")));
     connect(m_openDashboard, &QAction::triggered, this, [this]() { openUrl(m_url); });
     addAction(m_openDashboard);
-
-    m_langEn = new QAction(QStringLiteral("English"), this);
-    m_langEn->setCheckable(true);
-    m_langAr = new QAction(QStringLiteral("العربية"), this);
-    m_langAr->setCheckable(true);
-    auto *languages = new QActionGroup(this);
-    languages->setExclusive(true);
-    languages->addAction(m_langEn);
-    languages->addAction(m_langAr);
-    connect(m_langEn, &QAction::triggered, this, [this]() { setLanguage(Lang::En); });
-    connect(m_langAr, &QAction::triggered, this, [this]() { setLanguage(Lang::Ar); });
 }
 
 void MainWindow::createMoreMenu()
@@ -1116,9 +1104,6 @@ void MainWindow::retranslate()
     m_nav->setTabText(1, trKey("tabDisplay"));
     m_nav->setTabText(2, trKey("tabDoctor"));
     m_nav->refresh();
-
-    m_langEn->setChecked(I18n::instance().lang() == Lang::En);
-    m_langAr->setChecked(I18n::instance().lang() == Lang::Ar);
 
     m_statusBar->setTextDirection(rtl);
     m_titleBar->retranslate();

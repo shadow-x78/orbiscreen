@@ -20,7 +20,6 @@ struct MoreMenuItem {
     Theme::Glyph glyph = Theme::Glyph::Count;
     QString shortcut;
     bool checked = false;
-    bool keepOpen = false;
     QList<MoreMenuItem> children;
     std::function<void()> onActivate;
 };
@@ -41,7 +40,6 @@ protected:
     void mouseMoveEvent(QMouseEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
-    void leaveEvent(QEvent *event) override;
     void focusOutEvent(QFocusEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -52,7 +50,7 @@ private:
     QRectF itemRect(const QRectF &panel, int index) const;
     int itemHeight(const MoreMenuItem &item) const;
     void drawPanel(QPainter &painter, const QRectF &panel, const QList<MoreMenuItem> &items,
-                   int hovered, int selectedCheckedIndex) const;
+                   int hovered) const;
     void activate(int index, int subIndex);
     void openSubmenu(int index);
     void closeSubmenu();

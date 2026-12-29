@@ -884,13 +884,7 @@ void UiTests::captureSnapshotsIfRequested()
     captureMoreMenu(QStringLiteral("more-menu-dark"), 6);
     captureMoreMenu(QStringLiteral("more-menu-view-dark"), 5);
     captureMoreMenu(QStringLiteral("more-menu-language-dark"), 7);
-    const QList<QAction *> actions = window.findChildren<QAction *>();
-    for (QAction *action : actions) {
-        if (action->text() == QStringLiteral("العربية")) {
-            action->trigger();
-            break;
-        }
-    }
+    window.setLanguage(Lang::Ar);
     QCoreApplication::processEvents();
     QTest::qWait(60);
     window.update();

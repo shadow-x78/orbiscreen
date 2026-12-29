@@ -51,6 +51,7 @@ protected:
 private:
     void renderScreens();
     void renderPairings();
+    void refreshHeader();
     void setUsbTone(Theme::Tone tone);
 
     UiKit::PageHeader *m_header = nullptr;
@@ -95,6 +96,8 @@ private:
     bool m_hasRenderedPairings = false;
     bool m_hasStatus = false;
     bool m_daemonRunning = false;
+    bool m_running = false;
+    int m_activeClients = 0;
     QString m_desktopName;
     int m_refreshHz = 0;
 };

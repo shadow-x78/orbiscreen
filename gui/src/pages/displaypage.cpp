@@ -6,7 +6,7 @@
 #include "uikit.h"
 
 #include <QAbstractButton>
-#include <QCheckBox>
+#include <QComboBox>
 #include <QDialog>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -143,43 +143,6 @@ DisplayPage::DisplayPage(QWidget *parent)
     m_progress->hide();
     m_geometryCard->body()->addWidget(m_progress);
     leftLayout->addWidget(m_geometryCard);
-
-    m_inputCard = UiKit::card(Theme::Glyph::Touch, trKey("inputGroup"), leftColumn);
-    m_inputCard->setSpacing(14);
-    m_inputCard->setMinimumHeight(170);
-    auto *inputRow = new QHBoxLayout;
-    inputRow->setContentsMargins(0, 0, 0, 0);
-    inputRow->setSpacing(12);
-    const Theme::Glyph inputGlyphs[2] = {Theme::Glyph::Touch, Theme::Glyph::Pen};
-    for (int index = 0; index < 2; ++index) {
-        auto *panel = insetPanel(m_inputCard);
-        auto *panelLayout = new QHBoxLayout(panel);
-        panelLayout->setContentsMargins(12, 12, 12, 12);
-        panelLayout->setSpacing(10);
-        auto *tile = new UiKit::IconTile(inputGlyphs[index], Theme::Tone::Accent,
-                                         Theme::Metrics::iconTileSize, panel);
-        panelLayout->addWidget(tile, 0, Qt::AlignVCenter);
-        auto *text = new QVBoxLayout;
-        text->setContentsMargins(0, 0, 0, 0);
-        text->setSpacing(2);
-        auto *title = UiKit::label(QString(), QStringLiteral("BodyStrong"), true);
-        title->setFont(Theme::font(Theme::FontRole::Label));
-        auto *desc = UiKit::label(QString(), QStringLiteral("Small"), true);
-        text->addWidget(title);
-        text->addWidget(desc);
-        panelLayout->addLayout(text, 1);
-        if (index == 0) {
-            m_touchTitle = title;
-            m_touchDesc = desc;
-        } else {
-            m_stylusTitle = title;
-            m_stylusDesc = desc;
-        }
-        inputRow->addWidget(panel, 1);
-    }
-    m_inputCard->body()->addLayout(inputRow);
-    leftLayout->addWidget(m_inputCard);
-    leftLayout->addStretch(1);
 
     m_encoderCard = UiKit::card(Theme::Glyph::Chip, trKey("encoder"), rightColumn);
     m_encoderCard->setSpacing(14);
@@ -589,6 +552,10 @@ void DisplayPage::openNewProfileDialog()
         sourceSelect->addItem(label, QJsonDocument(output).toJson(QJsonDocument::Compact));
     }
     layout->addWidget(sourceSelect);
+    connect(modeSelect, &QComboBox::currentIndexChanged, &dialog, [modeSelect, sourceSelect](int) {
+        sourceSelect->setVisible(modeSelect->currentData().toString() == QStringLiteral("mirror"));
+    });
+    sourceSelect->setVisible(modeSelect->currentData().toString() == QStringLiteral("mirror"));
     auto *autoRow = new QHBoxLayout;
     auto *autoLabel = UiKit::label(trKey("profileAutoLabel"), QStringLiteral("Muted"), true);
     auto *autoSwitch = UiKit::toggle(true);
@@ -767,17 +734,12 @@ void DisplayPage::retranslate()
 {
     m_geometryCard->setTitle(trKey("resGroup"));
     m_encoderCard->setTitle(trKey("encoder"));
-    m_inputCard->setTitle(trKey("inputGroup"));
     m_systemCard->setTitle(trKey("systemGroup"));
     m_resolutionCaption->setText(trKey("resolution"));
     m_fpsCaption->setText(trKey("framerate"));
     m_fpsMetric.caption->setText(trKey("framerate"));
     m_encoderMetric.caption->setText(trKey("encoder"));
     m_apply->setText(m_applying ? trKey("resolutionApplying") : trKey("resolutionApply"));
-    m_touchTitle->setText(trKey("touchScreen"));
-    m_touchDesc->setText(trKey("touchDesc"));
-    m_stylusTitle->setText(trKey("stylus"));
-    m_stylusDesc->setText(trKey("stylusDesc"));
     m_autostartTitle->setText(trKey("autostart"));
     m_autostartDesc->setText(trKey("autostartDesc"));
     m_encoder->setText(m_encoderText.isEmpty() ? QStringLiteral("-") : m_encoderText);

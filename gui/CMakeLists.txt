@@ -70,15 +70,12 @@ qt_add_executable(orbiscreen-theme-tests
     src/designicons.cpp
     src/guiconfig.cpp
     src/i18n.cpp
-    src/motion.cpp
-    src/uikit.cpp
     resources/resources.qrc
 )
 target_include_directories(orbiscreen-theme-tests PRIVATE src)
 target_compile_options(orbiscreen-theme-tests PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_definitions(orbiscreen-theme-tests PRIVATE
     ORBISCREEN_ICON_DIR="${CMAKE_CURRENT_SOURCE_DIR}/icons"
-    ORBISCREEN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/.."
 )
 target_link_libraries(orbiscreen-theme-tests PRIVATE Qt6::Test Qt6::Widgets)
 add_test(NAME theme-tests COMMAND orbiscreen-theme-tests)
