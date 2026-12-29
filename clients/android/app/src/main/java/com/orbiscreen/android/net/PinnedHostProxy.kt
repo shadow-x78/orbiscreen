@@ -59,6 +59,14 @@ private val PINNED_PROXY_PATHS = setOf(
     Protocol.PATH_HEALTH,
     Protocol.PATH_UDP_KEY,
     Protocol.PATH_IDR,
+    Protocol.PATH_PROFILES,
+    Protocol.PATH_HOST_STATE,
+)
+
+private val FORWARDED_PROXY_HEADERS = listOf(
+    Protocol.HEADER_SESSION.lowercase(),
+    Protocol.HEADER_CLIENT_KEY.lowercase(),
+    "range",
 )
 
 class PinnedHostProxy internal constructor(
@@ -159,7 +167,7 @@ class PinnedHostProxy internal constructor(
             .url(url.newBuilder().removeAllQueryParameters(Protocol.QUERY_TOKEN).build())
             .header(Protocol.HEADER_AUTHORIZATION, Protocol.bearer(credential))
             .method(method, if (method == "POST") bytes.toRequestBody(headers["content-type"]?.toMediaTypeOrNull()) else null)
-        for (name in listOf(Protocol.HEADER_SESSION.lowercase(), "range")) {
+        for (name in FORWARDED_PROXY_HEADERS) {
             headers[name]?.let { request.header(name, it) }
         }
         client.newCall(request.build()).execute().use { response ->
@@ -241,6 +249,7 @@ class PinnedHostProxy internal constructor(
             }
             return
         }
+        ssl.soTimeout = 0
         val up = thread(name = "OrbiProxyWsUp", isDaemon = true) { pump(input, upstreamOut) }
         try {
             pump(upstreamIn, output)
