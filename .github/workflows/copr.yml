@@ -35,7 +35,7 @@ jobs:
       - name: Install packaging tools
         run: |
           dnf install -y --setopt=install_weak_deps=False \
-            git-core cargo rust rpm-build zstd copr-cli pkgconf-pkg-config
+            git-core cargo rust rpm-build zstd copr-cli pkgconf-pkg-config curl
 
       - name: Configure Git safe directory
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -71,4 +71,37 @@ jobs:
           copr_url = https://copr.fedorainfracloud.org
           EOF
           chmod 600 ~/.config/copr
-          copr-cli build shadow-x78/orbiscreen target/rpmbuild/SRPMS/*.src.rpm
+          output="$(copr-cli build --nowait shadow-x78/orbiscreen target/rpmbuild/SRPMS/*.src.rpm)"
+          printf '%s\n' "$output"
+          build_id="$(printf '%s\n' "$output" | sed -n 's/^Created builds: \([0-9][0-9]*\).*/\1/p' | tail -n 1)"
+          if [ -z "$build_id" ]; then
+            echo "::error::could not determine the COPR build ID"
+            exit 1
+          fi
+          echo "COPR build ${build_id}: https://copr.fedorainfracloud.org/coprs/build/${build_id}"
+          for attempt in $(seq 1 90); do
+            response="$(
+              curl -fsSL --max-time 30 \
+                --retry 3 --retry-all-errors --retry-delay 5 \
+                "https://copr.fedorainfracloud.org/api_3/build/${build_id}" || true
+            )"
+            state="$(
+              printf '%s' "$response" \
+                | python3 -c 'import json, sys; print(json.load(sys.stdin).get("state", ""))' \
+                  2>/dev/null || true
+            )"
+            case "$state" in
+              succeeded)
+                echo "COPR build ${build_id} succeeded"
+                exit 0
+                ;;
+              failed|canceled|skipped)
+                echo "::error::COPR build ${build_id} finished with state ${state}: https://copr.fedorainfracloud.org/coprs/build/${build_id}"
+                exit 1
+                ;;
+            esac
+            echo "COPR build ${build_id} state=${state:-unavailable} (attempt ${attempt}/90)"
+            sleep 20
+          done
+          echo "::error::COPR build ${build_id} did not finish within 30 minutes"
+          exit 1
