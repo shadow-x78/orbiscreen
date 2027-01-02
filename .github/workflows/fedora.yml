@@ -21,8 +21,8 @@ on:
         type: choice
         options:
           - 'latest'
-          - '41'
-          - '40'
+          - '45'
+          - '44'
 
 concurrency:
   group: fedora-${{ github.event.inputs.fedora_version || 'latest' }}-${{ github.ref }}
@@ -35,8 +35,63 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  fedora:
-    name: Fedora (${{ github.event.inputs.fedora_version || 'latest' }}) - Build, Test & RPM
+  test:
+    name: Fedora (${{ github.event.inputs.fedora_version || 'latest' }}) - Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: fedora:${{ github.event.inputs.fedora_version || 'latest' }}
+      options: --user root
+
+    steps:
+
+      # ── Dependencies ──
+      - name: Install system test dependencies via DNF
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
+            || dnf install -y --setopt=install_weak_deps=False \
+            https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
+            || true
+          dnf install -y --setopt=install_weak_deps=False \
+            git-core \
+            cargo \
+            rust \
+            gcc \
+            gcc-c++ \
+            pkgconf-pkg-config \
+            gstreamer1-devel \
+            gstreamer1-plugins-base-devel \
+            gstreamer1-plugins-good \
+            gstreamer1-plugins-bad-free \
+            gstreamer1-plugins-ugly-free \
+            gstreamer1-plugins-ugly \
+            libevdev-devel \
+            libxkbcommon-devel \
+            dbus-devel \
+            wayland-devel \
+            libX11-devel \
+            libxcb-devel \
+            libXrandr-devel
+
+      # ── Checkout ──
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Environment & Toolchain Info
+        run: |
+          cat /etc/os-release
+          rustc --version
+          cargo --version
+
+      # ── Test ──
+      - name: Cargo Test
+        run: cargo test --workspace --locked --verbose
+
+  rpm:
+    name: Fedora (${{ github.event.inputs.fedora_version || 'latest' }}) - RPM
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 60
     container:
@@ -94,13 +149,6 @@ jobs:
           rustc --version
           cargo --version
           rpmbuild --version
-
-      # ── Build ──
-      - name: Cargo Build (Release)
-        run: cargo build --workspace --release --locked --verbose
-
-      - name: Cargo Test
-        run: cargo test --workspace --locked --verbose
 
       # ── Packaging ──
       - name: Build Fedora RPM Package
