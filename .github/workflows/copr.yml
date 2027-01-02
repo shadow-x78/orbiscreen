@@ -40,7 +40,41 @@ jobs:
       - name: Configure Git safe directory
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      - name: Check for an existing COPR build
+        id: existing
+        run: |
+          VERSION="$(scripts/version.sh version)"
+          response="$(
+            curl -fsSL --max-time 30 --retry 3 --retry-all-errors --retry-delay 5 \
+              'https://copr.fedorainfracloud.org/api_3/build/list/?ownername=shadow-x78&projectname=orbiscreen&limit=50'
+          )"
+          existing="$(
+            printf '%s' "$response" | VERSION="$VERSION" python3 -c '
+          import json, os, sys
+          version = os.environ["VERSION"] + "-1"
+          data = json.load(sys.stdin)
+          for item in data.get("items", []):
+              source = item.get("source_package") or {}
+              if source.get("version") == version and item.get("state") in {
+                  "succeeded", "pending", "running", "waiting", "importing"
+              }:
+                  print(str(item["id"]) + ":" + str(item.get("state")))
+                  break
+          '
+          )"
+          if [ -n "$existing" ]; then
+            build_id="${existing%%:*}"
+            state="${existing#*:}"
+            echo "build_id=${build_id}" >> "$GITHUB_OUTPUT"
+            echo "existing=true" >> "$GITHUB_OUTPUT"
+            echo "Reusing COPR build ${build_id} (${state}) for ${VERSION}"
+          else
+            echo "existing=false" >> "$GITHUB_OUTPUT"
+            echo "No COPR build exists for ${VERSION}; a new one will be submitted"
+          fi
+
       - name: Build source RPM
+        if: steps.existing.outputs.existing != 'true'
         run: |
           chmod +x scripts/packit-archive.sh
           ./scripts/packit-archive.sh
@@ -54,6 +88,8 @@ jobs:
           ls -la target/rpmbuild/SRPMS/
 
       - name: Submit to COPR
+        id: submit
+        if: steps.existing.outputs.existing != 'true'
         env:
           COPR_API_LOGIN: ${{ secrets.COPR_API_LOGIN }}
           COPR_API_TOKEN: ${{ secrets.COPR_API_TOKEN }}
@@ -78,12 +114,23 @@ jobs:
             echo "::error::could not determine the COPR build ID"
             exit 1
           fi
+          echo "build_id=${build_id}" >> "$GITHUB_OUTPUT"
           echo "COPR build ${build_id}: https://copr.fedorainfracloud.org/coprs/build/${build_id}"
+
+      - name: Wait for COPR build
+        env:
+          BUILD_ID: ${{ steps.submit.outputs.build_id || steps.existing.outputs.build_id }}
+        run: |
+          if [ -z "$BUILD_ID" ]; then
+            echo "::error::no COPR build ID was found or created"
+            exit 1
+          fi
+          echo "COPR build ${BUILD_ID}: https://copr.fedorainfracloud.org/coprs/build/${BUILD_ID}"
           for attempt in $(seq 1 90); do
             response="$(
               curl -fsSL --max-time 30 \
                 --retry 3 --retry-all-errors --retry-delay 5 \
-                "https://copr.fedorainfracloud.org/api_3/build/${build_id}" || true
+                "https://copr.fedorainfracloud.org/api_3/build/${BUILD_ID}" || true
             )"
             state="$(
               printf '%s' "$response" \
@@ -92,16 +139,16 @@ jobs:
             )"
             case "$state" in
               succeeded)
-                echo "COPR build ${build_id} succeeded"
+                echo "COPR build ${BUILD_ID} succeeded"
                 exit 0
                 ;;
               failed|canceled|skipped)
-                echo "::error::COPR build ${build_id} finished with state ${state}: https://copr.fedorainfracloud.org/coprs/build/${build_id}"
+                echo "::error::COPR build ${BUILD_ID} finished with state ${state}: https://copr.fedorainfracloud.org/coprs/build/${BUILD_ID}"
                 exit 1
                 ;;
             esac
-            echo "COPR build ${build_id} state=${state:-unavailable} (attempt ${attempt}/90)"
+            echo "COPR build ${BUILD_ID} state=${state:-unavailable} (attempt ${attempt}/90)"
             sleep 20
           done
-          echo "::error::COPR build ${build_id} did not finish within 30 minutes"
+          echo "::error::COPR build ${BUILD_ID} did not finish within 30 minutes"
           exit 1
