@@ -18,7 +18,7 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "orbiscreen";
-  version = "0.54.0";
+  version = "0.54.1";
 
 
   __structuredAttrs = true;

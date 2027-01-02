@@ -35,6 +35,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.54.1" date="2027-01-02">
+      <description>
+        <p>Fixed USB Direct (AOA) on Samsung Galaxy devices exposing companion CDC ACM interfaces alongside MTP and ADB, surfaced blocking kernel drivers in the doctor report, and marked Samsung 04e8:6860 so ModemManager does not race AOA probing. Upgraded zbus to 6.12.0 for RUSTSEC-2026-0740 and RUSTSEC-2026-0752, and limited Fedora pull request checks to tests instead of full RPM builds.</p>
+      </description>
+      <url>https://github.com/shadow-x78/orbiscreen/releases/tag/v0.54.1</url>
+    </release>
     <release version="0.54.0" date="2026-12-29">
       <description>
         <p>Fixed the Android stream notice overlapping the toolbar address and controls in landscape. Removed dead code, unused assets, legacy launcher icons, obsolete scripts and stale site/workflow metadata across Rust, Android, Qt GUI and site.</p>

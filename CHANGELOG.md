@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.54.1] - 2027-01-02
+
+### Security
+
+- Upgraded `zbus` from 6.9.0 to 6.12.0 (with `zbus_macros` 6.12.0, `zbus_utils` 6.3.0, `zocket` 0.3.0, `zoter` 0.3.1 and `zruntime` 0.3.1) to address RUSTSEC-2026-0740 (D-Bus message memory exhaustion, connection drop and panic) and RUSTSEC-2026-0752 (object-tree deadlock). Refreshed Flatpak cargo sources and the Nix `cargoHash` for the updated lockfile.
+
+### Fixed
+
+- **USB Direct (AOA) on Samsung Galaxy devices (#135):** Samsung devices using the default `sec_acm_adb` composition expose a companion CDC ACM interface pair alongside MTP and ADB, which the kernel binds to `cdc_acm`. Orbiscreen now ignores `cdc_acm` when the device positively exposes an Android MTP or ADB interface, while continuing to block standalone serial devices and active peripheral or tethering drivers. The doctor report now surfaces blocking kernel drivers instead of reporting `Plug & Play`, and the udev rules mark Samsung `04e8:6860` with `ID_MM_DEVICE_IGNORE` so ModemManager does not race AOA probing. Reported and fixed by contributor [@samsilveira](https://github.com/samsilveira) in [#136](https://github.com/shadow-x78/orbiscreen/pull/136), landed as commit `6f3af018`. The issue is intentionally left open pending confirmation on the released build.
+
+### Changed
+
+- **Fedora pull request checks:** Removed the Packit pull_request COPR build and split the Fedora workflow so pull requests and `main` pushes run only `cargo test --workspace --locked`; full RPM/SRPM packaging runs on version tags and manual dispatch.
+- Version bumped to 0.54.1 across the Cargo workspace, Android (`versionCode` 254), Tauri, PKGBUILD, Debian, COPR, and documentation badges.
+
 ## [v0.54.0] - 2026-12-29
 
 ### Fixed

@@ -9,7 +9,7 @@
 # ── Metadata ──
 Name:           orbiscreen
 # Single source of truth inside this spec; every other field refers to %{version}.
-%global version 0.54.0
+%global version 0.54.1
 
 Version:        %{version}
 Release:        1%{?dist}
@@ -166,6 +166,9 @@ fi
 %{_udevrulesdir}/99-orbiscreen-usb.rules
 
 %changelog
+* Sat Jan 02 2027 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.54.1-1
+- Release 0.54.1: Allow AOA handshake on Android devices exposing cdc_acm, upgrade zbus for RUSTSEC-2026-0740 and RUSTSEC-2026-0752, and limit Fedora pull request checks to tests.
+
 * Tue Dec 29 2026 shadow-x7 <shadow-x7@red-shadows-rs.com> - 0.54.0-1
 - Release 0.54.0: Clean dead code and assets across Rust, Android, Qt GUI and site, fix the Android landscape toolbar notice overlap, and refresh release metadata.
 

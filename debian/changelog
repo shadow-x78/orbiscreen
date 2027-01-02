@@ -1,3 +1,11 @@
+orbiscreen (0.54.1~ubuntunoble1) noble; urgency=medium
+
+  * Release 0.54.1 for Ubuntu noble.
+  * Allow AOA handshake on Android devices exposing cdc_acm, upgrade zbus for RUSTSEC-2026-0740 and RUSTSEC-2026-0752, and limit Fedora pull request checks to tests.
+  * Bump version to 0.54.1 across all packages; Android versionCode 254.
+
+-- shadow-x7 <shadow-x7@red-shadows-rs.com>  Sat, 02 Jan 2027 07:33:39 +0300
+
 orbiscreen (0.54.0~ubuntunoble1) noble; urgency=medium
 
   * Release 0.54.0 for Ubuntu noble.
