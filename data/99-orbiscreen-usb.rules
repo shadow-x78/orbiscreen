@@ -13,13 +13,17 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", ATTR{idProduct}=="2d05", MODE="0660", 
 # Keep in sync with ANDROID_VENDORS in crates/orbiscreen-transport/src/aoa.rs;
 # the aoa::tests::the_udev_rules_cover_every_android_candidate_vendor test enforces it.
 # A vendor grant alone does not make a device an Android host: the daemon also
-# requires an MTP or ADB interface and skips anything a kernel driver has claimed.
+# requires an MTP or ADB interface and skips anything another kernel driver has
+# claimed (companion cdc_acm interfaces on MTP/ADB Android devices are allowed).
 # Vendors that ship unrelated peripherals (audio, Bluetooth, storage) are the reason
 # the grant is scoped here and why the probe checks interfaces first.
+# Samsung's composite 04e8:6860 device is marked ID_MM_DEVICE_IGNORE so ModemManager
+# does not probe its companion ttyACM interface while Orbiscreen negotiates AOA.
 SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="17ef", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="2717", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="04e8", TAG+="uaccess"
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="04e8", ATTRS{idProduct}=="6860", ENV{ID_MM_DEVICE_IGNORE}="1"
 SUBSYSTEM=="usb", ATTR{idVendor}=="12d1", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="22b8", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="22d9", TAG+="uaccess"

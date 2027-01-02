@@ -251,20 +251,8 @@ fn interface_classes(sysfs_path: &Path) -> Vec<(String, String)> {
     found
 }
 
-fn looks_like_android(dev: &UsbDeviceInfo) -> bool {
-    let product = read_trimmed(&dev.sysfs_path.join("product")).to_lowercase();
-    let manufacturer = read_trimmed(&dev.sysfs_path.join("manufacturer")).to_lowercase();
-    if product.contains("android")
-        || product.contains("phone")
-        || product.contains("tablet")
-        || product.contains("pad")
-        || product.contains("tab")
-        || manufacturer.contains("android")
-    {
-        return true;
-    }
-
-    if let Ok(entries) = std::fs::read_dir(&dev.sysfs_path) {
+fn has_android_interface(sysfs_path: &Path) -> bool {
+    if let Ok(entries) = std::fs::read_dir(sysfs_path) {
         for entry in entries.flatten() {
             let path = entry.path();
             let name = entry.file_name();
@@ -278,7 +266,7 @@ fn looks_like_android(dev: &UsbDeviceInfo) -> bool {
         }
     }
 
-    let classes = interface_classes(&dev.sysfs_path);
+    let classes = interface_classes(sysfs_path);
     let has_mtp = classes
         .iter()
         .any(|(cls, subcls)| cls == "06" && subcls == "01");
@@ -286,6 +274,22 @@ fn looks_like_android(dev: &UsbDeviceInfo) -> bool {
         .iter()
         .any(|(cls, subcls)| cls == "ff" && subcls == "42");
     has_mtp || has_adb
+}
+
+fn looks_like_android(dev: &UsbDeviceInfo) -> bool {
+    let product = read_trimmed(&dev.sysfs_path.join("product")).to_lowercase();
+    let manufacturer = read_trimmed(&dev.sysfs_path.join("manufacturer")).to_lowercase();
+    if product.contains("android")
+        || product.contains("phone")
+        || product.contains("tablet")
+        || product.contains("pad")
+        || product.contains("tab")
+        || manufacturer.contains("android")
+    {
+        return true;
+    }
+
+    has_android_interface(&dev.sysfs_path)
 }
 
 fn is_peripheral_only(dev: &UsbDeviceInfo) -> bool {
@@ -356,7 +360,8 @@ pub fn start_aoa(fd: i32) -> bool {
     res >= 0
 }
 
-fn interfaces_bound_to_kernel_driver(sysfs_path: &Path) -> Vec<String> {
+pub fn blocking_kernel_drivers(sysfs_path: &Path) -> Vec<String> {
+    let allow_cdc_acm = has_android_interface(sysfs_path);
     let mut bound = Vec::new();
     let Ok(entries) = std::fs::read_dir(sysfs_path) else {
         return bound;
@@ -380,7 +385,7 @@ fn interfaces_bound_to_kernel_driver(sysfs_path: &Path) -> Vec<String> {
                     .map(|name| name.to_string_lossy().into_owned())
             })
             .unwrap_or_else(|| "unknown".to_owned());
-        if resolved == "usbfs" {
+        if resolved == "usbfs" || (allow_cdc_acm && resolved == "cdc_acm") {
             continue;
         }
         bound.push(resolved);
@@ -389,7 +394,7 @@ fn interfaces_bound_to_kernel_driver(sysfs_path: &Path) -> Vec<String> {
 }
 
 pub fn initiate_aoa_handshake(device: &UsbDeviceInfo) -> bool {
-    let bound = interfaces_bound_to_kernel_driver(&device.sysfs_path);
+    let bound = blocking_kernel_drivers(&device.sysfs_path);
     if !bound.is_empty() {
         debug!(
             vendor = %format!("{:04x}", device.vendor_id),
@@ -1507,7 +1512,7 @@ mod tests {
         let driver_target = driver_dir.join("btusb");
         std::fs::create_dir_all(&driver_target).expect("driver dir");
         std::os::unix::fs::symlink(&driver_target, iface.join("driver")).expect("symlink");
-        let bound = interfaces_bound_to_kernel_driver(&dev.sysfs_path);
+        let bound = blocking_kernel_drivers(&dev.sysfs_path);
         assert_eq!(bound, vec!["btusb".to_string()]);
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -1521,11 +1526,61 @@ mod tests {
         let driver_target = driver_dir.join("usbfs");
         std::fs::create_dir_all(&driver_target).expect("driver dir");
         std::os::unix::fs::symlink(&driver_target, iface.join("driver")).expect("symlink");
-        let bound = interfaces_bound_to_kernel_driver(&dev.sysfs_path);
+        let bound = blocking_kernel_drivers(&dev.sysfs_path);
         assert!(
             bound.is_empty(),
             "usbfs is our own claim, not a kernel driver holding the device"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn samsung_composite_cdc_acm_with_mtp_does_not_block_the_handshake() {
+        let dir = scratch_dir("samsung-cdc-acm");
+        let dev = fake_device(
+            &dir,
+            &[("06", "01"), ("02", "02"), ("0a", "00"), ("ff", "42")],
+        );
+        let driver_dir = dir.join("drivers");
+        let cdc_acm = driver_dir.join("cdc_acm");
+        let usbfs = driver_dir.join("usbfs");
+        std::fs::create_dir_all(&cdc_acm).expect("cdc_acm driver dir");
+        std::fs::create_dir_all(&usbfs).expect("usbfs driver dir");
+        std::os::unix::fs::symlink(&cdc_acm, dir.join("1-1:1.1/driver")).expect("symlink 1.1");
+        std::os::unix::fs::symlink(&cdc_acm, dir.join("1-1:1.2/driver")).expect("symlink 1.2");
+        std::os::unix::fs::symlink(&usbfs, dir.join("1-1:1.3/driver")).expect("symlink 1.3");
+        let bound = blocking_kernel_drivers(&dev.sysfs_path);
+        assert!(
+            bound.is_empty(),
+            "companion cdc_acm interfaces on an MTP/ADB device must not block AOA"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn standalone_cdc_acm_without_mtp_or_adb_blocks_the_handshake() {
+        let dir = scratch_dir("standalone-cdc-acm");
+        let dev = fake_device(&dir, &[("02", "02"), ("0a", "00")]);
+        let driver_dir = dir.join("drivers");
+        let cdc_acm = driver_dir.join("cdc_acm");
+        std::fs::create_dir_all(&cdc_acm).expect("cdc_acm driver dir");
+        std::os::unix::fs::symlink(&cdc_acm, dir.join("1-1:1.0/driver")).expect("symlink 1.0");
+        std::os::unix::fs::symlink(&cdc_acm, dir.join("1-1:1.1/driver")).expect("symlink 1.1");
+        let bound = blocking_kernel_drivers(&dev.sysfs_path);
+        assert_eq!(bound, vec!["cdc_acm".to_string(), "cdc_acm".to_string()]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tethering_driver_on_android_device_still_blocks_the_handshake() {
+        let dir = scratch_dir("rndis-android");
+        let dev = fake_device(&dir, &[("06", "01"), ("02", "06")]);
+        let driver_dir = dir.join("drivers");
+        let rndis = driver_dir.join("rndis_host");
+        std::fs::create_dir_all(&rndis).expect("rndis_host driver dir");
+        std::os::unix::fs::symlink(&rndis, dir.join("1-1:1.1/driver")).expect("symlink 1.1");
+        let bound = blocking_kernel_drivers(&dev.sysfs_path);
+        assert_eq!(bound, vec!["rndis_host".to_string()]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

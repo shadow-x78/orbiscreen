@@ -2830,10 +2830,15 @@ fn usb_doctor_report() -> orbiscreen_core::report::UsbReport {
             } else {
                 format!("{:04x}:{:04x}", dev.vendor_id, dev.product_id)
             };
-            let status = if writable {
-                "Plug & Play"
+            let mut blocking = orbiscreen_transport::aoa::blocking_kernel_drivers(&dev.sysfs_path);
+            blocking.sort();
+            blocking.dedup();
+            let status = if !writable {
+                "Udev rule needed".to_owned()
+            } else if !blocking.is_empty() {
+                format!("In use by kernel driver: {}", blocking.join(", "))
             } else {
-                "Udev rule needed"
+                "Plug & Play".to_owned()
             };
             devices.push(format!("{name} ({status})"));
         }
